@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarCheckIcon, SaladIcon, ShoppingBasketIcon } from "lucide-react";
+import { HeartIcon, SparklesIcon, WalletIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AuthLogo } from "./AuthLogo";
 import { AuthHeading } from "./AuthHeading";
@@ -11,9 +11,9 @@ type Highlight = {
 };
 
 const highlights: Highlight[] = [
-    { icon: CalendarCheckIcon, title: "Plan your week", description: "Build balanced meals for every day in minutes." },
-    { icon: SaladIcon, title: "Eat fresh and healthy", description: "Keep your favorite wholesome recipes in one place." },
-    { icon: ShoppingBasketIcon, title: "Shop with a list", description: "Turn your plan into a grocery list automatically." },
+    { icon: SparklesIcon, title: "Plans built for your macros", description: "Get a full week of meals that hit your calorie and macro targets." },
+    { icon: WalletIcon, title: "Fits your budget", description: "Every plan stays within your weekly budget." },
+    { icon: HeartIcon, title: "Your foods, your way", description: "Choose favorite foods to include and foods to leave out." },
 ];
 
 type AuthBrandPanelProps = {

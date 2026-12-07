@@ -5,7 +5,7 @@
 
 /* Light is the default. Use these semantic utilities throughout the app. */
 @theme {
-    --color-background: #f4f8ef;
+    --color-background: #f8f6e6;
     --color-surface: var(--color-white);
     --color-surface-muted: var(--color-lime-50);
     --color-surface-hover: var(--color-lime-100);
@@ -36,6 +36,8 @@
     --color-danger-foreground: var(--color-white);
     --color-info: var(--color-sky-800);
     --color-info-surface: var(--color-sky-50);
+    /* Full-screen scrim behind loaders and dialogs; use with an opacity modifier (bg-overlay/70). */
+    --color-overlay: var(--color-white);
 
     --shadow-navbar: 0 4px 24px -12px var(--color-emerald-900);
     --shadow-card: 0 4px 16px -8px var(--color-slate-400);
@@ -93,6 +95,7 @@
         --color-danger-foreground: var(--color-red-950);
         --color-info: var(--color-sky-300);
         --color-info-surface: var(--color-sky-950);
+        --color-overlay: var(--color-black);
 
         --shadow-navbar: 0 4px 24px -12px var(--color-black);
         --shadow-card: 0 4px 16px -8px var(--color-black);

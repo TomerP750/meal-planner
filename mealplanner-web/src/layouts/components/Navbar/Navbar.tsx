@@ -20,7 +20,7 @@ export function Navbar() {
     return (
         <nav
             aria-label="Main navigation"
-            className="relative border-t-4 border-t-primary border-b border-b-border/10 bg-background text-foreground shadow-navbar"
+            className="relative border-t-4 border-t-primary border-b border-b-border/10 bg-background text-foreground"
         >
             <div className="mx-auto flex min-h-20 max-w-8xl items-center justify-between gap-4 px-4 py-3 sm:min-h-24 sm:gap-6 sm:px-8 sm:py-5 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-12">
                 <NavLink to={"/"} className="shrink-0 lg:justify-self-start">
