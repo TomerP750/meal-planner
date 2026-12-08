@@ -16,7 +16,7 @@ import type { SubmitHandler } from "react-hook-form";
 import { Input } from "../../../shared/ui/Input/Input";
 import { PasswordInput } from "../../../shared/ui/PasswordInput/PasswordInput";
 import { Button } from "../../../shared/ui/Button/Button";
-import { GoalType } from "../models/GoalType";
+import { GoalType } from "../../planner/shared/models/GoalType";
 import type { SignUpRequestDto } from "../models/SignUpRequestDto";
 import { AuthBrandPanel } from "../components/AuthBrandPanel";
 import { AuthSwitchLink } from "../components/AuthSwitchLink";

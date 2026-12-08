@@ -1,4 +1,4 @@
-import type { GoalType } from "./GoalType"
+import type { GoalType } from "../../planner/shared/models/GoalType"
 
 
 export interface SignUpRequestDto {
