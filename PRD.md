@@ -1,7 +1,7 @@
 # Meal Planner — Product Requirements Document
 
 Status: Draft for a personal and portfolio project  
-Date: December 7, 2026 (revised from November 16, 2026)
+Date: December 8, 2026 (revised from November 16, 2026)
 
 ## 1. Purpose
 
@@ -36,13 +36,17 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 
 ## 4. MVP scope
 
-- A user account and editable profile with saved body measurements.
-- **Required onboarding** that collects targets, weekly budget, My Foods, day structure, and variety style before the first plan.
+- A user account and editable profile with required body details: age, height, weight, and the sex-specific equation option.
+- **Goal type:** lose fat, maintain, or gain muscle (required).
+- **Diet type:** omnivore, vegetarian, vegan, or pescatarian (required), used to keep incompatible foods out of plans.
+- **Required onboarding** that collects targets, day structure, variety style, My Foods, and weekly budget before the first plan.
 - Manual entry of daily calories, protein, carbohydrates, and fat, or an estimate based on Mifflin–St Jeor reviewed before use.
-- A weekly budget in a single configured currency.
+- A weekly budget in a single currency: Israeli new shekel (ILS).
 - **My Foods:** the user's food list with their own prices, chosen from a seeded food reference or added manually.
 - **Day structure:** 3–6 meals per day, plus an optional snack.
 - **Variety style:** meal-prep friendly or some variety.
+- **Macro emphasis per meal:** each meal slot can be balanced, high protein, high carbohydrate, or high fat.
+- **Weekly cycle:** each plan covers one calendar week and starts from the full weekly budget. The user generates each week's plan with a button, or turns on automatic weekly generation.
 - Seven-day plan generation that fits portions to the targets and budget.
 - Daily totals compared with targets, and weekly cost compared with budget.
 - **Swap a meal**, with the rest of that day rebalanced.
@@ -57,12 +61,11 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 ### A. Onboarding (first sign-in, required)
 
 1. The user creates an account.
-2. **Targets:** they choose "Enter my goals" or "Estimate my calories" (journey B). They review final daily calories, protein, carbohydrates, and fat.
-3. **Budget:** they enter a weekly food budget and review the currency.
+2. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle) and enter their age, height, weight, and sex-specific equation option. Then they choose "Enter my goals" or "Estimate my calories" (journey B). They review final daily calories, protein, carbohydrates, and fat.
+3. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, a macro emphasis for each meal (balanced, high protein, high carbohydrate, or high fat), and a variety style (meal-prep friendly or some variety).
 4. **My Foods:** they pick their staples from the seeded food reference (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
-5. **Day structure:** they choose the number of meals per day (3–6) and whether to include a snack.
-6. **Variety style:** they choose meal-prep friendly or some variety.
-7. They generate their first plan.
+5. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
+6. They submit onboarding and generate their first plan.
 
 Every onboarding setting can be edited later from the profile and settings screens.
 
@@ -76,10 +79,11 @@ Every onboarding setting can be edited later from the profile and settings scree
 
 ### C. Generate and review a weekly plan
 
-1. The user opens the planner, which shows their current targets, budget, foods, and preferences.
-2. They generate a plan and see seven days of meals with portions, daily totals compared with targets, and the weekly cost compared with the budget.
+1. The user opens the planner, which shows their current targets, budget, foods, and preferences, with a link to settings for changing them (for example their preferred foods) before generating.
+2. They select "Generate" for the coming week. If automatic weekly generation is on, the week's plan is already waiting. They see seven days of meals with portions, daily totals compared with targets, and the weekly cost compared with the budget.
 3. If the LLM is available, meals show a short name ("Chicken rice bowl") and preparation notes. Otherwise meals show their ingredient list with a generic label ("Lunch").
 4. They save the plan and can reopen it later.
+5. When a new week starts, the previous plan stays in saved plans, and the new week starts from the full weekly budget.
 
 ### D. Swap a meal
 
@@ -104,8 +108,10 @@ Every onboarding setting can be edited later from the profile and settings scree
 ### FR-1: Account, profile, and onboarding
 
 - Support account creation, sign-in, and sign-out.
-- Store the user's display name and optional body measurements: height in cm and weight in kg.
-- Store age, activity level, and the selected sex-specific equation option when the user explicitly saves these estimation inputs. These fields are optional for users who enter targets manually.
+- Store the user's display name and required body details: age in completed years, height in cm, weight in kg, and the sex-specific equation option. Every user provides them during onboarding, including users who enter targets manually.
+- Store activity level when the user estimates calories. It is optional for users who enter targets manually.
+- Store a required goal type: lose fat, maintain, or gain muscle. The goal type describes the user's intent and is shown with their targets. It never changes calories or macros automatically; the user sets or confirms targets that match it.
+- Store a required diet type: omnivore, vegetarian, vegan, or pescatarian (see FR-5).
 - Require onboarding to be complete (targets, budget, at least the minimum My Foods described in FR-5, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account and all onboarding data together, or nothing.
 - Allow every profile and preference field to be viewed and edited, with units and validation shown beside inputs.
 - Persist settings across sessions and isolate each user's data.
@@ -140,11 +146,11 @@ Female equation: REE = 10 × W + 6.25 × H − 5 × A − 161
 
 The original study developed this equation using adults aged 19–78. Support that age range and reject unsupported ages rather than extrapolating silently. Source: [Mifflin et al., 1990 — original study](https://pubmed.ncbi.nlm.nih.gov/2305711/).
 
-- Explain why the equation option is requested. Do not infer it from a name or gender identity, and do not invent an alternative coefficient. Users who do not wish to select an option can use manual targets.
+- Explain why the equation option is requested. Do not infer it from a name or gender identity, and do not invent an alternative coefficient. The option is required for every user (FR-1).
 - Validate all inputs with Zod before calculation: finite positive height and weight, integer age within the supported range, and an allowed equation option. Document any additional supported measurement bounds before implementation.
 - REE describes resting expenditure. Do not use it directly as the full-day target. Estimate maintenance calories as `REE × activity factor`, using an explicitly chosen activity level and a documented, versioned factor table.
 - Activity factors are separate assumptions, not part of the Mifflin–St Jeor equation. Finalize their values before implementing maintenance estimation, and never assume a factor for a missing activity level.
-- Default to maintenance estimation. Do not automatically apply weight-loss deficits or weight-gain surpluses. The user reviews and confirms the final daily target.
+- Default to maintenance estimation. Do not automatically apply weight-loss deficits or weight-gain surpluses, whatever the goal type. The user reviews, edits if needed, and confirms the final daily target.
 - The equation does not calculate protein, carbohydrates, or fat. Keep macro suggestions separate and editable.
 - Keep full precision through calculations and round only displayed results. Persist the formula version, inputs, REE, the selected activity factor and its version, the maintenance estimate, and the confirmed target with the plan.
 - Treat this as a general adult estimate. Pregnancy, breastfeeding, and condition-specific nutrition are outside scope.
@@ -153,8 +159,9 @@ The original study developed this equation using adults aged 19–78. Support th
 ### FR-4: Weekly budget and cost
 
 - Require a positive weekly food budget for one person and display its currency.
-- Use one configured currency throughout the MVP. Do not perform currency conversion.
-- Weekly is the only budget period in the MVP. Do not enforce a daily cap. Show the daily average (`weekly cost ÷ 7`) for information only. Days may cost different amounts.
+- Use one currency throughout the MVP: Israeli new shekel (ILS). Do not perform currency conversion.
+- Weekly is the only budget period in the MVP. Each week starts from the full weekly budget; unspent budget does not carry over to the next week.
+- **Per-meal budget guide:** the generator splits the weekly budget evenly across every meal of the week (`weekly budget ÷ 7 ÷ meals per day`, with the snack counted as a meal) and uses that share to spread cost evenly. The share is a guide, not a cap: a meal or a day may cost more or less than its share. Do not enforce a per-meal or daily cap. Show the daily average (`weekly cost ÷ 7`) for information only.
 - **Cost basis: food eaten.** Plan cost is the quantity of each food used across all planned servings × the user's price per unit. Label it as an estimate based on food eaten. Package rounding, store totals, and delivery charges are out of scope.
 - Keep full precision during calculation and round only displayed values.
 - The budget is a hard constraint. The unrounded weekly cost of a successful plan must not exceed it.
@@ -162,7 +169,8 @@ The original study developed this equation using adults aged 19–78. Support th
 
 ### FR-5: My Foods
 
-- Provide a seeded food reference with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, and the meal slots each food suits (for example breakfast, main meal, snack).
+- Provide a seeded food reference with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits (for example breakfast, main meal, snack), and the diet types it fits.
+- **Diet type:** the food reference shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
 - Users add foods from the reference to My Foods and enter a price: a price for a stated quantity, converted to a price per 100 g or per unit.
 - Users can add a custom food with name, category, nutrition per 100 g or per unit, suitable slots, and price.
 - Prices are the user's own estimates. Store the date each price was entered.
@@ -174,6 +182,7 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - Each plan contains seven days. Each day follows the user's day structure: 3–6 meals plus an optional snack.
 - A meal is a combination of My Foods with portions, typically one protein source with a carbohydrate source and optional extras. Meals use foods suited to their slot.
+- **Macro emphasis per meal:** every generated meal of the week follows the emphasis chosen in settings for its slot. Emphasis shapes meals only; it is not used to suggest the daily targets. A balanced meal takes an even share of the day's targets. A high-protein, high-carbohydrate, or high-fat meal takes a larger share of that macro, and the day's other meals make up the difference. Tolerances apply to day totals, not to individual meals.
 - **Tolerances (approximate by design):**
   - Calories and protein: within **±10%** of the daily target.
   - Carbohydrates and fat: within **±20%** of the daily target.
@@ -222,12 +231,21 @@ The original study developed this equation using adults aged 19–78. Support th
 - Snapshot each meal's foods, quantities, nutrition, and prices, so later changes to My Foods do not alter saved totals.
 - Allow full regeneration with current settings. A saved plan remains available until the user explicitly replaces or deletes it.
 
+### FR-12: Weekly cycle and automatic generation
+
+- Each plan covers one calendar week, which starts on a fixed day (section 13). Store the week's start date with the plan.
+- Users generate the coming week's plan with a "Generate" button. The planner links to settings so users can change their preferred foods and other preferences first.
+- Users can turn on automatic weekly generation in settings. When it is on, the server generates and saves the coming week's plan from the current settings before that week starts.
+- An automatically generated plan follows the same rules as a manual one: the same verification, best-effort labeling, swap, and regeneration.
+- Automatic generation never changes the user's settings, targets, foods, or budget.
+- Plans from previous weeks remain available as saved plans.
+
 ## 7. Main screens
 
 | Screen | Purpose |
 | --- | --- |
 | Sign-in / registration | Access the user's account. |
-| Onboarding wizard | Targets → budget → My Foods → day structure → variety style. |
+| Onboarding wizard | Account → targets → eating style (day structure, variety style) → My Foods → budget. |
 | Profile and settings | Edit measurements, targets, budget, day structure, and variety style. |
 | My Foods | Manage foods and prices. |
 | Weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus save, regenerate, and swap. |
@@ -259,11 +277,12 @@ Calories, protein, and carbohydrates fall within tolerance. Fat at 108 g is abou
 | Entity | Key data |
 | --- | --- |
 | User | ID, account identity, authentication metadata. |
-| Profile | User ID, display name, height, weight, age, activity level, equation option, onboarding status, updated time. |
-| Preferences | User ID, daily targets, weekly budget, currency, meals per day (3–6), snack enabled, variety style. |
-| FoodReference | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, portion step and limits. |
+| Profile | User ID, display name, height, weight, age, equation option (all required), activity level (when estimating), goal type, diet type, onboarding status, updated time. |
+| Budget | User ID (one budget per user), weekly amount, currency, updated time. Each plan keeps a copy of the amount it used. |
+| Preferences | User ID, daily targets, meals per day (3–6), snack enabled, macro emphasis per meal slot, variety style, automatic weekly generation on or off. |
+| FoodReference | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
 | UserFood | ID, user ID, optional FoodReference ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
-| MealPlan | ID, owner ID, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |
+| MealPlan | ID, owner ID, week start date, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |
 | PlannedMeal | Plan ID, day index, slot, optional LLM name and notes. |
 | PlannedMealItem | Planned meal ID, food snapshot (name, nutrition, price), quantity. |
 
@@ -297,12 +316,17 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 13. **Persistence:** A reopened saved plan keeps its meals, portions, targets, and costs even after My Foods prices or profile measurements change.
 14. **Infeasible input:** A failed generation explains what is limiting it, suggests changes, and keeps inputs editable.
 15. **Isolation:** One user cannot read or change another user's data.
+16. **Weekly cycle:** Each plan stores its week start date. With automatic generation on, the coming week's plan exists before that week starts, and the user's settings are unchanged.
+17. **Macro emphasis:** Each meal's share of the day's macros follows its slot's emphasis, and day totals stay within tolerance.
 
 ## 12. Product decisions and rationale
 
 | Decision | Alternatives considered | Why |
 | --- | --- | --- |
 | Weekly budget, no daily cap | Strict daily cap (weekly ÷ 7); budget per shopping trip | People shop weekly, and a daily cap makes plans fail unnecessarily. Per shopping trip can be added later as "budget per N days." |
+| Per-meal budget share as a guide, weekly total as the hard limit | Hard cap per meal | Some meals cost more by nature (a chicken dinner against an oat breakfast). A per-meal cap would fail plans for no real reason; the guide still spreads cost across the week. |
+| Macro emphasis per meal slot, set once in settings | One emphasis for the whole day; emphasis edited per meal in each plan | Matches how people eat (a protein-heavy breakfast, a carb-heavy meal before training) without extra work on every plan. |
+| Weekly cycle with optional automatic generation | Manual generation only | Matches weekly shopping. Users who keep the same settings skip a step each week. |
 | Cost based on food eaten | Cost of full packages bought | Simpler and needs no package data. Package rounding is a later improvement. |
 | My Foods with the user's own prices | Curated recipe catalog with sample prices | Prices are realistic, preferences are built in, and the search space is small. This solves the actual problem: "plan with what I already buy." |
 | Heuristic portion fitting, approximate tolerances | Exact optimization; strict ±10% on everything | Realistic portions matter more than exact numbers. Simpler to build and explain. |
@@ -311,9 +335,10 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 
 ## 13. Open decisions
 
+- Week start day (Sunday proposed).
+- How much each macro emphasis shifts a meal's share of the day's targets.
 - Activity factor table and version for maintenance estimation.
 - Default macro split for estimated targets.
-- Configured currency for the MVP.
 - Seeded food reference contents, portion steps, and limits.
 - Export format and whether to add AI-assisted reformatting.
 - Final tolerance values (±10% for calories and protein, ±20% for carbohydrates and fat, are proposed).
@@ -337,7 +362,7 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 3. Food reference seed data and My Foods management.
 4. Targets (manual and estimated), budget, and preferences validation.
 5. Plan generation with tolerance and budget checks.
-6. Plan review, saving, and reopening.
+6. Plan review, saving, and reopening, then the weekly cycle and automatic generation.
 7. Swap a meal with rebalancing.
 8. Grocery list and text export.
 9. Optional LLM step for meal names and preparation notes.
