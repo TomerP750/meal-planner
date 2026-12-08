@@ -1,4 +1,4 @@
-export default function Step1Account() {
+export default function AccountStep() {
     return (
         <section>
             <h1 className="text-3xl font-semibold">Account</h1>

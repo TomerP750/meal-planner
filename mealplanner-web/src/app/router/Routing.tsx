@@ -19,7 +19,7 @@ export function Routing() {
             <Route element={<MainLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/dashboard" element={<HomePage />} />
-                {/* Plan setup steps (/planner/targets, /planner/budget, ...) are routed inside PlannerPage. */}
+                {/* Plan setup steps (/planner/account, /planner/body, ... /planner/budget) are routed inside PlannerPage. */}
                 <Route path="/planner/*" element={<PlannerPage />} />
                 <Route path="/recipes" element={<RecipesPage />} />
                 <Route path="/grocery-list" element={<GroceryListPage />} />

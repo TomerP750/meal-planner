@@ -2,7 +2,8 @@ import 'dotenv/config';
 import { defineConfig, env } from 'prisma/config';
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
+  // Multi-file schema: one .prisma file per feature in this folder.
+  schema: 'prisma/schema',
   migrations: {
     path: 'prisma/migrations',
   },

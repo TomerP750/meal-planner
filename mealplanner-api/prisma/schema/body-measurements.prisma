@@ -1,0 +1,31 @@
+// Body measurements (onboarding step 2).
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
+enum EquationOption {
+  MALE
+  FEMALE
+}
+
+// The person's body details, required for every user. One row per user,
+// created at the end of onboarding.
+model BodyMeasurements {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @unique @map("user_id") @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heightCm       Float          @map("height_cm")
+  weightKg       Float          @map("weight_kg")
+  age            Int // completed years, 19–78 (Mifflin–St Jeor range)
+  equationOption EquationOption @map("equation_option")
+  activityLevel  ActivityLevel  @map("activity_level")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  @@map("body_measurements")
+}

@@ -1,0 +1,26 @@
+// Goal and daily targets (onboarding step 3).
+
+enum GoalType {
+  LOSE_FAT
+  MAINTAIN
+  GAIN_MUSCLE
+}
+
+// One row per user, created at the end of onboarding. Targets are daily
+// values the user entered or confirmed after an estimate; the server never
+// changes them (PRD FR-2).
+model NutritionTargets {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalType   GoalType @map("goal_type") // intent only; never changes targets
+  // kcal ≈ 4P + 4C + 9F within 10% of kcal, checked with Zod (PRD FR-2).
+  targetKcal Float    @map("target_kcal")
+  proteinG   Float    @map("protein_g")
+  carbsG     Float    @map("carbs_g")
+  fatG       Float    @map("fat_g")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("nutrition_targets")
+}

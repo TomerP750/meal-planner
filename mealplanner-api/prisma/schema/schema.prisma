@@ -1,0 +1,13 @@
+// Prisma multi-file schema: every .prisma file in this folder is one schema.
+// This file holds the generator and datasource; each feature has its own file.
+// Enums other than Role must match their lists in
+// packages/shared/src/planner/enums.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

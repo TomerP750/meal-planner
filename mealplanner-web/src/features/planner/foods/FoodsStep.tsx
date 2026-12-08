@@ -1,4 +1,4 @@
-export default function Step4Foods() {
+export default function FoodsStep() {
     return (
         <section>
             <h1 className="text-3xl font-semibold">My foods</h1>

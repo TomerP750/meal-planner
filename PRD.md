@@ -39,7 +39,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - A user account and editable profile with required body details: age, height, weight, and the sex-specific equation option.
 - **Goal type:** lose fat, maintain, or gain muscle (required).
 - **Diet type:** omnivore, vegetarian, vegan, or pescatarian (required), used to keep incompatible foods out of plans.
-- **Required onboarding** that collects targets, day structure, variety style, My Foods, and weekly budget before the first plan.
+- **Required onboarding** that collects body measurements, goal and targets, day structure, variety style, My Foods, and weekly budget before the first plan.
 - Manual entry of daily calories, protein, carbohydrates, and fat, or an estimate based on Mifflin–St Jeor reviewed before use.
 - A weekly budget in a single currency: Israeli new shekel (ILS).
 - **My Foods:** the user's food list with their own prices, chosen from a seeded food reference or added manually.
@@ -61,11 +61,12 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 ### A. Onboarding (first sign-in, required)
 
 1. The user creates an account.
-2. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle) and enter their age, height, weight, and sex-specific equation option. Then they choose "Enter my goals" or "Estimate my calories" (journey B). They review final daily calories, protein, carbohydrates, and fat.
-3. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, a macro emphasis for each meal (balanced, high protein, high carbohydrate, or high fat), and a variety style (meal-prep friendly or some variety).
-4. **My Foods:** they pick their staples from the seeded food reference (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
-5. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
-6. They submit onboarding and generate their first plan.
+2. **Body measurements:** they enter their age, height, weight, activity level, and sex-specific equation option. All are required, so every user can estimate their calories.
+3. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle). Then they choose "Enter my goals" or "Estimate my calories" (journey B, pre-filled from step 2). They review final daily calories, protein, carbohydrates, and fat.
+4. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, a macro emphasis for each meal (balanced, high protein, high carbohydrate, or high fat), and a variety style (meal-prep friendly or some variety).
+5. **My Foods:** they pick their staples from the seeded food reference (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
+6. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
+7. They submit onboarding and generate their first plan.
 
 Every onboarding setting can be edited later from the profile and settings screens.
 
@@ -109,7 +110,7 @@ Every onboarding setting can be edited later from the profile and settings scree
 
 - Support account creation, sign-in, and sign-out.
 - Store the user's display name and required body details: age in completed years, height in cm, weight in kg, and the sex-specific equation option. Every user provides them during onboarding, including users who enter targets manually.
-- Store activity level when the user estimates calories. It is optional for users who enter targets manually.
+- Store a required activity level for every user, so calorie estimation is always available.
 - Store a required goal type: lose fat, maintain, or gain muscle. The goal type describes the user's intent and is shown with their targets. It never changes calories or macros automatically; the user sets or confirms targets that match it.
 - Store a required diet type: omnivore, vegetarian, vegan, or pescatarian (see FR-5).
 - Require onboarding to be complete (targets, budget, at least the minimum My Foods described in FR-5, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account and all onboarding data together, or nothing.
@@ -245,7 +246,7 @@ The original study developed this equation using adults aged 19–78. Support th
 | Screen | Purpose |
 | --- | --- |
 | Sign-in / registration | Access the user's account. |
-| Onboarding wizard | Account → targets → eating style (day structure, variety style) → My Foods → budget. |
+| Onboarding wizard | Account → body measurements → goal and targets → eating style (day structure, meal emphasis, variety style) → My Foods → budget. |
 | Profile and settings | Edit measurements, targets, budget, day structure, and variety style. |
 | My Foods | Manage foods and prices. |
 | Weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus save, regenerate, and swap. |
@@ -276,10 +277,11 @@ Calories, protein, and carbohydrates fall within tolerance. Fat at 108 g is abou
 
 | Entity | Key data |
 | --- | --- |
-| User | ID, account identity, authentication metadata. |
-| Profile | User ID, display name, height, weight, age, equation option (all required), activity level (when estimating), goal type, diet type, onboarding status, updated time. |
+| User | ID, first and last name, account identity, authentication metadata. |
+| BodyMeasurements | User ID (one per user), height, weight, age, activity level, equation option (all required), updated time. |
 | Budget | User ID (one budget per user), weekly amount, currency, updated time. Each plan keeps a copy of the amount it used. |
-| Preferences | User ID, daily targets, meals per day (3–6), snack enabled, macro emphasis per meal slot, variety style, automatic weekly generation on or off. |
+| NutritionTargets | User ID (one per user), goal type, daily calories, protein, carbohydrates, fat, updated time. |
+| Preferences | User ID, diet type, meals per day (3–6), snack enabled, macro emphasis per meal slot, variety style, automatic weekly generation on or off. |
 | FoodReference | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
 | UserFood | ID, user ID, optional FoodReference ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
 | MealPlan | ID, owner ID, week start date, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |

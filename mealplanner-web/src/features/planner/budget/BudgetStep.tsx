@@ -1,4 +1,4 @@
-export default function Step5Budget() {
+export default function BudgetStep() {
     return (
         <section>
             <h1 className="text-3xl font-semibold">Weekly budget</h1>

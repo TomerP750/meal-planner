@@ -1,0 +1,41 @@
+// Eating style (onboarding step 4).
+
+enum MacroEmphasis {
+  BALANCED
+  HIGH_PROTEIN
+  HIGH_CARB
+  HIGH_FAT
+}
+
+// Also used by foods (diet types a food fits).
+enum DietType {
+  OMNIVORE
+  VEGETARIAN
+  VEGAN
+  PESCATARIAN
+}
+
+enum VarietyStyle {
+  MEAL_PREP
+  VARIETY
+}
+
+// The user's eating style. One row per user, created at the end of onboarding.
+model PlannerSettings {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  mealsPerDay  Int             @map("meals_per_day") // 3–6, validated with Zod
+  includeSnack Boolean         @map("include_snack")
+  // One emphasis per meal slot, in day order, snack last when included.
+  // Applies to every generated meal of the week. Length checked with Zod.
+  mealEmphases MacroEmphasis[] @map("meal_emphases")
+  dietType     DietType        @map("diet_type")
+  varietyStyle VarietyStyle    @map("variety_style")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("planner_settings")
+}

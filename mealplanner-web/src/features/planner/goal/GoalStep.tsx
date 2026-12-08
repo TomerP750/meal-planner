@@ -1,4 +1,4 @@
-export default function Step2Goal() {
+export default function GoalStep() {
     return (
         <section>
             <h1 className="text-3xl font-semibold">Goal and targets</h1>

@@ -1,4 +1,4 @@
-export default function Step3EatingStyle() {
+export default function EatingStyleStep() {
     return (
         <section>
             <h1 className="text-3xl font-semibold">Eating style</h1>
