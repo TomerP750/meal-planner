@@ -4,7 +4,7 @@
 
 - The API contract shared by `mealplanner-api` (NestJS) and `mealplanner-web` (React) lives in one package: `packages/shared`, named `@mealplanner/shared`.
 - It is an npm workspace (root `package.json`), linked into both apps as a dependency. Install from the repo root only; there are no per-app lockfiles.
-- The web app reads its TypeScript source through the `"source"` export condition (`customConditions` in `tsconfig.app.json`, `resolve.conditions` in `vite.config.ts`). The API uses the compiled `dist/`, which must be rebuilt after shared changes (`npm run build -w @mealplanner/shared`, or `npm run dev -w @mealplanner/shared` to watch). Building and installing still follow `CLAUDE.md`: ask for explicit permission first.
+- The web app reads its TypeScript source through the `"source"` export condition (`customConditions` in `tsconfig.app.json`, `resolve.conditions` in `vite.config.ts`). The API uses the compiled `dist/`, which must be rebuilt after shared changes (`npm run build -w @mealplanner/shared`, or `npm run dev -w @mealplanner/shared` to watch). That build is pre-approved in `allowed-commands.md`; the watch mode and any install still need explicit permission per `CLAUDE.md`.
 - Do not duplicate contract types by hand in both apps; put them here.
 - `mealplanner-web/src/shared/types/` remains for types used only by the web app. Anything both apps need goes to `@mealplanner/shared`.
 

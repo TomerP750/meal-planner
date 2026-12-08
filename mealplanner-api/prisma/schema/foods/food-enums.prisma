@@ -15,9 +15,16 @@ enum NutritionBasis {
   PER_UNIT // amounts in whole units (1 egg, 1 slice, 1 banana)
 }
 
-// Kind of meal a food suits. Each generated meal slot maps to one of these.
+// Time-of-day meal slots, used as tags for which meals a food suits.
+// A day's slots follow from meals per day (mealSlotsForDay in
+// @mealplanner/shared): 3 = breakfast, lunch, dinner; 4 adds afternoon;
+// 5 adds mid-morning; 6 adds evening; SNACK is the optional snack.
 enum MealSlot {
-  BREAKFAST
-  MAIN_MEAL
+  BREAKFAST // morning
+  MID_MORNING // about 10:00
+  LUNCH
+  AFTERNOON // about 16:00
+  DINNER
+  EVENING // late meal
   SNACK
 }

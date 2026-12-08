@@ -21,11 +21,10 @@ paths:
 
 - Treat `mealplanner-web/src/index.css` as the shared design palette. Light mode is the default; dark mode is activated only by `data-theme="dark"` on `<html>`. Future theme context should set this attribute. Do not add automatic system-theme switching without a product requirement.
 - Use semantic utilities such as `bg-background`, `bg-surface`, `text-foreground`, `text-muted-foreground`, `border-divider`, `bg-input`, `border-input-border`, and `outline-ring`. Pair `primary`, `accent`, `danger`, and `disabled` backgrounds with their matching `*-foreground` tokens. Use status tokens with their matching `*-surface` backgrounds for feedback.
-- Theme tokens switch automatically with the root attribute; reserve `dark:` for design differences beyond those tokens. Add matching light and dark values when extending the semantic palette. Primary button gradients should use `primary` and `primary-strong` with `primary-foreground` text.
-- Prefer the theme colors defined in `mealplanner-web/src/index.css`. If a needed theme color is missing, use the closest matching color and shade from Tailwind's built-in palette. Avoid hardcoded color values and use the selected fallback consistently.
-- Use a linear gradient made from theme colors for primary action buttons. Keep secondary and destructive actions visually distinct, and provide clear hover, focus, active, and disabled states.
-- Design every screen and component for responsive layouts and dark mode from the start. Use mobile-first styles, flexible layouts, and appropriate breakpoints; avoid fixed dimensions that cause overflow.
-- Prefer semantic theme tokens for surfaces, text, borders, and interactive states, with the closest matching Tailwind palette colors as fallbacks when tokens are missing. Keep both light and dark modes readable and maintain sufficient contrast, including on gradient buttons.
+- If a needed theme token is missing, use the closest matching color and shade from Tailwind's built-in palette, consistently. Avoid hardcoded color values.
+- Theme tokens switch automatically with the root attribute; reserve `dark:` for design differences beyond those tokens. Add matching light and dark values when extending the semantic palette.
+- Primary action buttons use a linear gradient from `primary` to `primary-strong` with `primary-foreground` text. Keep secondary and destructive actions visually distinct, and provide clear hover, focus, active, and disabled states.
+- Design every screen and component for responsive layouts and dark mode from the start: mobile-first styles, flexible layouts, appropriate breakpoints, no fixed dimensions that cause overflow. Keep both modes readable with sufficient contrast, including on gradient buttons.
 - Follow established spacing, typography, border-radius, and interaction patterns. Extend existing patterns before introducing new ones.
 
 ## Components and React
@@ -46,4 +45,4 @@ paths:
 - Whenever creating a component, implement a skeleton for its loading state using Tailwind's `animate-pulse` and `motion-reduce:animate-none`. Match the component's expected layout and dimensions to minimize layout shifts, use theme colors, and reuse shared skeleton primitives where available. Show the skeleton while content is loading; mark decorative placeholders as `aria-hidden` and expose the loading state through an accessible status or `aria-busy` on the content container.
 - Validate form input and display clear field-level errors. Preserve user input when a request fails.
 - Keep business logic separate from presentation when practical. Reuse shared types and domain rules instead of duplicating them in components.
-- Verify affected interactions, responsive behavior, and light/dark styling with the available non-build checks. Follow the repository-wide restrictions in `CLAUDE.md`.
+- Verify affected interactions, responsive behavior, and light/dark styling with the available non-build checks.

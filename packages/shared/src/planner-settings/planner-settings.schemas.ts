@@ -1,9 +1,36 @@
 import { z } from 'zod';
-import { DIET_TYPES, MACRO_EMPHASES, VARIETY_STYLES } from '../planner/enums';
+import {
+  DIET_TYPES,
+  MACRO_EMPHASES,
+  VARIETY_STYLES,
+  type MealSlot,
+} from '../planner/enums';
 
 // Onboarding step 4: eating style.
 
 export const MEALS_PER_DAY = { min: 3, max: 6 } as const;
+
+// Which time-of-day slots a day has for each number of meals, in day order.
+const MEAL_SLOTS_BY_COUNT: Record<number, readonly MealSlot[]> = {
+  3: ['BREAKFAST', 'LUNCH', 'DINNER'],
+  4: ['BREAKFAST', 'LUNCH', 'AFTERNOON', 'DINNER'],
+  5: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER'],
+  6: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING'],
+};
+
+/**
+ * A day's meal slots in order, snack last when included. mealEmphases has
+ * one entry per slot, in this order. Throws for meals outside 3–6.
+ */
+export function mealSlotsForDay(mealsPerDay: number, includeSnack: boolean): MealSlot[] {
+  const slots = MEAL_SLOTS_BY_COUNT[mealsPerDay];
+  if (!slots) {
+    throw new RangeError(
+      `mealsPerDay must be ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max}, got ${mealsPerDay}`,
+    );
+  }
+  return includeSnack ? [...slots, 'SNACK'] : [...slots];
+}
 
 /** Number of meal slots in a day: the meals plus the snack when included. */
 export function mealSlotCount(mealsPerDay: number, includeSnack: boolean): number {

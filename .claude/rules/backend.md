@@ -23,7 +23,6 @@ paths:
 ## Validation, access, and errors
 
 - Always validate incoming request bodies, query parameters, and route parameters with Zod schemas at the API boundary before passing them to services. Validate numeric ranges, units, and allowed values; explicitly define any coercion and unknown-field handling. Infer TypeScript input types from the schemas to keep runtime validation and types aligned.
-- If Zod is not installed, request explicit permission before installing it and leave dependent implementation pending until permission is granted. Follow the installation restrictions in `CLAUDE.md`.
 - Enforce business constraints in services, including nutrition target consistency and budget limits. Do not rely on frontend validation.
 - Authenticate protected endpoints and enforce ownership checks for every profile and saved-plan operation. Derive the acting user from trusted authentication context rather than accepting a client-supplied owner ID.
 - Return consistent errors with appropriate HTTP status codes. Do not expose stack traces, database internals, credentials, or sensitive profile data in responses or logs.
@@ -40,7 +39,5 @@ paths:
 
 ## Execution and verification
 
-- Follow the build, deployment, publishing, and installation restrictions in `CLAUDE.md`. They already cover backend work; modifying a file does not authorize any of those actions.
 - Use existing permitted checks appropriate to the change. Focus tests on business rules, authorization boundaries, calculations, and failure cases rather than mirroring implementation details.
 - Inspect check scripts before running them. The current backend lint script includes `--fix` and modifies files; treat it as a modifying action rather than a read-only check.
-- Report which checks ran and which were skipped.

@@ -31,7 +31,8 @@ model UserFood {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([userId, catalogFoodId]) // a catalog food at most once per user
-  @@index([userId])
+  // A catalog food at most once per user. Also serves "this user's foods"
+  // queries, since the index starts with userId.
+  @@unique([userId, catalogFoodId])
   @@map("user_foods")
 }

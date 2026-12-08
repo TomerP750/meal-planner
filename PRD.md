@@ -170,7 +170,8 @@ The original study developed this equation using adults aged 19–78. Support th
 
 ### FR-5: My Foods
 
-- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits (for example breakfast, main meal, snack), and the diet types it fits.
+- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits, and the diet types it fits.
+- **Meal slots** are times of day: breakfast, mid-morning (about 10:00), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's slots follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack slot. Each slot's macro emphasis (FR-6) follows this order.
 - **Diet type:** the food catalog shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
 - Users add foods from the reference to My Foods and enter a price: a price for a stated quantity, converted to a price per 100 g or per unit.
 - Users can add a custom food with name, category, nutrition per 100 g or per unit, suitable slots, and price.

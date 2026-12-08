@@ -50,5 +50,14 @@ export type FoodCategory = (typeof FOOD_CATEGORIES)[number];
 export const NUTRITION_BASES = ['PER_100G', 'PER_UNIT'] as const;
 export type NutritionBasis = (typeof NUTRITION_BASES)[number];
 
-export const MEAL_SLOTS = ['BREAKFAST', 'MAIN_MEAL', 'SNACK'] as const;
+// Time-of-day slots, in day order. See mealSlotsForDay for which a day uses.
+export const MEAL_SLOTS = [
+  'BREAKFAST',
+  'MID_MORNING',
+  'LUNCH',
+  'AFTERNOON',
+  'DINNER',
+  'EVENING',
+  'SNACK',
+] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];

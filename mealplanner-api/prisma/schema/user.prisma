@@ -16,11 +16,13 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  // Back-references Prisma requires on both sides of a relation. They are
+  // virtual: no columns in "users"; each foreign key lives on the other table.
   bodyMeasurements BodyMeasurements?
   nutritionTargets NutritionTargets?
   plannerSettings  PlannerSettings?
   budget           Budget?
-  foods            UserFood[]
+  userFoods        UserFood[]
 
   @@map("users")
 }

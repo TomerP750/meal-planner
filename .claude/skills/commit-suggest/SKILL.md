@@ -1,6 +1,6 @@
 ---
 name: commit-suggest
-description: Look at the uncommitted changes, decide whether (and how) they should be committed, and suggest commit message(s). Use when the user asks "should I commit?", "suggest a commit message", "what should I name this commit", or types /commit-suggest. Suggests only; never commits.
+description: Look at the uncommitted changes, decide whether (and how) they should be committed, and suggest commit message(s). Use when the user asks "should I commit?", "suggest a commit message", "what should I name this commit", or types /commit-suggest, and after finishing a complete unit of work (short form). Suggests only; never commits.
 ---
 
 # Commit suggester
@@ -48,7 +48,7 @@ Use Conventional Commits:
 ```
 
 - **type**: `feat`, `fix`, `refactor`, `style` (formatting/CSS only), `docs`, `test`, `chore` (deps, config, tooling), `ci`, `build`, `perf`
-- **scope**: `api` (mealplanner-api), `web` (mealplanner-web), or a feature name (`auth`, `planner`, `foods`, `budget`, `onboarding`). Omit if it spans the whole repo.
+- **scope**: `api` (mealplanner-api), `web` (mealplanner-web), or a feature name (`auth`, `planner`, `foods`, `budget`, `onboarding`). Omit it when the changes span both `api` and `web`.
 - **summary**: imperative, lowercase, no trailing period, ≤ 72 chars. Say *what changed*, not "updates" or "changes" or "wip".
 - Add a short body (bullet list) only when the why isn't obvious or the commit touches several areas.
 - Mark breaking changes with `!` (e.g. `refactor(api)!: ...`) and a `BREAKING CHANGE:` line.
@@ -58,7 +58,9 @@ Bad: `nest`, `changes`, `fixed stuff`, `wip`
 
 ## 4. Output format
 
-Keep it short:
+**Short form** (automatic suggestion at the end of a unit of work): still do step 1, then give one line on why it's a good point to commit, the message in its own `bash` block, and any files to flag. Nothing more.
+
+**Full form** (user asked, or /commit-suggest). Keep it short:
 
 ```
 **Verdict:** commit now | wait
