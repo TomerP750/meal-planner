@@ -1,0 +1,13 @@
+{
+  "name": "meal-planner",
+  "private": true,
+  "workspaces": [
+    "mealplanner-api",
+    "mealplanner-web",
+    "packages/shared"
+  ],
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}

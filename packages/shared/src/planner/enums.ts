@@ -1,0 +1,40 @@
+// Planner enums shared by the API and the web app.
+// Values are stable codes; display labels live in the web app only.
+// Each list must match its Prisma enum in mealplanner-api/prisma/schema.prisma.
+
+export const GOAL_TYPES = ['LOSE_FAT', 'MAINTAIN', 'GAIN_MUSCLE'] as const;
+export type GoalType = (typeof GOAL_TYPES)[number];
+
+export const MACRO_EMPHASES = [
+  'BALANCED',
+  'HIGH_PROTEIN',
+  'HIGH_CARB',
+  'HIGH_FAT',
+] as const;
+export type MacroEmphasis = (typeof MACRO_EMPHASES)[number];
+
+export const DIET_TYPES = [
+  'OMNIVORE',
+  'VEGETARIAN',
+  'VEGAN',
+  'PESCATARIAN',
+] as const;
+export type DietType = (typeof DIET_TYPES)[number];
+
+export const VARIETY_STYLES = ['MEAL_PREP', 'VARIETY'] as const;
+export type VarietyStyle = (typeof VARIETY_STYLES)[number];
+
+export const TARGET_SOURCES = ['MANUAL', 'ESTIMATED'] as const;
+export type TargetSource = (typeof TARGET_SOURCES)[number];
+
+export const ACTIVITY_LEVELS = [
+  'SEDENTARY',
+  'LIGHT',
+  'MODERATE',
+  'ACTIVE',
+  'VERY_ACTIVE',
+] as const;
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
+
+export const EQUATION_OPTIONS = ['MALE', 'FEMALE'] as const;
+export type EquationOption = (typeof EQUATION_OPTIONS)[number];

@@ -106,7 +106,7 @@ Every onboarding setting can be edited later from the profile and settings scree
 - Support account creation, sign-in, and sign-out.
 - Store the user's display name and optional body measurements: height in cm and weight in kg.
 - Store age, activity level, and the selected sex-specific equation option when the user explicitly saves these estimation inputs. These fields are optional for users who enter targets manually.
-- Require onboarding to be complete (targets, budget, at least the minimum My Foods described in FR-5, day structure, variety style) before the first plan can be generated. Allow progress to be saved partway through.
+- Require onboarding to be complete (targets, budget, at least the minimum My Foods described in FR-5, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account and all onboarding data together, or nothing.
 - Allow every profile and preference field to be viewed and edited, with units and validation shown beside inputs.
 - Persist settings across sessions and isolate each user's data.
 - Do not overwrite saved profile data merely because the user edits a planning form; saving profile updates must be explicit.
@@ -282,7 +282,7 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 
 ## 11. Acceptance criteria
 
-1. **Onboarding:** A new user cannot generate a plan until onboarding is complete, and partial progress is saved.
+1. **Onboarding:** A new user cannot generate a plan until onboarding is complete. Leaving onboarding before the final step saves nothing, and a failed final submission leaves no partial account or data.
 2. **Structure:** A generated plan has seven days, each with the chosen number of meals (3–6) plus a snack if enabled.
 3. **Nutrition:** Recalculating nutrition from a saved plan's items matches the displayed totals to display rounding, and every day marked as meeting its targets is within the FR-6 tolerances.
 4. **Budget:** A successful plan's unrounded weekly cost does not exceed the budget.

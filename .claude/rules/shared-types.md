@@ -3,7 +3,9 @@
 ## Where it lives
 
 - The API contract shared by `mealplanner-api` (NestJS) and `mealplanner-web` (React) lives in one package: `packages/shared`, named `@mealplanner/shared`.
-- Setting it up (root `package.json` with npm workspaces, linking it into both apps, installing `zod` in the web app) requires installs and build configuration. Follow `CLAUDE.md`: explain the exact action and wait for explicit permission. Until it exists, do not duplicate contract types by hand in both apps; ask first.
+- It is an npm workspace (root `package.json`), linked into both apps as a dependency. Install from the repo root only; there are no per-app lockfiles.
+- The web app reads its TypeScript source through the `"source"` export condition (`customConditions` in `tsconfig.app.json`, `resolve.conditions` in `vite.config.ts`). The API uses the compiled `dist/`, which must be rebuilt after shared changes (`npm run build -w @mealplanner/shared`, or `npm run dev -w @mealplanner/shared` to watch). Building and installing still follow `CLAUDE.md`: ask for explicit permission first.
+- Do not duplicate contract types by hand in both apps; put them here.
 - `mealplanner-web/src/shared/types/` remains for types used only by the web app. Anything both apps need goes to `@mealplanner/shared`.
 
 ## What goes in it
