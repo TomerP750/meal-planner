@@ -1,13 +1,13 @@
 // Weekly budget (onboarding step 6).
 
 // One weekly budget per user, edited in place. Meal plans copy the amount
-// they used, so saved plans keep their budget.
+// they used, so saved plans keep their budget. The MVP has one currency
+// (PRD FR-4), so there is no currency column.
 model Budget {
   id           String   @id @default(uuid()) @db.Uuid
   userId       String   @unique @map("user_id") @db.Uuid
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   weeklyAmount Decimal  @map("weekly_amount") @db.Decimal(10, 2)
-  currency     String   @default("ILS") @db.Char(3) // ISO 4217; ILS only in the MVP
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 

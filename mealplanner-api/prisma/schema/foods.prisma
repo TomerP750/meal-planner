@@ -71,7 +71,7 @@ model UserFood {
 
   // What the user pays: price for priceQuantity of the food, in the basis's
   // amount (e.g. 9.00 for 1000 g, or 12.90 for 12 units). Price per gram or
-  // per unit is derived in code at full precision. Currency is the budget's.
+  // per unit is derived in code at full precision. Always in ILS.
   price         Decimal  @db.Decimal(10, 2)
   priceQuantity Float    @map("price_quantity")
   priceDate     DateTime @default(now()) @map("price_date")
