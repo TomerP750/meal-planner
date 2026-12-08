@@ -30,7 +30,7 @@ flowchart TD
         S6 -.-> WARN
     end
 
-    CAT[("FoodReference<br/>seeded catalog")]
+    CAT[("CatalogFood<br/>seeded catalog")]
     CAT -. "filtered by diet type" .-> S5
 
     S6 --> SUBMIT["Submit onboarding<br/>one transaction: all rows or none"]
@@ -77,7 +77,7 @@ erDiagram
     User ||--|| PlannerSettings : "has (step 4)"
     User ||--o{ UserFood : "owns (step 5)"
     User ||--|| Budget : "has (step 6)"
-    FoodReference |o--o{ UserFood : "copied into"
+    CatalogFood |o--o{ UserFood : "copied into"
 
     User {
         uuid id PK
@@ -111,7 +111,7 @@ erDiagram
         DietType dietType
         VarietyStyle varietyStyle
     }
-    FoodReference {
+    CatalogFood {
         uuid id PK
         string name UK
         FoodCategory category
@@ -124,7 +124,7 @@ erDiagram
     UserFood {
         uuid id PK
         uuid userId FK
-        uuid foodReferenceId FK "null if custom"
+        uuid catalogFoodId FK "null if custom"
         string name
         NutritionBasis basis
         float kcal_proteinG_carbsG_fatG "copied"

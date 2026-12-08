@@ -1,0 +1,37 @@
+// A food on the user's My Foods list, with the price they pay.
+// Picked from the catalog (nutrition copied, so later catalog edits don't
+// change it) or added as a custom food (catalogFoodId is null).
+model UserFood {
+  id            String       @id @default(uuid()) @db.Uuid
+  userId        String       @map("user_id") @db.Uuid
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalogFoodId String?      @map("catalog_food_id") @db.Uuid
+  catalogFood   CatalogFood? @relation(fields: [catalogFoodId], references: [id], onDelete: SetNull)
+
+  name        String         @db.VarChar(100)
+  category    FoodCategory
+  basis       NutritionBasis
+  kcal        Float // per 100 g or per unit
+  proteinG    Float          @map("protein_g")
+  carbsG      Float          @map("carbs_g")
+  fatG        Float          @map("fat_g")
+  slots       MealSlot[]
+  dietTypes   DietType[]     @map("diet_types")
+  portionStep Float          @map("portion_step")
+  minPortion  Float          @map("min_portion")
+  maxPortion  Float          @map("max_portion")
+
+  // What the user pays: price for priceQuantity of the food, in the basis's
+  // amount (e.g. 9.00 for 1000 g, or 12.90 for 12 units). Price per gram or
+  // per unit is derived in code at full precision. Always in ILS.
+  price         Decimal  @db.Decimal(10, 2)
+  priceQuantity Float    @map("price_quantity")
+  priceDate     DateTime @default(now()) @map("price_date")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, catalogFoodId]) // a catalog food at most once per user
+  @@index([userId])
+  @@map("user_foods")
+}

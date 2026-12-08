@@ -1,0 +1,23 @@
+// My Foods (onboarding step 5): enums shared by CatalogFood and UserFood.
+
+enum FoodCategory {
+  PROTEIN
+  CARBOHYDRATE
+  DAIRY
+  FAT
+  FRUIT_VEGETABLE
+  OTHER
+}
+
+// What a food's nutrition, price quantity and portions are measured in.
+enum NutritionBasis {
+  PER_100G // amounts in grams
+  PER_UNIT // amounts in whole units (1 egg, 1 slice, 1 banana)
+}
+
+// Kind of meal a food suits. Each generated meal slot maps to one of these.
+enum MealSlot {
+  BREAKFAST
+  MAIN_MEAL
+  SNACK
+}

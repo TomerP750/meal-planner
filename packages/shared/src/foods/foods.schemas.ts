@@ -8,7 +8,7 @@ import {
 } from '../planner/enums';
 
 // Onboarding step 5: My Foods. A food is either picked from the catalog
-// (nutrition comes from FoodReference on the server) or custom (the user
+// (nutrition comes from CatalogFood on the server) or custom (the user
 // enters nutrition). Both carry the price the user pays.
 //
 // Checked on the server, not here, because catalog items carry no category:
@@ -32,7 +32,7 @@ const nutritionValue = z.number().nonnegative().max(NUTRITION_VALUE_MAX);
 
 export const catalogFoodSchema = z.strictObject({
   kind: z.literal('catalog'),
-  foodReferenceId: z.uuid(),
+  catalogFoodId: z.uuid(),
   ...priceFields,
 });
 
@@ -62,7 +62,7 @@ export const myFoodsSchema = z
   .max(MY_FOODS_MAX)
   .refine(
     (foods) => {
-      const ids = foods.flatMap((f) => (f.kind === 'catalog' ? [f.foodReferenceId] : []));
+      const ids = foods.flatMap((f) => (f.kind === 'catalog' ? [f.catalogFoodId] : []));
       return new Set(ids).size === ids.length;
     },
     { error: 'Each catalog food can be added only once' },

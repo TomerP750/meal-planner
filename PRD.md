@@ -42,7 +42,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - **Required onboarding** that collects body measurements, goal and targets, day structure, variety style, My Foods, and weekly budget before the first plan.
 - Manual entry of daily calories, protein, carbohydrates, and fat, or an estimate based on Mifflin–St Jeor reviewed before use.
 - A weekly budget in a single currency: Israeli new shekel (ILS).
-- **My Foods:** the user's food list with their own prices, chosen from a seeded food reference or added manually.
+- **My Foods:** the user's food list with their own prices, chosen from a seeded food catalog or added manually.
 - **Day structure:** 3–6 meals per day, plus an optional snack.
 - **Variety style:** meal-prep friendly or some variety.
 - **Macro emphasis per meal:** each meal slot can be balanced, high protein, high carbohydrate, or high fat.
@@ -64,7 +64,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 2. **Body measurements:** they enter their age, height, weight, activity level, and sex-specific equation option. All are required, so every user can estimate their calories.
 3. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle). Then they choose "Enter my goals" or "Estimate my calories" (journey B, pre-filled from step 2). They review final daily calories, protein, carbohydrates, and fat.
 4. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, a macro emphasis for each meal (balanced, high protein, high carbohydrate, or high fat), and a variety style (meal-prep friendly or some variety).
-5. **My Foods:** they pick their staples from the seeded food reference (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
+5. **My Foods:** they pick their staples from the seeded food catalog (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
 6. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
 7. They submit onboarding and land on the planner, which shows a "Generate weekly meal plan" button. No plan is generated automatically after signup; the user generates the first plan themselves (journey C).
 
@@ -170,8 +170,8 @@ The original study developed this equation using adults aged 19–78. Support th
 
 ### FR-5: My Foods
 
-- Provide a seeded food reference with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits (for example breakfast, main meal, snack), and the diet types it fits.
-- **Diet type:** the food reference shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
+- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits (for example breakfast, main meal, snack), and the diet types it fits.
+- **Diet type:** the food catalog shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
 - Users add foods from the reference to My Foods and enter a price: a price for a stated quantity, converted to a price per 100 g or per unit.
 - Users can add a custom food with name, category, nutrition per 100 g or per unit, suitable slots, and price.
 - Prices are the user's own estimates. Store the date each price was entered.
@@ -283,13 +283,13 @@ Calories, protein, and carbohydrates fall within tolerance. Fat at 108 g is abou
 | Budget | User ID (one budget per user), weekly amount (always ILS, so no currency field), updated time. Each plan keeps a copy of the amount it used. |
 | NutritionTargets | User ID (one per user), goal type, daily calories, protein, carbohydrates, fat, updated time. |
 | Preferences | User ID, diet type, meals per day (3–6), snack enabled, macro emphasis per meal slot, variety style, automatic weekly generation on or off. |
-| FoodReference | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
-| UserFood | ID, user ID, optional FoodReference ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
+| CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
+| UserFood | ID, user ID, optional CatalogFood ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
 | MealPlan | ID, owner ID, week start date, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |
 | PlannedMeal | Plan ID, day index, slot, optional LLM name and notes. |
 | PlannedMealItem | Planned meal ID, food snapshot (name, nutrition, price), quantity. |
 
-Calculations must use a consistent quantity basis. The seeded food reference is maintained as seed data, and no admin interface is required.
+Calculations must use a consistent quantity basis. The seeded food catalog is maintained as seed data, and no admin interface is required.
 
 ## 10. Quality requirements
 
@@ -342,7 +342,7 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 - How much each macro emphasis shifts a meal's share of the day's targets.
 - Activity factor table and version for maintenance estimation.
 - Default macro split for estimated targets.
-- Seeded food reference contents, portion steps, and limits.
+- Seeded food catalog contents, portion steps, and limits.
 - Export format and whether to add AI-assisted reformatting.
 - Final tolerance values (±10% for calories and protein, ±20% for carbohydrates and fat, are proposed).
 - LLM provider and model, if the optional step is enabled.
@@ -362,7 +362,7 @@ Calculations must use a consistent quantity basis. The seeded food reference is 
 
 1. Confirm the open decisions in section 13 that block each step.
 2. Accounts, profile, and the onboarding wizard.
-3. Food reference seed data and My Foods management.
+3. Food catalog seed data and My Foods management.
 4. Targets (manual and estimated), budget, and preferences validation.
 5. Plan generation with tolerance and budget checks.
 6. Plan review, saving, and reopening, then the weekly cycle and automatic generation.
