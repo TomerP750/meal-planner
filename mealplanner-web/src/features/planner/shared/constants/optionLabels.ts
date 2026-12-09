@@ -3,7 +3,6 @@ import type {
     DietType,
     EquationOption,
     GoalType,
-    MacroEmphasis,
     MealSlot,
     VarietyStyle,
 } from "@mealplanner/shared";
@@ -37,13 +36,6 @@ export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
     DINNER: "Dinner",
     EVENING: "Evening",
     SNACK: "Snack",
-};
-
-export const MACRO_EMPHASIS_LABELS: Record<MacroEmphasis, string> = {
-    BALANCED: "Balanced",
-    HIGH_PROTEIN: "High protein",
-    HIGH_CARB: "High carb",
-    HIGH_FAT: "High fat",
 };
 
 export const DIET_OPTIONS: Record<DietType, { label: string; description: string }> = {

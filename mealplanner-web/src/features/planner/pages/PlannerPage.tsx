@@ -18,8 +18,7 @@ export default function PlannerPage() {
     const { handleSubmit, ...form } = useForm<OnboardingFormValues>({
         defaultValues: {
             account: { firstName: "", lastName: "", email: "", password: "", confirmPassword: "" },
-            // Smallest day, so step 4 can show its meals straight away: one emphasis per meal slot.
-            plannerSettings: { mealsPerDay: 3, includeSnack: false, mealEmphases: ["BALANCED", "BALANCED", "BALANCED"] },
+            plannerSettings: { mealsPerDay: 3, includeSnack: false },
         },
     });
 

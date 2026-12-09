@@ -1,6 +1,6 @@
+import { useId } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { mealSlotCount, moneySchema } from "@mealplanner/shared";
-import { Input } from "../../../shared/ui/Input/Input";
 import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
 
 // Display only. Money stays a decimal string in the form and on the wire; the MVP is ILS only (PRD FR-4).
@@ -12,6 +12,9 @@ export default function BudgetStep() {
         control,
         formState: { errors },
     } = useFormContext<OnboardingFormValues>();
+    const inputId = useId();
+    const describedById = `${inputId}-description`;
+    const error = errors.budget?.weeklyAmount?.message;
 
     const [weeklyAmount, mealsPerDay, includeSnack] = useWatch({
         control,
@@ -26,16 +29,40 @@ export default function BudgetStep() {
 
     return (
         <div className="flex flex-col gap-6">
-            <Input
-                label="Weekly food budget (₪)"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="500"
-                hint="What you want to spend on food each week, in shekels."
-                error={errors.budget?.weeklyAmount?.message}
-                {...register("budget.weeklyAmount")}
-            />
+            {/* A large, focused amount field: the step's one number, shown in the primary color. */}
+            <div className="flex flex-col gap-2">
+                <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+                    Weekly food budget
+                </label>
+                <div
+                    className={`flex w-full max-w-xs items-baseline gap-2 rounded-2xl border-2 bg-accent px-5 py-4 transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 motion-reduce:transition-none ${error ? "border-danger focus-within:outline-danger" : "border-input-border focus-within:border-primary focus-within:outline-ring"}`}
+                >
+                    <span aria-hidden="true" className="text-3xl font-semibold text-primary">
+                        ₪
+                    </span>
+                    <input
+                        id={inputId}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="500"
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={describedById}
+                        className="w-full min-w-0 bg-transparent text-4xl font-bold tracking-tight text-primary tabular-nums placeholder:text-muted-foreground focus:outline-none"
+                        {...register("budget.weeklyAmount")}
+                    />
+                    <span className="shrink-0 text-sm text-muted-foreground">/ week</span>
+                </div>
+                {error ? (
+                    <p id={describedById} className="text-sm text-danger">
+                        {error}
+                    </p>
+                ) : (
+                    <p id={describedById} className="text-sm text-muted-foreground">
+                        What you want to spend on food each week, in shekels.
+                    </p>
+                )}
+            </div>
 
             {weekly > 0 && (
                 <section
@@ -49,13 +76,13 @@ export default function BudgetStep() {
                     <dl className="mt-3 grid grid-cols-2 gap-4">
                         <div className="flex flex-col gap-0.5">
                             <dt className="text-sm text-muted-foreground">Per day</dt>
-                            <dd className="text-xl font-semibold text-foreground tabular-nums">
+                            <dd className="text-xl font-semibold text-primary tabular-nums">
                                 {shekels.format(weekly / 7)}
                             </dd>
                         </div>
                         <div className="flex flex-col gap-0.5">
                             <dt className="text-sm text-muted-foreground">Per meal</dt>
-                            <dd className="text-xl font-semibold text-foreground tabular-nums">
+                            <dd className="text-xl font-semibold text-primary tabular-nums">
                                 {shekels.format(weekly / mealsPerWeek)}
                             </dd>
                         </div>

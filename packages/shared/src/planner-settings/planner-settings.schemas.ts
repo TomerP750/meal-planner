@@ -9,6 +9,8 @@ import {
 // Onboarding step 4: eating style.
 
 export const MEALS_PER_DAY = { min: 3, max: 6 } as const;
+// Every allowed meals-per-day value, for pickers. Keep in step with MEALS_PER_DAY.
+export const MEAL_COUNT_OPTIONS = [3, 4, 5, 6] as const;
 
 // Which time-of-day slots a day has for each number of meals, in day order.
 const MEAL_SLOTS_BY_COUNT: Record<number, readonly MealSlot[]> = {
