@@ -17,7 +17,7 @@ flowchart TD
         S3["3 · Goal and targets<br/>goal type + daily kcal, P, C, F"]
         EST{{"Estimate my calories?"}}
         CALC["Mifflin–St Jeor × activity factor<br/>→ suggested targets, user edits"]
-        S4["4 · Eating style<br/>meals/day 3–6, snack,<br/>emphasis per meal, diet, variety"]
+        S4["4 · Eating style<br/>meals/day 3–6, snack,<br/>diet, variety"]
         S5["5 · My Foods<br/>pick from catalog or custom,<br/>enter what you pay"]
         S6["6 · Budget<br/>weekly amount"]
         WARN["Warn if budget looks too low<br/>for targets with these prices"]
@@ -107,7 +107,6 @@ erDiagram
         uuid userId FK,UK
         int mealsPerDay "3-6"
         bool includeSnack
-        MacroEmphasis_list mealEmphases "one per slot"
         DietType dietType
         VarietyStyle varietyStyle
     }

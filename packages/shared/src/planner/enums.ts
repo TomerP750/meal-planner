@@ -5,14 +5,6 @@
 export const GOAL_TYPES = ['LOSE_FAT', 'MAINTAIN', 'GAIN_MUSCLE'] as const;
 export type GoalType = (typeof GOAL_TYPES)[number];
 
-export const MACRO_EMPHASES = [
-  'BALANCED',
-  'HIGH_PROTEIN',
-  'HIGH_CARB',
-  'HIGH_FAT',
-] as const;
-export type MacroEmphasis = (typeof MACRO_EMPHASES)[number];
-
 export const DIET_TYPES = [
   'OMNIVORE',
   'VEGETARIAN',

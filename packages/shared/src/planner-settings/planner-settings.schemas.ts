@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  DIET_TYPES,
-  MACRO_EMPHASES,
-  VARIETY_STYLES,
-  type MealSlot,
-} from '../planner/enums';
+import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
 
 // Onboarding step 4: eating style.
 
@@ -20,10 +15,7 @@ const MEAL_SLOTS_BY_COUNT: Record<number, readonly MealSlot[]> = {
   6: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING'],
 };
 
-/**
- * A day's meal slots in order, snack last when included. mealEmphases has
- * one entry per slot, in this order. Throws for meals outside 3–6.
- */
+/** A day's meal slots in order, snack last when included. Throws for meals outside 3–6. */
 export function mealSlotsForDay(mealsPerDay: number, includeSnack: boolean): MealSlot[] {
   const slots = MEAL_SLOTS_BY_COUNT[mealsPerDay];
   if (!slots) {
@@ -39,26 +31,19 @@ export function mealSlotCount(mealsPerDay: number, includeSnack: boolean): numbe
   return mealsPerDay + (includeSnack ? 1 : 0);
 }
 
-export const plannerSettingsSchema = z
-  .strictObject({
-    mealsPerDay: z
-      .number({ error: 'Choose meals per day' })
-      .int()
-      .min(MEALS_PER_DAY.min, {
-        error: `Choose ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max} meals`,
-      })
-      .max(MEALS_PER_DAY.max, {
-        error: `Choose ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max} meals`,
-      }),
-    includeSnack: z.boolean(),
-    // One per meal slot, in day order, snack last when included.
-    mealEmphases: z.array(z.enum(MACRO_EMPHASES)),
-    dietType: z.enum(DIET_TYPES, { error: 'Choose a diet type' }),
-    varietyStyle: z.enum(VARIETY_STYLES, { error: 'Choose a variety style' }),
-  })
-  .refine(
-    (s) => s.mealEmphases.length === mealSlotCount(s.mealsPerDay, s.includeSnack),
-    { error: 'Choose an emphasis for every meal', path: ['mealEmphases'] },
-  );
+export const plannerSettingsSchema = z.strictObject({
+  mealsPerDay: z
+    .number({ error: 'Choose meals per day' })
+    .int()
+    .min(MEALS_PER_DAY.min, {
+      error: `Choose ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max} meals`,
+    })
+    .max(MEALS_PER_DAY.max, {
+      error: `Choose ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max} meals`,
+    }),
+  includeSnack: z.boolean(),
+  dietType: z.enum(DIET_TYPES, { error: 'Choose a diet type' }),
+  varietyStyle: z.enum(VARIETY_STYLES, { error: 'Choose a variety style' }),
+});
 
 export type PlannerSettingsInput = z.infer<typeof plannerSettingsSchema>;

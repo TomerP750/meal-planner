@@ -45,7 +45,6 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - **My Foods:** the user's food list with their own prices, chosen from a seeded food catalog or added manually.
 - **Day structure:** 3–6 meals per day, plus an optional snack.
 - **Variety style:** meal-prep friendly or some variety.
-- **Macro emphasis per meal:** each meal slot can be balanced, high protein, high carbohydrate, or high fat.
 - **Weekly cycle:** each plan covers one calendar week and starts from the full weekly budget. The user generates each week's plan with a button, or turns on automatic weekly generation.
 - Seven-day plan generation that fits portions to the targets and budget.
 - Daily totals compared with targets, and weekly cost compared with budget.
@@ -63,7 +62,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 1. The user creates an account.
 2. **Body measurements:** they enter their age, height, weight, activity level, and sex-specific equation option. All are required, so every user can estimate their calories.
 3. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle). Then they choose "Enter my goals" or "Estimate my calories" (journey B, pre-filled from step 2). They review final daily calories, protein, carbohydrates, and fat.
-4. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, a macro emphasis for each meal (balanced, high protein, high carbohydrate, or high fat), and a variety style (meal-prep friendly or some variety).
+4. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, and a variety style (meal-prep friendly or some variety).
 5. **My Foods:** they pick their staples from the seeded food catalog (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
 6. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
 7. They submit onboarding and land on the planner, which shows a "Generate weekly meal plan" button. No plan is generated automatically after signup; the user generates the first plan themselves (journey C).
@@ -171,7 +170,7 @@ The original study developed this equation using adults aged 19–78. Support th
 ### FR-5: My Foods
 
 - Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits, and the diet types it fits.
-- **Meal slots** are times of day: breakfast, mid-morning (about 10:00), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's slots follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack slot. Each slot's macro emphasis (FR-6) follows this order.
+- **Meal slots** are times of day: breakfast, mid-morning (about 10:00), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's slots follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack slot.
 - **Diet type:** the food catalog shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
 - Users add foods from the reference to My Foods and enter a price: a price for a stated quantity, converted to a price per 100 g or per unit.
 - Users can add a custom food with name, category, nutrition per 100 g or per unit, suitable slots, and price.
@@ -184,7 +183,7 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - Each plan contains seven days. Each day follows the user's day structure: 3–6 meals plus an optional snack.
 - A meal is a combination of My Foods with portions, typically one protein source with a carbohydrate source and optional extras. Meals use foods suited to their slot.
-- **Macro emphasis per meal:** every generated meal of the week follows the emphasis chosen in settings for its slot. Emphasis shapes meals only; it is not used to suggest the daily targets. A balanced meal takes an even share of the day's targets. A high-protein, high-carbohydrate, or high-fat meal takes a larger share of that macro, and the day's other meals make up the difference. Tolerances apply to day totals, not to individual meals.
+- **Meal shares:** every meal, the snack included, takes an even share of the day's targets. Tolerances apply to day totals, not to individual meals.
 - **Tolerances (approximate by design):**
   - Calories and protein: within **±10%** of the daily target.
   - Carbohydrates and fat: within **±20%** of the daily target.
@@ -248,7 +247,7 @@ The original study developed this equation using adults aged 19–78. Support th
 | Screen | Purpose |
 | --- | --- |
 | Sign-in / registration | Access the user's account. |
-| Onboarding wizard | Account → body measurements → goal and targets → eating style (day structure, meal emphasis, variety style) → My Foods → budget. |
+| Onboarding wizard | Account → body measurements → goal and targets → eating style (day structure, diet, variety style) → My Foods → budget. |
 | Profile and settings | Edit measurements, targets, budget, day structure, and variety style. |
 | My Foods | Manage foods and prices. |
 | Weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus save, regenerate, and swap. |
@@ -283,7 +282,7 @@ Calories, protein, and carbohydrates fall within tolerance. Fat at 108 g is abou
 | BodyMeasurements | User ID (one per user), height, weight, age, activity level, equation option (all required), updated time. |
 | Budget | User ID (one budget per user), weekly amount (always ILS, so no currency field), updated time. Each plan keeps a copy of the amount it used. |
 | NutritionTargets | User ID (one per user), goal type, daily calories, protein, carbohydrates, fat, updated time. |
-| Preferences | User ID, diet type, meals per day (3–6), snack enabled, macro emphasis per meal slot, variety style, automatic weekly generation on or off. |
+| Preferences | User ID, diet type, meals per day (3–6), snack enabled, variety style, automatic weekly generation on or off. |
 | CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
 | UserFood | ID, user ID, optional CatalogFood ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
 | MealPlan | ID, owner ID, week start date, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |
@@ -321,15 +320,13 @@ Calculations must use a consistent quantity basis. The seeded food catalog is ma
 14. **Infeasible input:** A failed generation explains what is limiting it, suggests changes, and keeps inputs editable.
 15. **Isolation:** One user cannot read or change another user's data.
 16. **Weekly cycle:** Each plan stores its week start date. With automatic generation on, the coming week's plan exists before that week starts, and the user's settings are unchanged.
-17. **Macro emphasis:** Each meal's share of the day's macros follows its slot's emphasis, and day totals stay within tolerance.
-
 ## 12. Product decisions and rationale
 
 | Decision | Alternatives considered | Why |
 | --- | --- | --- |
 | Weekly budget, no daily cap | Strict daily cap (weekly ÷ 7); budget per shopping trip | People shop weekly, and a daily cap makes plans fail unnecessarily. Per shopping trip can be added later as "budget per N days." |
 | Per-meal budget share as a guide, weekly total as the hard limit | Hard cap per meal | Some meals cost more by nature (a chicken dinner against an oat breakfast). A per-meal cap would fail plans for no real reason; the guide still spreads cost across the week. |
-| Macro emphasis per meal slot, set once in settings | One emphasis for the whole day; emphasis edited per meal in each plan | Matches how people eat (a protein-heavy breakfast, a carb-heavy meal before training) without extra work on every plan. |
+| Even macro share per meal for the MVP | Macro emphasis per meal slot (high protein, high carb, high fat) | Fewer onboarding choices and a simpler generator. Per-slot emphasis can be added later without changing the rest of the plan model. |
 | Weekly cycle with optional automatic generation | Manual generation only | Matches weekly shopping. Users who keep the same settings skip a step each week. |
 | Cost based on food eaten | Cost of full packages bought | Simpler and needs no package data. Package rounding is a later improvement. |
 | My Foods with the user's own prices | Curated recipe catalog with sample prices | Prices are realistic, preferences are built in, and the search space is small. This solves the actual problem: "plan with what I already buy." |
@@ -340,7 +337,6 @@ Calculations must use a consistent quantity basis. The seeded food catalog is ma
 ## 13. Open decisions
 
 - Week start day (Sunday proposed).
-- How much each macro emphasis shifts a meal's share of the day's targets.
 - Activity factor table and version for maintenance estimation.
 - Default macro split for estimated targets.
 - Seeded food catalog contents, portion steps, and limits.
@@ -358,6 +354,7 @@ Calculations must use a consistent quantity basis. The seeded food catalog is ma
 - LLM-generated quantities, nutrition, or prices.
 - Direct tracker app integrations, barcode scanning, wearable integrations, and food logging.
 - Budget periods other than weekly.
+- Macro emphasis per meal (high protein, high carbohydrate, or high fat); every meal takes an even share of the day's targets.
 
 ## 15. Implementation sequence
 
