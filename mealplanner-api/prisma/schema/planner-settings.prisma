@@ -24,6 +24,11 @@ model PlannerSettings {
   dietType     DietType     @map("diet_type")
   varietyStyle VarietyStyle @map("variety_style")
 
+  // Foods to avoid (onboarding step 5). Generation never uses a catalog food
+  // with an avoided allergen or whose ID is listed here.
+  avoidAllergens       Allergen[] @map("avoid_allergens")
+  avoidedCatalogFoodIds String[]   @map("avoided_catalog_food_ids") @db.Uuid
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

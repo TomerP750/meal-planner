@@ -1,18 +1,19 @@
 import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
 import {
+  ALLERGENS,
   DIET_TYPES,
   FOOD_CATEGORIES,
   MEAL_SLOTS,
   NUTRITION_BASES,
+  type Allergen,
+  type DietType,
+  type FoodCategory,
 } from '../planner/enums';
 
-// Onboarding step 5: My Foods. A food is either picked from the catalog
-// (nutrition comes from CatalogFood on the server) or custom (the user
-// enters nutrition). Both carry the price the user pays.
-//
-// Checked on the server, not here, because catalog items carry no category:
-// at least one PROTEIN and one CARBOHYDRATE food (PRD FR-5).
+// My Foods (PRD FR-5): every catalog food that fits the user's diet and is not
+// avoided, plus custom foods. A UserFood is either the user's own price for a
+// catalog food or a custom food with its nutrition. Managed after onboarding.
 
 export const NUTRITION_VALUE_MAX = 2000;
 export const PRICE_QUANTITY_MAX = 100000;
@@ -72,3 +73,29 @@ export type CatalogFoodInput = z.infer<typeof catalogFoodSchema>;
 export type CustomFoodInput = z.infer<typeof customFoodSchema>;
 export type UserFoodInput = z.infer<typeof userFoodSchema>;
 export type MyFoodsInput = z.infer<typeof myFoodsSchema>;
+
+// Onboarding step 5: foods to avoid. Nothing is avoided by default.
+export const foodsToAvoidSchema = z.strictObject({
+  allergens: z
+    .array(z.enum(ALLERGENS))
+    .refine((list) => new Set(list).size === list.length, {
+      error: 'Each allergen can be chosen only once',
+    }),
+  catalogFoodIds: z
+    .array(z.uuid())
+    .max(MY_FOODS_MAX)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      error: 'Each food can be avoided only once',
+    }),
+});
+
+export type FoodsToAvoidInput = z.infer<typeof foodsToAvoidSchema>;
+
+/** A catalog food as GET /api/planner/foods/catalog returns it. */
+export type CatalogFoodResponse = {
+  id: string;
+  name: string;
+  category: FoodCategory;
+  dietTypes: DietType[];
+  allergens: Allergen[];
+};

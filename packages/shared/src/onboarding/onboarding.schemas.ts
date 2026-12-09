@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { accountSchema } from '../account/account.schemas';
 import { bodyMeasurementsSchema } from '../body-measurements/body-measurements.schemas';
 import { budgetSchema } from '../budget/budget.schemas';
-import { myFoodsSchema } from '../foods/foods.schemas';
+import { foodsToAvoidSchema } from '../foods/foods.schemas';
 import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
 import { plannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
 
@@ -14,7 +14,7 @@ export const onboardingSubmitSchema = z.strictObject({
   bodyMeasurements: bodyMeasurementsSchema,
   nutritionTargets: nutritionTargetsSchema,
   plannerSettings: plannerSettingsSchema,
-  foods: myFoodsSchema,
+  foodsToAvoid: foodsToAvoidSchema,
   budget: budgetSchema,
 });
 

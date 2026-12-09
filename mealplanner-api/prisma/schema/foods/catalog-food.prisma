@@ -12,6 +12,11 @@ model CatalogFood {
   fatG        Float          @map("fat_g")
   slots       MealSlot[] // meal kinds this food suits
   dietTypes   DietType[]     @map("diet_types") // diets this food fits
+  allergens   Allergen[] // allergen groups this food contains
+  // Rough ILS price for estimatedPriceQuantity of the food (grams or units,
+  // per basis). Used when the user has not saved their own price.
+  estimatedPrice         Decimal @map("estimated_price") @db.Decimal(10, 2)
+  estimatedPriceQuantity Float   @map("estimated_price_quantity")
   // Practical portions (PRD FR-6), e.g. step 25 g, or step 0.5 unit for bread.
   portionStep Float          @map("portion_step")
   minPortion  Float          @map("min_portion")

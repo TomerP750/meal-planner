@@ -39,10 +39,11 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - A user account and editable profile with required body details: age, height, weight, and the sex-specific equation option.
 - **Goal type:** lose fat, maintain, or gain muscle (required).
 - **Diet type:** omnivore, vegetarian, vegan, or pescatarian (required), used to keep incompatible foods out of plans.
-- **Required onboarding** that collects body measurements, goal and targets, day structure, variety style, My Foods, and weekly budget before the first plan.
+- **Required onboarding** that collects body measurements, goal and targets, day structure, variety style, foods to avoid, and weekly budget before the first plan.
 - Manual entry of daily calories, protein, carbohydrates, and fat, or an estimate based on Mifflin–St Jeor reviewed before use.
 - A weekly budget in a single currency: Israeli new shekel (ILS).
-- **My Foods:** the user's food list with their own prices, chosen from a seeded food catalog or added manually.
+- **My Foods:** the foods the planner may use: every catalog food that fits the user's diet type and is not avoided, plus any custom foods they add. Catalog foods come with an estimated price the user can keep or edit.
+- **Foods to avoid:** allergen groups (such as gluten, milk, or nuts) and individual catalog foods the user never wants in a plan.
 - **Day structure:** 3–6 meals per day, plus an optional snack.
 - **Variety style:** meal-prep friendly or some variety.
 - **Weekly cycle:** each plan covers one calendar week and starts from the full weekly budget. The user generates each week's plan with a button, or turns on automatic weekly generation.
@@ -63,8 +64,8 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 2. **Body measurements:** they enter their age, height, weight, activity level, and sex-specific equation option. All are required, so every user can estimate their calories.
 3. **Goal and targets:** they choose a goal type (lose fat, maintain, or gain muscle). Then they choose "Enter my goals" or "Estimate my calories" (journey B, pre-filled from step 2). They review final daily calories, protein, carbohydrates, and fat.
 4. **Eating style:** they choose the number of meals per day (3–6), whether to include a snack, and a variety style (meal-prep friendly or some variety).
-5. **My Foods:** they pick their staples from the seeded food catalog (nutrition prefilled) and enter what they pay, for example "chicken breast, 1 kg, 9.00". They can also add a custom food with its nutrition per 100 g.
-6. **Budget:** they enter a weekly food budget and review the currency. Budget comes after My Foods so the step can use the entered prices to warn early when the budget looks too low for the targets.
+5. **Foods to avoid:** they tick any allergen groups to avoid (gluten, milk, eggs, peanuts, tree nuts, fish, shellfish, soy, sesame) and, optionally, search for individual foods they don't eat. Nothing is ticked by default. The step warns when their diet and choices leave no protein or no carbohydrate food. Prices and custom foods are not part of onboarding; they are managed later in My Foods.
+6. **Budget:** they enter a weekly food budget and review the currency. Budget comes after foods to avoid so the step can use the remaining foods' prices to warn early when the budget looks too low for the targets.
 7. They submit onboarding and land on the planner, which shows a "Generate weekly meal plan" button. No plan is generated automatically after signup; the user generates the first plan themselves (journey C).
 
 Every onboarding setting can be edited later from the profile and settings screens.
@@ -112,7 +113,7 @@ Every onboarding setting can be edited later from the profile and settings scree
 - Store a required activity level for every user, so calorie estimation is always available.
 - Store a required goal type: lose fat, maintain, or gain muscle. The goal type describes the user's intent and is shown with their targets. It never changes calories or macros automatically; the user sets or confirms targets that match it.
 - Store a required diet type: omnivore, vegetarian, vegan, or pescatarian (see FR-5).
-- Require onboarding to be complete (targets, budget, at least the minimum My Foods described in FR-5, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account and all onboarding data together, or nothing.
+- Require onboarding to be complete (targets, budget, foods to avoid, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account and all onboarding data together, or nothing.
 - Allow every profile and preference field to be viewed and edited, with units and validation shown beside inputs.
 - Persist settings across sessions and isolate each user's data.
 - Do not overwrite saved profile data merely because the user edits a planning form; saving profile updates must be explicit.
@@ -169,13 +170,16 @@ The original study developed this equation using adults aged 19–78. Support th
 
 ### FR-5: My Foods
 
-- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits, and the diet types it fits.
+- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits, the diet types it fits, and an estimated ILS price with the quantity it is for. Estimated prices are rough; plans use the user's own price for a food when they have saved one, and the estimate otherwise.
+- Tag each catalog food with the allergen groups it contains: gluten, milk, eggs, peanuts, tree nuts, fish, shellfish, soy, sesame.
+- **Foods to avoid:** store the allergen groups and individual catalog foods the user avoids. Generation never uses a food that contains an avoided allergen or is avoided by name. Like diet type, this is a planning filter based on catalog tags, not an allergy or medical guarantee; the screen says so.
 - **Meal slots** are times of day: breakfast, mid-morning (about 10:00), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's slots follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack slot.
 - **Diet type:** the food catalog shows only foods that fit the user's diet type. Adding a custom food that conflicts with it shows a warning. Generation never uses a food that conflicts with the diet type. Diet type is a preference filter, not an allergy or medical guarantee.
-- Users add foods from the reference to My Foods and enter a price: a price for a stated quantity, converted to a price per 100 g or per unit.
+- My Foods is every catalog food that fits the user's diet type and is not avoided, plus their custom foods. Users don't build it item by item.
+- Users can set their own price for any catalog food: a price for a stated quantity, converted to a price per 100 g or per unit.
 - Users can add a custom food with name, category, nutrition per 100 g or per unit, suitable slots, and price.
-- Prices are the user's own estimates. Store the date each price was entered.
-- Require at least one protein-category food and one carbohydrate-category food before generation, and warn when the list looks too small for the chosen variety style.
+- Store the date each user price was entered.
+- Require My Foods to contain at least one protein-category food and one carbohydrate-category food before generation, and warn when the list looks too small for the chosen variety style.
 - A food with missing nutrition or price cannot be used in a plan, and the application says so.
 - Only foods in My Foods are used in generated plans.
 
@@ -247,9 +251,9 @@ The original study developed this equation using adults aged 19–78. Support th
 | Screen | Purpose |
 | --- | --- |
 | Sign-in / registration | Access the user's account. |
-| Onboarding wizard | Account → body measurements → goal and targets → eating style (day structure, diet, variety style) → My Foods → budget. |
+| Onboarding wizard | Account → body measurements → goal and targets → eating style (day structure, diet, variety style) → foods to avoid → budget. |
 | Profile and settings | Edit measurements, targets, budget, day structure, and variety style. |
-| My Foods | Manage foods and prices. |
+| My Foods | See the foods the planner may use, set your own prices, avoid foods, and add custom foods. |
 | Weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus save, regenerate, and swap. |
 | Meal details | Foods, portions, nutrition, cost, and preparation notes from the LLM when available. |
 | Grocery list | Weekly quantities and costs, grouped by category. |
@@ -282,9 +286,9 @@ Calories, protein, and carbohydrates fall within tolerance. Fat at 108 g is abou
 | BodyMeasurements | User ID (one per user), height, weight, age, activity level, equation option (all required), updated time. |
 | Budget | User ID (one budget per user), weekly amount (always ILS, so no currency field), updated time. Each plan keeps a copy of the amount it used. |
 | NutritionTargets | User ID (one per user), goal type, daily calories, protein, carbohydrates, fat, updated time. |
-| Preferences | User ID, diet type, meals per day (3–6), snack enabled, variety style, automatic weekly generation on or off. |
-| CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, portion step and limits. |
-| UserFood | ID, user ID, optional CatalogFood ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
+| Preferences | User ID, diet type, meals per day (3–6), snack enabled, variety style, avoided allergen groups, avoided catalog foods, automatic weekly generation on or off. |
+| CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, allergen groups, estimated price and its quantity, portion step and limits. |
+| UserFood | A user's own price for a catalog food, or a custom food. ID, user ID, optional CatalogFood ID, custom name, nutrition, and slots when custom, price, price quantity, price date. |
 | MealPlan | ID, owner ID, week start date, created time, input snapshot (targets, budget, structure, variety, method version), total cost, status (successful / best-effort). |
 | PlannedMeal | Plan ID, day index, slot, optional LLM name and notes. |
 | PlannedMealItem | Planned meal ID, food snapshot (name, nutrition, price), quantity. |
@@ -329,7 +333,9 @@ Calculations must use a consistent quantity basis. The seeded food catalog is ma
 | Even macro share per meal for the MVP | Macro emphasis per meal slot (high protein, high carb, high fat) | Fewer onboarding choices and a simpler generator. Per-slot emphasis can be added later without changing the rest of the plan model. |
 | Weekly cycle with optional automatic generation | Manual generation only | Matches weekly shopping. Users who keep the same settings skip a step each week. |
 | Cost based on food eaten | Cost of full packages bought | Simpler and needs no package data. Package rounding is a later improvement. |
-| My Foods with the user's own prices | Curated recipe catalog with sample prices | Prices are realistic, preferences are built in, and the search space is small. This solves the actual problem: "plan with what I already buy." |
+| My Foods with the user's own prices | Curated recipe catalog with sample prices | Preferences are built in and the search space is small. This solves the actual problem: "plan with what I already buy." |
+| Estimated catalog prices, editable in My Foods | User types every price; exact live prices | Typing a price for every food makes onboarding slow. Rough estimates are enough for a personal planner, and the user can correct any price. |
+| Onboarding asks what to avoid, not what to include | User picks every food they eat | Picking 20–30 foods one by one is slow. Most people only need to name a few allergens or dislikes; everything else that fits their diet is available. |
 | Heuristic portion fitting, approximate tolerances | Exact optimization; strict ±10% on everything | Realistic portions matter more than exact numbers. Simpler to build and explain. |
 | LLM optional, for naming and notes only | LLM writes the whole plan | LLMs are unreliable at arithmetic and price knowledge. Keeping numbers in code keeps the core promise verifiable and the demo free to run. |
 | Required onboarding | Ask for settings on every plan | The planner needs foods and preferences up front. After onboarding, generating is one click. |

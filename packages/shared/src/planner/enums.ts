@@ -42,6 +42,20 @@ export type FoodCategory = (typeof FOOD_CATEGORIES)[number];
 export const NUTRITION_BASES = ['PER_100G', 'PER_UNIT'] as const;
 export type NutritionBasis = (typeof NUTRITION_BASES)[number];
 
+// Allergen groups a catalog food can contain; users pick which to avoid.
+export const ALLERGENS = [
+  'GLUTEN',
+  'MILK',
+  'EGGS',
+  'PEANUTS',
+  'TREE_NUTS',
+  'FISH',
+  'SHELLFISH',
+  'SOY',
+  'SESAME',
+] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
 // Time-of-day slots, in day order. See mealSlotsForDay for which a day uses.
 export const MEAL_SLOTS = [
   'BREAKFAST',

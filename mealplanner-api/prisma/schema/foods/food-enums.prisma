@@ -15,6 +15,19 @@ enum NutritionBasis {
   PER_UNIT // amounts in whole units (1 egg, 1 slice, 1 banana)
 }
 
+// Allergen groups a catalog food contains; users choose which to avoid.
+enum Allergen {
+  GLUTEN
+  MILK
+  EGGS
+  PEANUTS
+  TREE_NUTS
+  FISH
+  SHELLFISH
+  SOY
+  SESAME
+}
+
 // Time-of-day meal slots, used as tags for which meals a food suits.
 // A day's slots follow from meals per day (mealSlotsForDay in
 // @mealplanner/shared): 3 = breakfast, lunch, dinner; 4 adds afternoon;
