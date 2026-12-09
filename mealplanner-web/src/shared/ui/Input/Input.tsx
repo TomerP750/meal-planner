@@ -8,6 +8,8 @@ type InputProps = ComponentPropsWithRef<"input"> & {
     /** Which side of the text the icon sits on. Ignored without `icon`. */
     iconPosition?: "left" | "right";
     error?: string;
+    /** Helper text under the field, replaced by `error` when there is one. */
+    hint?: string;
     /** Interactive element (e.g. a toggle button) on the right edge. Pair it with a left icon. */
     action?: ReactNode;
 };
@@ -17,6 +19,7 @@ export function Input({
     icon: Icon,
     iconPosition = "left",
     error,
+    hint,
     action,
     id,
     className = "",
@@ -25,6 +28,8 @@ export function Input({
     const generatedId = useId();
     const inputId = id ?? generatedId;
     const errorId = `${inputId}-error`;
+    const hintId = `${inputId}-hint`;
+    const describedBy = error ? errorId : hint ? hintId : undefined;
 
     const leftPaddingClassName = Icon && iconPosition === "left" ? "pl-10" : "";
     const rightPaddingClassName = action ? "pr-12" : Icon && iconPosition === "right" ? "pr-10" : "";
@@ -51,7 +56,7 @@ export function Input({
                 <input
                     id={inputId}
                     aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? errorId : undefined}
+                    aria-describedby={describedBy}
                     className={`min-h-11 w-full rounded-xl border bg-input px-3 text-base text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground motion-reduce:transition-none ${stateClassName} ${leftPaddingClassName} ${rightPaddingClassName}`}
                     {...props}
                 />
@@ -61,10 +66,16 @@ export function Input({
                 )}
             </div>
 
-            {error && (
+            {error ? (
                 <p id={errorId} className="text-sm text-danger">
                     {error}
                 </p>
+            ) : (
+                hint && (
+                    <p id={hintId} className="text-sm text-muted-foreground">
+                        {hint}
+                    </p>
+                )
             )}
         </div>
     );
