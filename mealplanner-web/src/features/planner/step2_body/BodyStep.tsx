@@ -1,22 +1,9 @@
 import { useFormContext } from "react-hook-form";
 import { ACTIVITY_LEVELS, AGE_YEARS, EQUATION_OPTIONS, HEIGHT_CM, WEIGHT_KG } from "@mealplanner/shared";
-import type { ActivityLevel, EquationOption } from "@mealplanner/shared";
 import { Input } from "../../../shared/ui/Input/Input";
 import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
+import { ACTIVITY_OPTIONS, EQUATION_LABELS } from "../shared/constants/optionLabels";
 import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
-
-const EQUATION_LABELS: Record<EquationOption, string> = {
-    MALE: "Male",
-    FEMALE: "Female",
-};
-
-const ACTIVITY_OPTIONS: Record<ActivityLevel, { label: string; description: string }> = {
-    SEDENTARY: { label: "Sedentary", description: "Little or no exercise, mostly sitting" },
-    LIGHT: { label: "Lightly active", description: "Light exercise 1–3 days a week" },
-    MODERATE: { label: "Moderately active", description: "Moderate exercise 3–5 days a week" },
-    ACTIVE: { label: "Very active", description: "Hard exercise 6–7 days a week" },
-    VERY_ACTIVE: { label: "Extremely active", description: "Hard daily training or a physical job" },
-};
 
 const legendClassName = "mb-3 text-sm font-medium text-foreground";
 
