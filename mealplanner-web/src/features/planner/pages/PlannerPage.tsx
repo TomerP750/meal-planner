@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { AuthLogo } from "../../auth/components/AuthLogo";
 import { OnboardingPanel } from "../components/OnboardingPanel";
 import { OnboardingStepper } from "../components/OnboardingStepper";
@@ -13,7 +13,7 @@ import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues
  */
 export default function PlannerPage() {
     const navigate = useNavigate();
-    const { pathname } = useLocation();
+    const params = useParams();
     const [furthestStep, setFurthestStep] = useState(0);
     const { handleSubmit, ...form } = useForm<OnboardingFormValues>({
         defaultValues: {
@@ -21,7 +21,7 @@ export default function PlannerPage() {
         },
     });
 
-    const step = onboardingStepIndex(pathname);
+    const step = onboardingStepIndex(params.step);
 
     // The URL is user input: no step, or one not reached yet (e.g. after a refresh, which resets
     // the form), goes to the furthest step reached.
@@ -41,13 +41,15 @@ export default function PlannerPage() {
 
     return (
         <FormProvider handleSubmit={handleSubmit} {...form}>
-            <div className="grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+            {/* Fixed height (the viewport minus AuthLayout's padding, capped on tall screens): the page never
+                scrolls; the step's fields scroll inside the panel. */}
+            <div className="flex h-[min(52rem,calc(100dvh-6rem))] w-full max-w-5xl flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-12">
                 {/* AuthLayout has no navbar, so the wizard shows the logo above its progress. */}
-                <div className="flex flex-col items-center gap-6 lg:sticky lg:top-12 lg:items-start lg:gap-10 lg:self-start">
+                <div className="flex shrink-0 flex-col items-center gap-6 lg:items-start lg:gap-10">
                     <AuthLogo />
                     <OnboardingStepper />
                 </div>
-                <form noValidate onSubmit={handleSubmit(onSubmit)}>
+                <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
                     <OnboardingPanel />
                 </form>
             </div>

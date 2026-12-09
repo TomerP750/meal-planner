@@ -1,41 +1,28 @@
 import { CheckIcon } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
-import { ONBOARDING_STEPS, onboardingStepIndex, onboardingStepUrl } from "../constants/onboardingSteps";
-import type { OnboardingStep } from "../constants/onboardingSteps";
+import { Link, useParams } from "react-router-dom";
+import { ONBOARDING_STEPS } from "../constants/onboardingSteps";
 
-type StepState = "complete" | "current" | "upcoming";
+type StepState = "done" | "current" | "upcoming";
 
-// Current is the only filled circle; done steps are outlined in primary with a check; upcoming are neutral.
 const circleClassName: Record<StepState, string> = {
-    complete: "border-primary bg-surface text-primary",
+    done: "border-primary bg-surface text-primary",
     current: "border-primary bg-primary text-primary-foreground",
     upcoming: "border-divider bg-surface text-muted-foreground",
 };
 
 const labelClassName: Record<StepState, string> = {
-    complete: "text-foreground group-hover:text-primary",
+    done: "text-foreground hover:text-primary",
     current: "font-semibold text-foreground",
-    upcoming: "text-muted-foreground",
+    upcoming: "pointer-events-none text-muted-foreground",
 };
 
-function StepContent({ step, index, state }: { step: OnboardingStep; index: number; state: StepState }) {
-    return (
-        <>
-            <span
-                className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${circleClassName[state]}`}
-            >
-                {state === "complete" ? <CheckIcon aria-hidden="true" size={14} strokeWidth={2.5} /> : index + 1}
-            </span>
-            <span className={`text-sm ${labelClassName[state]}`}>{step.label}</span>
-            {state === "complete" && <span className="sr-only">(completed)</span>}
-        </>
-    );
-}
-
-/** Sign-up progress, read from the URL: a segmented bar on small screens, a vertical step list from lg up. */
+/**
+ * Sign-up progress from the :step param. PlannerPage redirects a missing or unknown step before this renders,
+ * so the param is always a valid step here.
+ */
 export function OnboardingStepper() {
-    const currentIndex = Math.max(onboardingStepIndex(useLocation().pathname), 0);
-    const total = ONBOARDING_STEPS.length;
+    const { step: currentPath } = useParams();
+    const currentIndex = ONBOARDING_STEPS.findIndex(({ path }) => path === currentPath);
 
     return (
         <nav aria-label="Sign-up progress" className="w-full">
@@ -44,45 +31,52 @@ export function OnboardingStepper() {
                 <p className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="font-semibold text-foreground">{ONBOARDING_STEPS[currentIndex].label}</span>
                     <span className="text-muted-foreground">
-                        Step {currentIndex + 1} of {total}
+                        Step {currentIndex + 1} of {ONBOARDING_STEPS.length}
                     </span>
                 </p>
                 <div aria-hidden="true" className="flex gap-1.5">
-                    {ONBOARDING_STEPS.map((step, index) => (
+                    {ONBOARDING_STEPS.map(({ path }, index) => (
                         <span
-                            key={step.path}
-                            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${index <= currentIndex ? "bg-primary" : "bg-divider"}`}
+                            key={path}
+                            className={`h-1.5 flex-1 rounded-full ${index <= currentIndex ? "bg-primary" : "bg-divider"}`}
                         />
                     ))}
                 </div>
             </div>
 
-            {/* lg and up: vertical list with connectors. The current and earlier steps are links; NavLink marks the current one. */}
+            {/* lg and up: vertical list. Links are relative to /auth/sign-up; later steps are not clickable. */}
             <ol className="hidden flex-col lg:flex">
-                {ONBOARDING_STEPS.map((step, index) => (
-                    <li key={step.path} className="relative pb-7 last:pb-0">
-                        {index < total - 1 && (
-                            <span
-                                aria-hidden="true"
-                                className={`absolute top-7 -bottom-0 left-3.5 w-px -translate-x-1/2 ${index < currentIndex ? "bg-primary" : "bg-divider"}`}
-                            />
-                        )}
-                        {index <= currentIndex ? (
-                            <NavLink
-                                to={onboardingStepUrl(index)}
-                                className="group flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                {ONBOARDING_STEPS.map(({ path, label }, index) => {
+                    const state: StepState =
+                        path === currentPath ? "current" : index < currentIndex ? "done" : "upcoming";
+
+                    return (
+                        <li key={path} className="relative pb-7 last:pb-0">
+                            {/* Connector to the next step; the last step has none. */}
+                            {index < ONBOARDING_STEPS.length - 1 && (
+                                <span
+                                    aria-hidden="true"
+                                    className={`absolute top-7 bottom-0 left-3.5 w-px -translate-x-1/2 ${index < currentIndex ? "bg-primary" : "bg-divider"}`}
+                                />
+                            )}
+                            <Link
+                                to={path}
+                                aria-current={state === "current" ? "step" : undefined}
+                                aria-disabled={state === "upcoming" || undefined}
+                                tabIndex={state === "upcoming" ? -1 : undefined}
+                                className={`flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${labelClassName[state]}`}
                             >
-                                {({ isActive }) => (
-                                    <StepContent step={step} index={index} state={isActive ? "current" : "complete"} />
-                                )}
-                            </NavLink>
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <StepContent step={step} index={index} state="upcoming" />
-                            </div>
-                        )}
-                    </li>
-                ))}
+                                <span
+                                    className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${circleClassName[state]}`}
+                                >
+                                    {state === "done" ? <CheckIcon aria-hidden="true" size={14} strokeWidth={2.5} /> : index + 1}
+                                </span>
+                                <span className="text-sm">{label}</span>
+                                {state === "done" && <span className="sr-only">(completed)</span>}
+                            </Link>
+                        </li>
+                    );
+                })}
             </ol>
         </nav>
     );
