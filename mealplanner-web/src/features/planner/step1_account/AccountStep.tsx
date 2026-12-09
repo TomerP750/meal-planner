@@ -17,6 +17,7 @@ export default function AccountStep() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
                     <Input
                         label="First name"
+                        required
                         icon={UserIcon}
                         autoComplete="given-name"
                         placeholder="Jane"
@@ -25,6 +26,7 @@ export default function AccountStep() {
                     />
                     <Input
                         label="Last name"
+                        required
                         autoComplete="family-name"
                         placeholder="Doe"
                         error={accountErrors?.lastName?.message}
@@ -34,6 +36,7 @@ export default function AccountStep() {
 
                 <Input
                     label="Email"
+                    required
                     type="email"
                     icon={MailIcon}
                     autoComplete="email"
@@ -47,6 +50,7 @@ export default function AccountStep() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
                     <PasswordInput
                         label="Password"
+                        required
                         autoComplete="new-password"
                         placeholder="Create a password"
                         hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
@@ -55,6 +59,7 @@ export default function AccountStep() {
                     />
                     <PasswordInput
                         label="Confirm password"
+                        required
                         autoComplete="new-password"
                         placeholder="Repeat your password"
                         error={accountErrors?.confirmPassword?.message}

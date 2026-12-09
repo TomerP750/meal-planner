@@ -12,7 +12,7 @@ type RadioCardProps = Omit<ComponentPropsWithRef<"input">, "type"> & {
 export function RadioCard({ label, description, className = "", ...props }: RadioCardProps) {
     return (
         <label
-            className={`group flex cursor-pointer items-start gap-3 rounded-xl border border-input-border bg-transparent p-4 transition-colors duration-150 hover:border-primary hover:not-has-checked:bg-surface-hover has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-disabled motion-reduce:transition-none ${className}`}
+            className={`group flex cursor-pointer items-start gap-3 rounded-xl border border-input-border bg-transparent p-4 transition-colors duration-150 hover:border-primary hover:not-has-checked:bg-primary/10 has-checked:border-primary has-checked:bg-primary/15 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-disabled motion-reduce:transition-none ${className}`}
         >
             <input type="radio" className="sr-only" {...props} />
 

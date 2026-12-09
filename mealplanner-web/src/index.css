@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 /* Future theme context: set data-theme="light" or "dark" on <html>. */
@@ -5,10 +6,14 @@
 
 /* Light is the default. Use these semantic utilities throughout the app. */
 @theme {
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
     --color-background: #f8f6e6;
     --color-surface: var(--color-white);
     --color-surface-muted: var(--color-lime-50);
     --color-surface-hover: var(--color-lime-100);
+    /* The page's cream, lifted halfway to white: for large panels that should feel part of the page. */
+    --color-surface-soft: color-mix(in oklab, var(--color-background) 50%, var(--color-white));
     --color-foreground: var(--color-emerald-950);
     --color-muted-foreground: var(--color-slate-600);
 
@@ -69,6 +74,7 @@
         --color-surface: var(--color-slate-900);
         --color-surface-muted: var(--color-slate-950);
         --color-surface-hover: var(--color-slate-800);
+        --color-surface-soft: var(--color-slate-900);
         --color-foreground: var(--color-slate-100);
         --color-muted-foreground: var(--color-slate-400);
 

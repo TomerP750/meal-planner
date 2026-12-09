@@ -1,11 +1,10 @@
 import { useFormContext } from "react-hook-form";
 import { ACTIVITY_LEVELS, AGE_YEARS, EQUATION_OPTIONS, HEIGHT_CM, WEIGHT_KG } from "@mealplanner/shared";
 import { Input } from "../../../shared/ui/Input/Input";
+import { Fieldset } from "../../../shared/ui/Fieldset/Fieldset";
 import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
 import { ACTIVITY_OPTIONS, EQUATION_LABELS } from "../shared/constants/optionLabels";
 import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
-
-const legendClassName = "mb-3 text-sm font-medium text-foreground";
 
 export default function BodyStep() {
     const {
@@ -19,6 +18,7 @@ export default function BodyStep() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-4">
                 <Input
                     label="Age"
+                    required
                     type="number"
                     inputMode="numeric"
                     min={AGE_YEARS.min}
@@ -31,6 +31,7 @@ export default function BodyStep() {
                 />
                 <Input
                     label="Height (cm)"
+                    required
                     type="number"
                     inputMode="decimal"
                     min={HEIGHT_CM.min}
@@ -43,6 +44,7 @@ export default function BodyStep() {
                 />
                 <Input
                     label="Weight (kg)"
+                    required
                     type="number"
                     inputMode="decimal"
                     min={WEIGHT_KG.min}
@@ -55,43 +57,39 @@ export default function BodyStep() {
                 />
             </div>
 
-            <fieldset>
-                <legend className={legendClassName}>Sex</legend>
-                <p className="-mt-2 mb-3 text-sm text-muted-foreground">
-                    Only used to pick the right calorie formula.
-                </p>
+            <Fieldset
+                legend="Sex"
+                hint="Only used to pick the right calorie formula."
+                required
+                error={bodyErrors?.equationOption?.message}
+            >
                 <div className="grid grid-cols-2 gap-3">
                     {EQUATION_OPTIONS.map((option) => (
                         <RadioCard
                             key={option}
                             value={option}
                             label={EQUATION_LABELS[option]}
+                            required
                             {...register("bodyMeasurements.equationOption")}
                         />
                     ))}
                 </div>
-                {bodyErrors?.equationOption && (
-                    <p className="mt-2 text-sm text-danger">{bodyErrors.equationOption.message}</p>
-                )}
-            </fieldset>
+            </Fieldset>
 
-            <fieldset>
-                <legend className={legendClassName}>Activity level</legend>
-                <div className="grid grid-cols-1 gap-3">
+            <Fieldset legend="Activity level" required error={bodyErrors?.activityLevel?.message}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {ACTIVITY_LEVELS.map((level) => (
                         <RadioCard
                             key={level}
                             value={level}
                             label={ACTIVITY_OPTIONS[level].label}
                             description={ACTIVITY_OPTIONS[level].description}
+                            required
                             {...register("bodyMeasurements.activityLevel")}
                         />
                     ))}
                 </div>
-                {bodyErrors?.activityLevel && (
-                    <p className="mt-2 text-sm text-danger">{bodyErrors.activityLevel.message}</p>
-                )}
-            </fieldset>
+            </Fieldset>
         </div>
     );
 }

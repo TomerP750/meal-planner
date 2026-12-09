@@ -12,14 +12,13 @@ import {
 } from "@mealplanner/shared";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Input } from "../../../shared/ui/Input/Input";
+import { Fieldset } from "../../../shared/ui/Fieldset/Fieldset";
 import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
 import { ACTIVITY_OPTIONS, EQUATION_LABELS, GOAL_OPTIONS } from "../shared/constants/optionLabels";
 import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
 
 // How the user sets targets (PRD FR-2). A UI choice only; it is not sent with the form.
 type TargetMethod = "manual" | "estimate";
-
-const legendClassName = "mb-3 text-sm font-medium text-foreground";
 
 const isPositive = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value) && value > 0;
@@ -63,11 +62,12 @@ export default function GoalStep() {
 
     return (
         <div className="flex flex-col gap-8">
-            <fieldset>
-                <legend className={legendClassName}>Your goal</legend>
-                <p className="-mt-2 mb-3 text-sm text-muted-foreground">
-                    Saved with your targets. It never changes your numbers; set targets that match it.
-                </p>
+            <Fieldset
+                legend="Your goal"
+                hint="Saved with your targets. It never changes your numbers; set targets that match it."
+                required
+                error={targetErrors?.goalType?.message}
+            >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {GOAL_TYPES.map((goal) => (
                         <RadioCard
@@ -75,15 +75,14 @@ export default function GoalStep() {
                             value={goal}
                             label={GOAL_OPTIONS[goal].label}
                             description={GOAL_OPTIONS[goal].description}
+                            required
                             {...register("nutritionTargets.goalType")}
                         />
                     ))}
                 </div>
-                {targetErrors?.goalType && <p className="mt-2 text-sm text-danger">{targetErrors.goalType.message}</p>}
-            </fieldset>
+            </Fieldset>
 
-            <fieldset>
-                <legend className={legendClassName}>How do you want to set your targets?</legend>
+            <Fieldset legend="How do you want to set your targets?">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <RadioCard
                         name="targetMethod"
@@ -102,7 +101,7 @@ export default function GoalStep() {
                         description="Work it out from my details in step 2"
                     />
                 </div>
-            </fieldset>
+            </Fieldset>
 
             {method === "estimate" && (
                 <section aria-labelledby="estimate-title" className="flex flex-col gap-4 rounded-xl border border-divider bg-surface p-4">
@@ -153,11 +152,11 @@ export default function GoalStep() {
                 </section>
             )}
 
-            <fieldset className="flex flex-col gap-5">
-                <legend className={legendClassName}>Daily targets</legend>
+            <Fieldset legend="Daily targets" className="flex flex-col gap-5">
 
                 <Input
                     label="Calories (kcal)"
+                    required
                     type="number"
                     inputMode="numeric"
                     min={1}
@@ -171,6 +170,7 @@ export default function GoalStep() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-4">
                     <Input
                         label="Protein (g)"
+                        required
                         type="number"
                         inputMode="decimal"
                         min={1}
@@ -182,6 +182,7 @@ export default function GoalStep() {
                     />
                     <Input
                         label="Carbs (g)"
+                        required
                         type="number"
                         inputMode="decimal"
                         min={1}
@@ -193,6 +194,7 @@ export default function GoalStep() {
                     />
                     <Input
                         label="Fat (g)"
+                        required
                         type="number"
                         inputMode="decimal"
                         min={1}
@@ -224,7 +226,7 @@ export default function GoalStep() {
                         </p>
                     )}
                 </div>
-            </fieldset>
+            </Fieldset>
         </div>
     );
 }

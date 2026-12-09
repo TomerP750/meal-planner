@@ -1,11 +1,9 @@
 import { Controller, useFormContext } from "react-hook-form";
 import { DIET_TYPES, MEAL_COUNT_OPTIONS, VARIETY_STYLES } from "@mealplanner/shared";
+import { Fieldset } from "../../../shared/ui/Fieldset/Fieldset";
 import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
 import { DIET_OPTIONS, VARIETY_OPTIONS } from "../shared/constants/optionLabels";
 import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
-
-const legendClassName = "mb-3 text-sm font-medium text-foreground";
-const hintClassName = "-mt-2 mb-3 text-sm text-muted-foreground";
 
 export default function EatingStyleStep() {
     const {
@@ -17,8 +15,7 @@ export default function EatingStyleStep() {
 
     return (
         <div className="flex flex-col gap-8">
-            <fieldset>
-                <legend className={legendClassName}>Meals per day</legend>
+            <Fieldset legend="Meals per day" required error={settingsErrors?.mealsPerDay?.message}>
                 {/* Controller, not register: a native radio's value is a string, and mealsPerDay is a number. */}
                 <Controller
                     control={control}
@@ -34,6 +31,7 @@ export default function EatingStyleStep() {
                                     onChange={() => field.onChange(count)}
                                     onBlur={field.onBlur}
                                     label={`${count} meals`}
+                                    required
                                 />
                             ))}
                         </div>
@@ -48,11 +46,14 @@ export default function EatingStyleStep() {
                     />
                     Add a daily snack
                 </label>
-            </fieldset>
+            </Fieldset>
 
-            <fieldset>
-                <legend className={legendClassName}>Diet</legend>
-                <p className={hintClassName}>We only plan with foods that fit it.</p>
+            <Fieldset
+                legend="Diet"
+                hint="We only plan with foods that fit it."
+                required
+                error={settingsErrors?.dietType?.message}
+            >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {DIET_TYPES.map((diet) => (
                         <RadioCard
@@ -60,15 +61,14 @@ export default function EatingStyleStep() {
                             value={diet}
                             label={DIET_OPTIONS[diet].label}
                             description={DIET_OPTIONS[diet].description}
+                            required
                             {...register("plannerSettings.dietType")}
                         />
                     ))}
                 </div>
-                {settingsErrors?.dietType && <p className="mt-2 text-sm text-danger">{settingsErrors.dietType.message}</p>}
-            </fieldset>
+            </Fieldset>
 
-            <fieldset>
-                <legend className={legendClassName}>Variety across the week</legend>
+            <Fieldset legend="Variety across the week" required error={settingsErrors?.varietyStyle?.message}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {VARIETY_STYLES.map((style) => (
                         <RadioCard
@@ -76,14 +76,12 @@ export default function EatingStyleStep() {
                             value={style}
                             label={VARIETY_OPTIONS[style].label}
                             description={VARIETY_OPTIONS[style].description}
+                            required
                             {...register("plannerSettings.varietyStyle")}
                         />
                     ))}
                 </div>
-                {settingsErrors?.varietyStyle && (
-                    <p className="mt-2 text-sm text-danger">{settingsErrors.varietyStyle.message}</p>
-                )}
-            </fieldset>
+            </Fieldset>
         </div>
     );
 }

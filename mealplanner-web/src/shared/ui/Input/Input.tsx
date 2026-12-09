@@ -22,6 +22,7 @@ export function Input({
     hint,
     action,
     id,
+    required,
     className = "",
     ...props
 }: InputProps) {
@@ -41,6 +42,12 @@ export function Input({
         <div className={`flex w-full flex-col gap-1.5 ${className}`}>
             <label htmlFor={inputId} className="text-sm font-medium text-foreground">
                 {label}
+                {/* Visual marker only; screen readers get "required" from the input's attribute. */}
+                {required && (
+                    <span aria-hidden="true" className="ml-0.5 text-rose-500">
+                        *
+                    </span>
+                )}
             </label>
 
             <div className="relative">
@@ -55,6 +62,7 @@ export function Input({
 
                 <input
                     id={inputId}
+                    required={required}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
                     className={`min-h-11 w-full rounded-xl border bg-input px-3 text-base text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground motion-reduce:transition-none ${stateClassName} ${leftPaddingClassName} ${rightPaddingClassName}`}

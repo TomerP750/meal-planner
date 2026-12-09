@@ -24,7 +24,7 @@ export function OnboardingPanel() {
     return (
         <section
             aria-labelledby={titleId}
-            className="flex min-h-0 flex-1 flex-col rounded-2xl border border-divider bg-surface-muted p-5 shadow-card sm:p-8"
+            className="flex min-h-0 flex-1 flex-col rounded-2xl border border-divider bg-surface-soft p-5 shadow-card sm:p-8"
         >
             <header className="flex shrink-0 flex-col gap-2">
                 <p className="text-xs font-semibold tracking-widest text-primary uppercase">
