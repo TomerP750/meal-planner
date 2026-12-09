@@ -48,7 +48,7 @@ export default function BudgetStep() {
                         placeholder="500"
                         aria-invalid={error ? true : undefined}
                         aria-describedby={describedById}
-                        className="w-full min-w-0 bg-transparent text-4xl font-bold tracking-tight text-primary tabular-nums placeholder:text-muted-foreground focus:outline-none"
+                        className="w-full min-w-0 bg-transparent text-4xl font-bold tracking-tight text-primary tabular-nums placeholder:text-muted-foreground/40 focus:outline-none"
                         {...register("budget.weeklyAmount")}
                     />
                     <span className="shrink-0 text-sm text-muted-foreground">/ week</span>
@@ -68,7 +68,7 @@ export default function BudgetStep() {
                 <section
                     aria-labelledby="budget-breakdown-title"
                     aria-live="polite"
-                    className="rounded-xl border border-divider bg-surface-muted p-4"
+                    className="rounded-xl border border-divider bg-surface p-4"
                 >
                     <h2 id="budget-breakdown-title" className="text-sm font-semibold text-foreground">
                         That works out to about

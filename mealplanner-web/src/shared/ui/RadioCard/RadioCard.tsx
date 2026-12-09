@@ -12,14 +12,14 @@ type RadioCardProps = Omit<ComponentPropsWithRef<"input">, "type"> & {
 export function RadioCard({ label, description, className = "", ...props }: RadioCardProps) {
     return (
         <label
-            className={`group flex cursor-pointer items-start gap-3 rounded-xl border border-input-border bg-surface p-4 transition-colors duration-150 hover:border-primary has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-disabled motion-reduce:transition-none ${className}`}
+            className={`group flex cursor-pointer items-start gap-3 rounded-xl border border-input-border bg-transparent p-4 transition-colors duration-150 hover:border-primary hover:not-has-checked:bg-surface-hover has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-disabled motion-reduce:transition-none ${className}`}
         >
             <input type="radio" className="sr-only" {...props} />
 
             {/* Radio indicator: an empty ring, filled with a solid primary dot when checked. */}
             <span
                 aria-hidden="true"
-                className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-input-border bg-surface group-has-checked:border-primary"
+                className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-input-border bg-transparent group-has-checked:border-primary"
             >
                 <span className="size-2 rounded-full bg-primary opacity-0 group-has-checked:opacity-100" />
             </span>

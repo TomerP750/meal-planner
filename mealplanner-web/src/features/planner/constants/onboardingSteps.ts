@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
+import type { LucideIcon } from "lucide-react";
+import { BanIcon, PersonStandingIcon, TargetIcon, UserRoundIcon, UtensilsIcon, WalletIcon } from "lucide-react";
 import AccountStep from "../step1_account/AccountStep";
 import BodyStep from "../step2_body/BodyStep";
 import GoalStep from "../step3_goal/GoalStep";
@@ -14,6 +16,8 @@ export type OnboardingStep = {
     /** Heading and intro shown at the top of the panel. */
     title: string;
     description: string;
+    /** Decorative icon beside the panel heading. */
+    icon: LucideIcon;
     /** The step's fields, rendered in the panel's Outlet. */
     component: ComponentType;
 };
@@ -25,6 +29,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         label: "Account",
         title: "Create your account",
         description: "Start with the basics. Your plan is saved to this account once you finish the last step.",
+        icon: UserRoundIcon,
         component: AccountStep,
     },
     {
@@ -32,6 +37,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         label: "Your body",
         title: "About your body",
         description: "We use these to estimate how many calories you need each day.",
+        icon: PersonStandingIcon,
         component: BodyStep,
     },
     {
@@ -39,6 +45,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         label: "Goal & targets",
         title: "Your goal and daily targets",
         description: "Pick a goal, then set or confirm your daily calories and macros.",
+        icon: TargetIcon,
         component: GoalStep,
     },
     {
@@ -46,13 +53,15 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         label: "Eating style",
         title: "How you like to eat",
         description: "Meals per day, your diet, and how much variety you want across the week.",
+        icon: UtensilsIcon,
         component: EatingStyleStep,
     },
     {
         path: "foods",
-        label: "My foods",
-        title: "Foods you buy",
-        description: "Choose the foods to plan with and what you pay for them.",
+        label: "Foods to avoid",
+        title: "Anything you don't eat?",
+        description: "Everything that fits your diet is included. Tell us what to leave out.",
+        icon: BanIcon,
         component: FoodsStep,
     },
     {
@@ -60,6 +69,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         label: "Weekly budget",
         title: "Your weekly budget",
         description: "Every plan we build stays within this amount.",
+        icon: WalletIcon,
         component: BudgetStep,
     },
 ];

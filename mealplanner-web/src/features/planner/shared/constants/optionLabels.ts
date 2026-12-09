@@ -1,5 +1,6 @@
 import type {
     ActivityLevel,
+    Allergen,
     DietType,
     EquationOption,
     GoalType,
@@ -43,6 +44,18 @@ export const DIET_OPTIONS: Record<DietType, { label: string; description: string
     VEGETARIAN: { label: "Vegetarian", description: "No meat or fish" },
     VEGAN: { label: "Vegan", description: "No animal products" },
     PESCATARIAN: { label: "Pescatarian", description: "Fish, but no other meat" },
+};
+
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+    GLUTEN: "Gluten",
+    MILK: "Milk",
+    EGGS: "Eggs",
+    PEANUTS: "Peanuts",
+    TREE_NUTS: "Tree nuts",
+    FISH: "Fish",
+    SHELLFISH: "Shellfish",
+    SOY: "Soy",
+    SESAME: "Sesame",
 };
 
 export const VARIETY_OPTIONS: Record<VarietyStyle, { label: string; description: string }> = {

@@ -6,6 +6,8 @@ export default defineConfig({
   schema: 'prisma/schema',
   migrations: {
     path: 'prisma/migrations',
+    // `npx prisma db seed` runs this: fills the food catalog (safe to rerun).
+    seed: 'ts-node prisma/seed.ts',
   },
   datasource: {
     url: env('DATABASE_URL'),

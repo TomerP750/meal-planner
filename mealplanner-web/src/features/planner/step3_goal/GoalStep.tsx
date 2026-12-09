@@ -105,7 +105,7 @@ export default function GoalStep() {
             </fieldset>
 
             {method === "estimate" && (
-                <section aria-labelledby="estimate-title" className="flex flex-col gap-4 rounded-xl border border-divider bg-surface-muted p-4">
+                <section aria-labelledby="estimate-title" className="flex flex-col gap-4 rounded-xl border border-divider bg-surface p-4">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 id="estimate-title" className="text-sm font-semibold text-foreground">
                             Your details from step 2

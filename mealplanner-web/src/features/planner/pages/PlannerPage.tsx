@@ -19,6 +19,8 @@ export default function PlannerPage() {
         defaultValues: {
             account: { firstName: "", lastName: "", email: "", password: "", confirmPassword: "" },
             plannerSettings: { mealsPerDay: 3, includeSnack: false },
+            // Nothing is avoided until the user says so (step 5).
+            foodsToAvoid: { allergens: [], catalogFoodIds: [] },
         },
     });
 

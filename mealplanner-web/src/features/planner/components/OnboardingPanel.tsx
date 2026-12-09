@@ -10,7 +10,7 @@ import { ONBOARDING_STEPS, onboardingStepIndex, onboardingStepUrl } from "../con
 export function OnboardingPanel() {
     const navigate = useNavigate();
     const step = Math.max(onboardingStepIndex(useParams().step), 0);
-    const { title, description } = ONBOARDING_STEPS[step];
+    const { title, description, icon: StepIcon } = ONBOARDING_STEPS[step];
     const isLastStep = step === ONBOARDING_STEPS.length - 1;
     const { isSubmitting } = useFormState();
     const titleId = useId();
@@ -24,26 +24,33 @@ export function OnboardingPanel() {
     return (
         <section
             aria-labelledby={titleId}
-            className="flex min-h-0 flex-1 flex-col rounded-2xl border border-divider bg-surface p-5 shadow-card sm:p-8"
+            className="flex min-h-0 flex-1 flex-col rounded-2xl border border-divider bg-surface-muted p-5 shadow-card sm:p-8"
         >
             <header className="flex shrink-0 flex-col gap-2">
                 <p className="text-xs font-semibold tracking-widest text-primary uppercase">
                     Step {step + 1} of {ONBOARDING_STEPS.length}
                 </p>
-                <h1
-                    id={titleId}
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="scroll-mt-12 text-2xl leading-tight font-bold tracking-tight text-balance focus:outline-none sm:text-[1.75rem]"
-                >
-                    {title}
-                </h1>
+                <div className="flex items-center gap-3">
+                    <StepIcon aria-hidden="true" size={28} strokeWidth={1.5} className="shrink-0 text-primary" />
+                    <h1
+                        id={titleId}
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="scroll-mt-12 text-2xl leading-tight font-bold tracking-tight text-balance focus:outline-none sm:text-[1.75rem]"
+                    >
+                        {title}
+                    </h1>
+                </div>
                 <p className="max-w-prose text-sm leading-6 text-pretty text-muted-foreground">{description}</p>
             </header>
 
-            {/* The only scrolling area. Keyed by step so each step starts scrolled to the top; the small
-                inset padding keeps field focus outlines from being clipped. */}
-            <div key={step} className="-mx-1 mt-6 min-h-0 flex-1 overflow-y-auto px-1 py-2">
+            {/* The only scrolling area. Keyed by step so each step starts scrolled to the top. The negative
+                right margin moves the scrollbar toward the panel edge, and the right padding keeps a gap
+                between it and the fields; the small left inset keeps focus outlines from being clipped. */}
+            <div
+                key={step}
+                className="-ml-1 -mr-3 mt-6 min-h-0 flex-1 overflow-y-auto py-2 pr-4 pl-1 sm:-mr-5 sm:pr-6"
+            >
                 <Outlet />
             </div>
 
