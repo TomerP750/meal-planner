@@ -8,7 +8,7 @@ import {
 import { Role } from '../../generated/prisma/enums';
 import type { Request } from 'express';
 
-// Relies on the global AuthGuard having set request.user first.
+// Relies on the global authentication guard having set request.user first.
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
