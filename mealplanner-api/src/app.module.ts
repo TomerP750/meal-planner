@@ -7,12 +7,14 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { PlannerModule } from './planner/planner.module';
 import { AuthGuard } from './auth/guards/auth.guard';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
     // Loads mealplanner-api/.env into ConfigService (DATABASE_URL, PORT).
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    AuthModule,
     UsersModule,
     PlannerModule,
   ],

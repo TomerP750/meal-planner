@@ -9,20 +9,13 @@ import type { Request } from 'express';
 import type { AuthenticatedUser } from '../auth.types';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
-/**
- * Registered globally (APP_GUARD in AppModule): every route needs a valid
- * access token unless it is marked @Public(). Attaches the acting user to
- * `request.user` for @CurrentUserId() and AdminGuard.
- *
- * Blueprint: token verification is not implemented yet, so every non-public
- * request is rejected (fails closed) until verifyToken is written.
- */
+// Global guard: every route needs a token unless marked @Public().
+// Until verifyToken is written, every non-public request gets 401.
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // The route's own @Public() wins over its controller's.
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -42,16 +35,12 @@ export class AuthGuard implements CanActivate {
     return true;
   }
 
-  /** Reads the token from `Authorization: Bearer <token>`. */
   private extractBearerToken(request: Request): string | undefined {
     const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
     return scheme === 'Bearer' && token ? token : undefined;
   }
 
-  /**
-   * TODO: verify the token's signature and expiry, and map its payload to
-   * { id, role }. Throw UnauthorizedException when it is invalid.
-   */
+  // TODO: verify signature and expiry, map the JwtPayload to { id, role }.
   // eslint-disable-next-line @typescript-eslint/require-await, @typescript-eslint/no-unused-vars
   private async verifyToken(token: string): Promise<AuthenticatedUser> {
     throw new UnauthorizedException();
