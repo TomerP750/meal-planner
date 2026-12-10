@@ -140,3 +140,4 @@ dist
 
 # Prisma generated client (run `npx prisma generate` in mealplanner-api)
 mealplanner-api/src/generated/
+.claude/rules/decision-log.md
