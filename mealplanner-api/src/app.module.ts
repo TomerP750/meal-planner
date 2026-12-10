@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -10,6 +10,7 @@ import { UsersModule } from './users/users.module';
 import { PlannerModule } from './planner/planner.module';
 import { AuthModule } from './auth/auth.module';
 import { envSchema } from './config/env.schemas';
+import { accountEmail } from './common/throttling';
 
 @Module({
   imports: [
@@ -25,8 +26,18 @@ import { envSchema } from './config/env.schemas';
         ttl: '15m',
       },
     }),
-    // Default limit per IP; stricter routes (sign-in) override it with @Throttle().
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ThrottlerModule.forRoot([
+      // Per IP address, on every route.
+      { name: 'default', ttl: minutes(1), limit: 100 },
+      // Per email and IP address, wherever the request body names an account.
+      {
+        name: 'account',
+        ttl: minutes(15),
+        limit: 5,
+        skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
+        getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip ?? '')}`,
+      },
+    ]),
     PrismaModule,
     AuthModule,
     UsersModule,

@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
-import { Throttle } from '@nestjs/throttler';
+import { minutes, Throttle } from '@nestjs/throttler';
 import { signInSchema, type SignInInput } from './auth.schemas';
 import { AuthService } from './auth.service';
 
@@ -8,8 +8,10 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  // Stricter than the global limit, to slow down password guessing.
-  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @Throttle({
+    default: { limit: 30, ttl: minutes(15) },
+    account: { limit: 5, ttl: minutes(15) },
+  })
   @Public()
   @Post('sign-in')
   @HttpCode(200)
