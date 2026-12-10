@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import { minutes, Throttle } from '@nestjs/throttler';
-import { signInSchema, type SignInInput } from './auth.schemas';
+import { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from './auth.schemas';
 import { AuthService } from './auth.service';
 
 @Controller('api/auth')
@@ -15,14 +15,13 @@ export class AuthController {
   @Public()
   @Post('sign-in')
   @HttpCode(200)
-  signIn(@Body({ schema: signInSchema }) body: SignInInput) {
+  signIn(@Body({ schema: signInSchema }) body: SignInDto) {
     return this.authService.signIn(body);
   }
 
   @Public()
-  @Post("/sign-up")
-  @HttpCode(200)
-  async signUp() {
-    
+  @Post('sign-up')
+  signUp(@Body({ schema: signUpSchema }) body: SignUpDto) {
+    return this.authService.signUp(body);
   }
 }

@@ -30,4 +30,4 @@ export const nutritionTargetsSchema = z
     path: ['targetKcal'],
   });
 
-export type NutritionTargetsInput = z.infer<typeof nutritionTargetsSchema>;
+export type NutritionTargetsDto = z.infer<typeof nutritionTargetsSchema>;

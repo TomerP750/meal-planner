@@ -1,1 +1,1 @@
-export { signInSchema, type SignInInput } from '@mealplanner/shared';
+export { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from '@mealplanner/shared';

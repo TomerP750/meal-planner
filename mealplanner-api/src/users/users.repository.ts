@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { User } from '../generated/prisma/client';
+import { Prisma, type User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { UpdateUserData } from './dto/user-data.dto';
-import type { UserDto } from './dto/user.types';
+import type { SignUpDto } from '@mealplanner/shared';
+import type { UpdateUserData, UserDto } from './dto/user.dto';
 
 // Every read omits passwordHash, except the *WithPassword methods.
 @Injectable()
@@ -25,6 +25,42 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { id: userId } });
   }
 
+  /**
+   * Creates the user and its onboarding rows in one nested write, which Prisma
+   * runs as a single transaction. The plain password is dropped; only passwordHash
+   * is stored. Returns null when the email is already taken.
+   */
+  async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<UserDto | null> {
+    const { account, bodyMeasurements, nutritionTargets, plannerSettings, foodsToAvoid, budget } = signUp;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password, ...accountFields } = account;
+    try {
+      return await this.prisma.user.create({
+        data: {
+          ...accountFields,
+          passwordHash,
+          bodyMeasurements: { create: bodyMeasurements },
+          nutritionTargets: { create: nutritionTargets },
+          // Foods to avoid are stored on planner settings, not in their own table.
+          plannerSettings: {
+            create: {
+              ...plannerSettings,
+              avoidAllergens: foodsToAvoid.allergens,
+              avoidedCatalogFoodIds: foodsToAvoid.catalogFoodIds,
+            },
+          },
+          budget: { create: budget },
+        },
+        omit: { passwordHash: true },
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   update(userId: string, data: UpdateUserData): Promise<UserDto> {
     return this.prisma.user.update({ where: { id: userId }, data, omit: { passwordHash: true } });
   }
@@ -37,4 +73,9 @@ export class UsersRepository {
   async delete(userId: string): Promise<void> {
     await this.prisma.user.delete({ where: { id: userId }, select: { id: true } });
   }
+}
+
+// Email is the only unique column a new user can collide on.
+function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }

@@ -25,4 +25,4 @@ export const accountSchema = z.strictObject({
     }),
 });
 
-export type AccountInput = z.infer<typeof accountSchema>;
+export type AccountDto = z.infer<typeof accountSchema>;

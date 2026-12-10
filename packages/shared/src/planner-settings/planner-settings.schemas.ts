@@ -46,4 +46,4 @@ export const plannerSettingsSchema = z.strictObject({
   varietyStyle: z.enum(VARIETY_STYLES, { error: 'Choose a variety style' }),
 });
 
-export type PlannerSettingsInput = z.infer<typeof plannerSettingsSchema>;
+export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;

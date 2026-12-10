@@ -7,4 +7,4 @@ export const budgetSchema = z.strictObject({
   weeklyAmount: moneySchema,
 });
 
-export type BudgetInput = z.infer<typeof budgetSchema>;
+export type BudgetDto = z.infer<typeof budgetSchema>;

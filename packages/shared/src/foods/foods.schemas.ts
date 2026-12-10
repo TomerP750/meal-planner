@@ -69,10 +69,10 @@ export const myFoodsSchema = z
     { error: 'Each catalog food can be added only once' },
   );
 
-export type CatalogFoodInput = z.infer<typeof catalogFoodSchema>;
-export type CustomFoodInput = z.infer<typeof customFoodSchema>;
-export type UserFoodInput = z.infer<typeof userFoodSchema>;
-export type MyFoodsInput = z.infer<typeof myFoodsSchema>;
+export type CatalogFoodDto = z.infer<typeof catalogFoodSchema>;
+export type CustomFoodDto = z.infer<typeof customFoodSchema>;
+export type UserFoodDto = z.infer<typeof userFoodSchema>;
+export type MyFoodsDto = z.infer<typeof myFoodsSchema>;
 
 // Onboarding step 5: foods to avoid. Nothing is avoided by default.
 export const foodsToAvoidSchema = z.strictObject({
@@ -89,7 +89,7 @@ export const foodsToAvoidSchema = z.strictObject({
     }),
 });
 
-export type FoodsToAvoidInput = z.infer<typeof foodsToAvoidSchema>;
+export type FoodsToAvoidDto = z.infer<typeof foodsToAvoidSchema>;
 
 /** A catalog food as GET /api/planner/foods/catalog returns it. */
 export type CatalogFoodResponse = {

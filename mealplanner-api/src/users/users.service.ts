@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { UpdateUserData } from './dto/user-data.dto';
+import type { UpdateUserData } from './dto/user.dto';
 import { UsersRepository } from './users.repository';
 
-// Sign-up is not here: OnboardingService creates the user and its rows in one transaction.
+// Sign-up is not here: AuthService.signUp creates the user and its rows in one write.
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}

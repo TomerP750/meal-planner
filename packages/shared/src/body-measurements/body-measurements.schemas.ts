@@ -26,4 +26,4 @@ export const bodyMeasurementsSchema = z.strictObject({
   equationOption: z.enum(EQUATION_OPTIONS, { error: 'Choose an option' }),
 });
 
-export type BodyMeasurementsInput = z.infer<typeof bodyMeasurementsSchema>;
+export type BodyMeasurementsDto = z.infer<typeof bodyMeasurementsSchema>;
