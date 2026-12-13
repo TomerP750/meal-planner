@@ -1,10 +1,9 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { PasswordHasher, TokenService, type TokenPair } from '@nestjs/authentication';
 import type { User } from '../generated/prisma/client';
 import type { UserDto } from '../users/dto/user.dto';
 import { UsersRepository } from '../users/users.repository';
 import type { SignInDto, SignUpDto } from './auth.schemas';
-import { RefreshTokenService } from './refresh-token.service';
 
 @Injectable()
 export class AuthService {
@@ -12,7 +11,6 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
-    private readonly refreshTokenService: RefreshTokenService
   ) {}
 
   async signIn({ email, password }: SignInDto) {
@@ -33,7 +31,26 @@ export class AuthService {
     return this.issuePasswordTokens(createdUser.id);
   }
 
-  async resetPassword() {}
+  /**
+   * Signs out one device by revoking its refresh-token family. Succeeds even for an
+   * unknown token, so the response doesn't reveal which tokens exist.
+   */
+  async signOut(refreshToken: string): Promise<void> {
+    await this.tokenService.revoke(refreshToken);
+  }
+
+  /**
+   * Spends the refresh token and returns a new access token and refresh token.
+   * The library throws RefreshTokenError (401) for an invalid, expired or reused token;
+   * a reused one also revokes its whole family.
+   */
+  refresh(refreshToken: string): Promise<TokenPair> {
+    return this.tokenService.refresh(refreshToken);
+  }
+
+  async resetPassword() {
+    
+  }
 
   /**
    * The user, or null for a wrong email or password. verify() checks a dummy
@@ -54,4 +71,5 @@ export class AuthService {
   private issuePasswordTokens(userId: string) {
     return this.tokenService.issue(userId, { method: 'password', claims: { amr: ['pwd'] } });
   }
+  
 }

@@ -25,6 +25,8 @@ import { accountEmail } from './common/throttling';
         audience: 'mealplanner-web',
         ttl: '15m',
       },
+      // Keep in step with maxAgeMs in auth/refresh-token-cookie.helper.ts.
+      refreshToken: { ttl: '7d' },
     }),
     ThrottlerModule.forRoot([
       // Per IP address, on every route.

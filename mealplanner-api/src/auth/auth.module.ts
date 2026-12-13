@@ -3,10 +3,11 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuth } from './providers/jwt-auth.provider';
+import { RefreshTokenCookieHelper } from './refresh-token-cookie.helper';
 
 @Module({
   imports: [UsersModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuth],
+  providers: [AuthService, RefreshTokenCookieHelper, JwtAuth],
 })
 export class AuthModule {}
