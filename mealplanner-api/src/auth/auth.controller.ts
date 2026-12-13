@@ -24,4 +24,10 @@ export class AuthController {
   signUp(@Body({ schema: signUpSchema }) body: SignUpDto) {
     return this.authService.signUp(body);
   }
+
+  @Public()
+  @Post('reset-password')
+  resetPassword() {
+    return this.authService.resetPassword();
+  }
 }

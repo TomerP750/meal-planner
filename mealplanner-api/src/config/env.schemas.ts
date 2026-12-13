@@ -6,6 +6,8 @@ export const envSchema = z.object({
   DATABASE_URL: z.url(),
   // HS256 needs at least 32 bytes: generate with `openssl rand -base64 32`.
   JWT_SECRET: z.string().min(32),
+  // Refresh-token store, e.g. redis://localhost:6379.
+  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
 });
 
 export type Env = z.infer<typeof envSchema>;
