@@ -1,6 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PasswordHasher, TokenService, type TokenPair } from '@nestjs/authentication';
-import type { User } from '../generated/prisma/client';
 import type { UserDto } from '../users/dto/user.dto';
 import { UsersRepository } from '../users/users.repository';
 import type { SignInDto, SignUpDto } from './auth.schemas';
@@ -14,11 +13,11 @@ export class AuthService {
   ) {}
 
   async signIn({ email, password }: SignInDto) {
-    const authenticatedUser: UserDto | null = await this.findUserByCredentials(email, password);
-    if (!authenticatedUser) {
+    const userId: string | null = await this.findUserIdByCredentials(email, password);
+    if (!userId) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    return this.issuePasswordTokens(authenticatedUser.id);
+    return this.issuePasswordTokens(userId);
   }
 
   /** Creates the account with every onboarding step, then signs the new user in. 409 if the email is taken. */
@@ -53,19 +52,16 @@ export class AuthService {
   }
 
   /**
-   * The user, or null for a wrong email or password. verify() checks a dummy
+   * The user's id, or null for a wrong email or password. verify() checks a dummy
    * hash when there is no user, so response time doesn't reveal which emails exist.
    */
-  private async findUserByCredentials(email: string, password: string): Promise<UserDto | null> {
-    const userWithPassword: User | null = await this.usersRepository.findByEmailWithPassword(email);
-    const isPasswordCorrect: boolean = await this.passwordHasher.verify(password, userWithPassword?.passwordHash);
-    if (!isPasswordCorrect || !userWithPassword) {
+  private async findUserIdByCredentials(email: string, password: string): Promise<string | null> {
+    const credentials = await this.usersRepository.findCredentialsByEmail(email);
+    const isPasswordCorrect: boolean = await this.passwordHasher.verify(password, credentials?.passwordHash);
+    if (!isPasswordCorrect || !credentials) {
       return null;
     }
-
-    const { passwordHash, ...userWithoutPassword }: User = userWithPassword;
-    const safeUser: UserDto = userWithoutPassword;
-    return safeUser;
+    return credentials.id;
   }
 
   private issuePasswordTokens(userId: string) {

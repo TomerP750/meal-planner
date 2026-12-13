@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { Public, type AccessTokenResult } from '@nestjs/authentication';
+import { Public, RefreshTokenError, type AccessTokenResult, type TokenPair } from '@nestjs/authentication';
 import type { Request, Response } from 'express';
 import { minutes, Throttle } from '@nestjs/throttler';
 import { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from './auth.schemas';
@@ -52,7 +52,17 @@ export class AuthController {
     if (!currentRefreshToken) {
       throw new UnauthorizedException('Missing refresh token');
     }
-    const { refreshToken, ...accessToken } = await this.authService.refresh(currentRefreshToken);
+    let tokenPair: TokenPair;
+    try {
+      tokenPair = await this.authService.refresh(currentRefreshToken);
+    } catch (error) {
+      // Invalid, expired or reused: the cookie will never work again, so stop the browser sending it.
+      if (error instanceof RefreshTokenError) {
+        this.refreshTokenCookie.clear(response);
+      }
+      throw error;
+    }
+    const { refreshToken, ...accessToken } = tokenPair;
     this.refreshTokenCookie.set(response, refreshToken);
     return accessToken;
   }

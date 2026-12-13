@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SignUpDto } from '@mealplanner/shared';
 import type { UpdateUserData, UserDto } from './dto/user.dto';
 
-// Every read omits passwordHash, except the *WithPassword methods.
+// Every read omits passwordHash, except findCredentialsByEmail and the *WithPassword methods.
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -17,8 +17,9 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { email }, omit: { passwordHash: true } });
   }
 
-  findByEmailWithPassword(email: string): Promise<User | null> {
-    return this.prisma.user.findUnique({ where: { email } });
+  /** Only what sign-in needs to check a password: the id and the hash, nothing else. */
+  findCredentialsByEmail(email: string): Promise<{ id: string; passwordHash: string } | null> {
+    return this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true } });
   }
 
   findByIdWithPassword(userId: string): Promise<User | null> {

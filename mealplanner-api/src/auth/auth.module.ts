@@ -4,10 +4,11 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuth } from './providers/jwt-auth.provider';
 import { RefreshTokenCookieHelper } from './refresh-token-cookie.helper';
+import { RedisRefreshTokenStore } from './stores/redis-refresh-token.store';
 
 @Module({
   imports: [UsersModule],
   controllers: [AuthController],
-  providers: [AuthService, RefreshTokenCookieHelper, JwtAuth],
+  providers: [AuthService, RefreshTokenCookieHelper, RedisRefreshTokenStore, JwtAuth],
 })
 export class AuthModule {}

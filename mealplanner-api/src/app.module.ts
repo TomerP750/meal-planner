@@ -6,9 +6,11 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
 import { UsersModule } from './users/users.module';
 import { PlannerModule } from './planner/planner.module';
 import { AuthModule } from './auth/auth.module';
+import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './auth/auth.constants';
 import { envSchema } from './config/env.schemas';
 import { accountEmail } from './common/throttling';
 
@@ -25,8 +27,7 @@ import { accountEmail } from './common/throttling';
         audience: 'mealplanner-web',
         ttl: '15m',
       },
-      // Keep in step with maxAgeMs in auth/refresh-token-cookie.helper.ts.
-      refreshToken: { ttl: '7d' },
+      refreshToken: { ttl: REFRESH_TOKEN_LIFETIME_MS, absoluteTtl: REFRESH_TOKEN_FAMILY_LIFETIME_MS },
     }),
     ThrottlerModule.forRoot([
       // Per IP address, on every route.
@@ -41,6 +42,7 @@ import { accountEmail } from './common/throttling';
       },
     ]),
     PrismaModule,
+    RedisModule,
     AuthModule,
     UsersModule,
     PlannerModule,
