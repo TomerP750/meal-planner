@@ -4,6 +4,7 @@ import type { User } from '../generated/prisma/client';
 import type { UserDto } from '../users/dto/user.dto';
 import { UsersRepository } from '../users/users.repository';
 import type { SignInDto, SignUpDto } from './auth.schemas';
+import { RefreshTokenService } from './refresh-token.service';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,7 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
+    private readonly refreshTokenService: RefreshTokenService
   ) {}
 
   async signIn({ email, password }: SignInDto) {
