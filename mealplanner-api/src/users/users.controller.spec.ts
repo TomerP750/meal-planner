@@ -8,13 +8,14 @@ describe('UsersController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsersController],
-      providers: [UsersService],
+      // The service's behavior is covered in users.service.spec.ts.
+      providers: [{ provide: UsersService, useValue: {} }],
     }).compile();
 
-    controller = module.get<UsersController>(UsersController);
+    controller = module.get(UsersController);
   });
 
-  it('should be defined', () => {
+  it('is created with its injected service', () => {
     expect(controller).toBeDefined();
   });
 });

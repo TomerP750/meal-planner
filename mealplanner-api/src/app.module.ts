@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { PrismaModule } from './prisma/prisma.module';
+import { PrismaExceptionFilter } from './prisma/prisma-exception.filter';
 import { RedisModule } from './redis/redis.module';
 import { UsersModule } from './users/users.module';
 import { PlannerModule } from './planner/planner.module';
@@ -45,6 +46,9 @@ import { accountEmail } from './common/throttling';
     UsersModule,
     PlannerModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+  ],
 })
 export class AppModule {}

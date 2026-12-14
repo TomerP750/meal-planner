@@ -10,3 +10,6 @@ export * from './planner-settings/planner-settings.schemas';
 export * from './foods/foods.schemas';
 export * from './budget/budget.schemas';
 export * from './auth/auth.schemas';
+
+// Account settings after sign-up.
+export * from './users/users.schemas';
