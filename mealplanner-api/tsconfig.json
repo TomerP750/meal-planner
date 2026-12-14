@@ -11,6 +11,8 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "target": "ES2023",
+    // TypeScript 6 no longer loads every @types package by itself: list the global ones.
+    "types": ["node", "jest"],
     "sourceMap": true,
     "outDir": "./dist",
     "incremental": true,

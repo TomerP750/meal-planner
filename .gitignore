@@ -72,12 +72,10 @@ web_modules/
 # Yarn Integrity file
 .yarn-integrity
 
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+# dotenv environment variable files: every file starting with .env, in any folder
+.env*
+# Except a secret-free template, if one is ever added
+!.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -141,4 +139,3 @@ dist
 # Prisma generated client (run `npx prisma generate` in mealplanner-api)
 mealplanner-api/src/generated/
 .claude/rules/decision-log.md
-mealplanner-api/.env.development

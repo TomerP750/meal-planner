@@ -4,14 +4,20 @@
       "Read",
       "Glob",
       "Grep",
+      "Edit",
+      "Write",
       "Bash(npx prisma migrate dev --name *)",
       "Bash(npx prisma generate)",
       "Bash(npm run build -w @mealplanner/shared)",
+      "Bash(npm run build -w mealplanner-api)",
+      "Bash(npm run build -w mealplanner-web)",
       "Bash(npm run typecheck -w mealplanner-web)",
       "Bash(npm run lint -w mealplanner-web)",
       "PowerShell(npx prisma migrate dev --name *)",
       "PowerShell(npx prisma generate)",
-      "PowerShell(npm run build -w @mealplanner/shared)"
+      "PowerShell(npm run build -w @mealplanner/shared)",
+      "PowerShell(npm run build -w mealplanner-api)",
+      "PowerShell(npm run build -w mealplanner-web)"
     ],
     "ask": [
       "Bash",
