@@ -6,7 +6,7 @@ import { FoodsService } from './foods.service';
 @Module({
   controllers: [FoodsController],
   providers: [FoodsService, CatalogFoodsRepository],
-  // Sign-up checks that avoided catalog foods exist before linking them.
-  exports: [CatalogFoodsRepository],
+  // Sign-up checks avoided foods through the service; the repository stays private.
+  exports: [FoodsService],
 })
 export class FoodsModule {}

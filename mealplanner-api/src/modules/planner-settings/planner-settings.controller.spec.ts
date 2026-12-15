@@ -16,7 +16,10 @@ const plannerSettings: PlannerSettingsResponse = {
   includeSnack: false,
   dietType: 'OMNIVORE',
   varietyStyle: 'VARIETY',
+  avoidedAllergens: [],
+  avoidedCatalogFoodIds: [],
   weeklyBudget: '500',
+  isAutoGenerateEnabled: false,
 };
 
 // The service's rules are covered in planner-settings.service.spec.ts. These tests check that

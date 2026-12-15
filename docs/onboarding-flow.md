@@ -100,6 +100,7 @@ erDiagram
         VarietyStyle varietyStyle
         Allergen_list avoidedAllergens
         decimal weeklyBudget
+        bool isAutoGenerateEnabled "off at sign-up"
     }
     CatalogFood {
         uuid id PK

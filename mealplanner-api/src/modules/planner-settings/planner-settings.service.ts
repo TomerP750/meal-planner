@@ -1,13 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../generated/prisma/client';
+import { FoodsService } from '../foods/foods.service';
+import type { PlannerSettingsWithAvoidedFoods } from './dto/planner-settings.dto';
 import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsRepository } from './planner-settings.repository';
 
 // Planner settings are created at sign-up (UsersRepository.create), one per user, so there is no create here.
 @Injectable()
 export class PlannerSettingsService {
-  constructor(private readonly plannerSettingsRepository: PlannerSettingsRepository) {}
+  constructor(
+    private readonly plannerSettingsRepository: PlannerSettingsRepository,
+    private readonly foodsService: FoodsService,
+  ) {}
 
   async getByUserId(userId: string): Promise<PlannerSettingsResponse> {
     const plannerSettings = await this.findByUserIdOrThrow(userId);
@@ -17,18 +22,23 @@ export class PlannerSettingsService {
   /**
    * Updates only the fields sent and returns the full settings. The targets after
    * the change must still add up (kcal ≈ 4P + 4C + 9F within 10%, PRD FR-2); user
-   * values are never adjusted to make them fit.
+   * values are never adjusted to make them fit. A sent list of avoided foods
+   * replaces the stored one.
    * @throws NotFoundException when the user has no settings.
-   * @throws BadRequestException when the merged macros do not match the calories.
+   * @throws BadRequestException when the merged macros do not match the calories,
+   * or an avoided food is not in the catalog.
    */
   async update(userId: string, changes: UpdatePlannerSettingsDto): Promise<PlannerSettingsResponse> {
     const storedPlannerSettings = await this.findByUserIdOrThrow(userId);
     assertMacrosMatchKcal({ ...storedPlannerSettings, ...changes });
+    if (changes.avoidedCatalogFoodIds) {
+      await this.foodsService.assertCatalogFoodsExist(changes.avoidedCatalogFoodIds);
+    }
     const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, changes);
     return toPlannerSettingsResponse(updatedPlannerSettings);
   }
 
-  private async findByUserIdOrThrow(userId: string): Promise<PlannerSettings> {
+  private async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsWithAvoidedFoods> {
     const plannerSettings = await this.plannerSettingsRepository.findByUserId(userId);
     if (!plannerSettings) {
       throw new NotFoundException('Planner settings not found');
@@ -55,8 +65,11 @@ function toPlannerSettingsResponse({
   includeSnack,
   dietType,
   varietyStyle,
+  avoidedAllergens,
+  avoidedCatalogFoods,
   weeklyBudget,
-}: PlannerSettings): PlannerSettingsResponse {
+  isAutoGenerateEnabled,
+}: PlannerSettingsWithAvoidedFoods): PlannerSettingsResponse {
   return {
     goalType,
     targetKcal,
@@ -67,7 +80,10 @@ function toPlannerSettingsResponse({
     includeSnack,
     dietType,
     varietyStyle,
+    avoidedAllergens,
+    avoidedCatalogFoodIds: avoidedCatalogFoods.map(({ id }) => id),
     // Money leaves the API as a decimal string so no precision is lost.
     weeklyBudget: weeklyBudget.toString(),
+    isAutoGenerateEnabled,
   };
 }

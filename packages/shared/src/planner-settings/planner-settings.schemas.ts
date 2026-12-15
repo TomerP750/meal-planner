@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
+import { foodsToAvoidSchema } from '../foods/foods.schemas';
 import {
   nutritionTargetsFieldsSchema,
   type NutritionTargetsDto,
@@ -55,15 +56,38 @@ export const plannerSettingsSchema = z.strictObject({
 
 export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;
 
+// Settings that onboarding never asks for; they start with a default and are
+// changed only from the settings screen.
+const settingsOnlyFieldsSchema = z.strictObject({
+  // Generate the coming week's plan automatically (PRD FR-12). Off after sign-up.
+  isAutoGenerateEnabled: z.boolean(),
+});
+
+// Foods to avoid (onboarding step 5) as stored on the settings, with the same rules
+// sign-up uses. A list sent on update replaces the whole stored list.
+const avoidedFoodsFieldsSchema = z.strictObject({
+  avoidedAllergens: foodsToAvoidSchema.shape.allergens,
+  avoidedCatalogFoodIds: foodsToAvoidSchema.shape.catalogFoodIds,
+});
+
 // After sign-up, the settings also hold the goal and daily targets (onboarding
-// step 3), which sign-up still sends as their own step.
-export type PlannerSettingsResponse = PlannerSettingsDto & NutritionTargetsDto;
+// step 3) and foods to avoid (step 5), which sign-up still sends as their own
+// steps, and the settings-only fields.
+export type PlannerSettingsResponse = PlannerSettingsDto &
+  NutritionTargetsDto &
+  z.infer<typeof avoidedFoodsFieldsSchema> &
+  z.infer<typeof settingsOnlyFieldsSchema>;
 
 // Editing after sign-up: the client sends only what changed, with the same field
 // rules. The API checks the macros against the calories after merging with the
 // stored targets, since a single changed value can break the sum.
 export const updatePlannerSettingsSchema = z
-  .strictObject({ ...plannerSettingsSchema.shape, ...nutritionTargetsFieldsSchema.shape })
+  .strictObject({
+    ...plannerSettingsSchema.shape,
+    ...nutritionTargetsFieldsSchema.shape,
+    ...avoidedFoodsFieldsSchema.shape,
+    ...settingsOnlyFieldsSchema.shape,
+  })
   .partial();
 
 export type UpdatePlannerSettingsDto = z.infer<typeof updatePlannerSettingsSchema>;

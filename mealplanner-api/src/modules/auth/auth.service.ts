@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PasswordHasher, TokenService, type TokenPair } from '@nestjs/authentication';
-import { CatalogFoodsRepository } from '../foods/catalog-foods.repository';
+import { FoodsService } from '../foods/foods.service';
 import type { UserDto } from '../users/dto/user.dto';
 import { UsersRepository } from '../users/users.repository';
 import type { SignInDto, SignUpDto } from './auth.schemas';
@@ -9,7 +9,7 @@ import type { SignInDto, SignUpDto } from './auth.schemas';
 export class AuthService {
   constructor(
     private readonly usersRepository: UsersRepository,
-    private readonly catalogFoodsRepository: CatalogFoodsRepository,
+    private readonly foodsService: FoodsService,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
   ) {}
@@ -27,7 +27,7 @@ export class AuthService {
    * 400 if an avoided catalog food does not exist, 409 if the email is taken.
    */
   async signUp(signUp: SignUpDto) {
-    await this.assertCatalogFoodsExist(signUp.foodsToAvoid.catalogFoodIds);
+    await this.foodsService.assertCatalogFoodsExist(signUp.foodsToAvoid.catalogFoodIds);
     const passwordHash: string = await this.passwordHasher.hash(signUp.account.password);
     const createdUser: UserDto | null = await this.usersRepository.createWithProfile(signUp, passwordHash);
     if (!createdUser) {
@@ -64,17 +64,6 @@ export class AuthService {
       return null;
     }
     return credentials.id;
-  }
-
-  // The sign-up schema already rejects duplicate ids, so every id must match one row.
-  private async assertCatalogFoodsExist(catalogFoodIds: string[]): Promise<void> {
-    if (catalogFoodIds.length === 0) {
-      return;
-    }
-    const existingCount: number = await this.catalogFoodsRepository.countByIds(catalogFoodIds);
-    if (existingCount !== catalogFoodIds.length) {
-      throw new BadRequestException('Some foods to avoid are not in the catalog');
-    }
   }
 
   private issuePasswordTokens(userId: string) {

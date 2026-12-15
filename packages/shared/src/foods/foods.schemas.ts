@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALLERGENS, type Allergen, type DietType, type FoodCategory } from '../planner/enums';
+import { ALLERGENS, DIET_TYPES, type Allergen, type DietType, type FoodCategory } from '../planner/enums';
 
 // Foods come from the seeded catalog only, at their estimated prices. Users'
 // own prices and custom foods (PRD FR-5 "My Foods") are postponed.
@@ -22,6 +22,14 @@ export const foodsToAvoidSchema = z.strictObject({
 });
 
 export type FoodsToAvoidDto = z.infer<typeof foodsToAvoidSchema>;
+
+// GET /api/planner/foods/catalog?dietType=VEGAN. Onboarding sends the diet chosen in
+// step 4, before it is saved; without it, every catalog food is listed.
+export const catalogFoodsQuerySchema = z.strictObject({
+  dietType: z.enum(DIET_TYPES).optional(),
+});
+
+export type CatalogFoodsQueryDto = z.infer<typeof catalogFoodsQuerySchema>;
 
 /** A catalog food as GET /api/planner/foods/catalog returns it. */
 export type CatalogFoodResponse = {
