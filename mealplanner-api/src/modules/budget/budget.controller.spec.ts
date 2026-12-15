@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BudgetController } from './budget.controller';
 import { BudgetService } from './budget.service';
@@ -8,7 +9,7 @@ describe('BudgetController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BudgetController],
-      providers: [BudgetService],
+      providers: [{ provide: BudgetService, useValue: {} }],
     }).compile();
 
     controller = module.get<BudgetController>(BudgetController);

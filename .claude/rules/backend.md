@@ -47,4 +47,5 @@ paths:
 ## Execution and verification
 
 - Use existing permitted checks appropriate to the change. Focus tests on business rules, authorization boundaries, calculations, and failure cases rather than mirroring implementation details.
+- In every test file (`*.spec.ts`, `*.e2e-spec.ts`), import the Jest functions it uses from `@jest/globals` (`describe`, `it`, `expect`, `beforeEach`, `afterEach`, `jest`, ...) instead of relying on globals. Type each mock with the function it replaces (`jest.fn<UsersRepository['findById']>()`), since an untyped `jest.fn()` from `@jest/globals` does not accept `mockResolvedValue`.
 - Inspect check scripts before running them. The current backend lint script includes `--fix` and modifies files; treat it as a modifying action rather than a read-only check.

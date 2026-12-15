@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
@@ -38,16 +39,18 @@ describe('UsersService', () => {
 
   beforeEach(async () => {
     usersRepository = {
-      findById: jest.fn().mockResolvedValue(storedUser),
-      findByIdWithPassword: jest.fn().mockResolvedValue({ id: USER_ID, passwordHash: STORED_PASSWORD_HASH } as User),
-      updatePassword: jest.fn().mockResolvedValue(undefined),
-      delete: jest.fn().mockResolvedValue(undefined),
+      findById: jest.fn<UsersRepository['findById']>().mockResolvedValue(storedUser),
+      findByIdWithPassword: jest
+        .fn<UsersRepository['findByIdWithPassword']>()
+        .mockResolvedValue({ id: USER_ID, passwordHash: STORED_PASSWORD_HASH } as User),
+      updatePassword: jest.fn<UsersRepository['updatePassword']>().mockResolvedValue(undefined),
+      delete: jest.fn<UsersRepository['delete']>().mockResolvedValue(undefined),
     };
     passwordHasher = {
-      verify: jest.fn().mockResolvedValue(true),
-      hash: jest.fn().mockResolvedValue(NEW_PASSWORD_HASH),
+      verify: jest.fn<PasswordHasher['verify']>().mockResolvedValue(true),
+      hash: jest.fn<PasswordHasher['hash']>().mockResolvedValue(NEW_PASSWORD_HASH),
     };
-    tokenService = { revokeAll: jest.fn().mockResolvedValue(undefined) };
+    tokenService = { revokeAll: jest.fn<TokenService['revokeAll']>().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

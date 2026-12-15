@@ -47,3 +47,8 @@ export const plannerSettingsSchema = z.strictObject({
 });
 
 export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;
+
+// Editing after sign-up: the client sends only what changed, with the same rules.
+export const updatePlannerSettingsSchema = plannerSettingsSchema.partial();
+
+export type UpdatePlannerSettingsDto = z.infer<typeof updatePlannerSettingsSchema>;
