@@ -42,9 +42,10 @@ model PlannerSettings {
   varietyStyle VarietyStyle @map("variety_style")
 
   // Foods to avoid (onboarding step 5). Generation never uses a catalog food
-  // with an avoided allergen or whose ID is listed here.
-  avoidedAllergens      Allergen[] @map("avoided_allergens")
-  avoidedCatalogFoodIds String[]   @map("avoided_catalog_food_ids") @db.Uuid
+  // with an avoided allergen or one of the avoided catalog foods. Many-to-many:
+  // Prisma keeps the links in the "_AvoidedCatalogFoods" join table.
+  avoidedAllergens    Allergen[]    @map("avoided_allergens")
+  avoidedCatalogFoods CatalogFood[] @relation("AvoidedCatalogFoods")
 
   // Weekly food budget (onboarding step 6), edited in place. Meal plans copy the
   // amount they used, so saved plans keep their budget. The MVP has one currency

@@ -18,9 +18,9 @@ flowchart TD
         EST{{"Estimate my calories?"}}
         CALC["Mifflin–St Jeor × activity factor<br/>→ suggested targets, user edits"]
         S4["4 · Eating style<br/>meals/day 3–6, snack,<br/>diet, variety"]
-        S5["5 · My Foods<br/>pick from catalog or custom,<br/>enter what you pay"]
+        S5["5 · Foods to avoid<br/>allergen groups and<br/>catalog foods"]
         S6["6 · Budget<br/>weekly amount"]
-        WARN["Warn if budget looks too low<br/>for targets with these prices"]
+        WARN["Warn if budget looks too low<br/>for targets at catalog prices"]
 
         S1 --> S2 --> S3
         S3 --> EST
@@ -38,18 +38,17 @@ flowchart TD
     subgraph db["Database rows created"]
         U[("User")]
         BM[("BodyMeasurements")]
-        PS[("PlannerSettings<br/>targets, eating style, budget")]
-        UF[("UserFood ×N")]
+        PS[("PlannerSettings<br/>targets, eating style,<br/>foods to avoid, budget")]
     end
 
-    SUBMIT --> U & BM & PS & UF
+    SUBMIT --> U & BM & PS
 
     PLANNER["Planner page<br/>'Generate weekly meal plan' button<br/>(no automatic plan after signup)"]
     SUBMIT --> PLANNER
     GEN["Generate weekly plan<br/>first time: user clicks the button<br/>later weeks: button or automatic"]
     PLANNER --> GEN
     PS --> GEN
-    UF --> GEN
+    CAT --> GEN
 
     subgraph plan["Plan (not modeled yet)"]
         MP[("MealPlan<br/>week start, copied inputs,<br/>total cost, status")]
@@ -70,8 +69,7 @@ flowchart TD
 erDiagram
     User ||--|| BodyMeasurements : "has (step 2)"
     User ||--|| PlannerSettings : "has (steps 3, 4, 6)"
-    User ||--o{ UserFood : "owns (step 5)"
-    CatalogFood |o--o{ UserFood : "copied into"
+    PlannerSettings }o--o{ CatalogFood : "avoids (step 5)"
 
     User {
         uuid id PK
@@ -100,6 +98,7 @@ erDiagram
         bool includeSnack
         DietType dietType
         VarietyStyle varietyStyle
+        Allergen_list avoidedAllergens
         decimal weeklyBudget
     }
     CatalogFood {
@@ -110,17 +109,8 @@ erDiagram
         float kcal_proteinG_carbsG_fatG
         MealSlot_list slots
         DietType_list dietTypes
+        Allergen_list allergens
+        decimal estimatedPrice
         float portionStep_min_max
-    }
-    UserFood {
-        uuid id PK
-        uuid userId FK
-        uuid catalogFoodId FK "null if custom"
-        string name
-        NutritionBasis basis
-        float kcal_proteinG_carbsG_fatG "copied"
-        decimal price
-        float priceQuantity
-        datetime priceDate
     }
 ```

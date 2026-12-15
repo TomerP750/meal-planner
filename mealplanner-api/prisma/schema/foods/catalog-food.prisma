@@ -22,7 +22,8 @@ model CatalogFood {
   minPortion  Float          @map("min_portion")
   maxPortion  Float          @map("max_portion")
 
-  userFoods UserFood[]
+  // Back-reference for PlannerSettings.avoidedCatalogFoods; no column here.
+  avoidedBy PlannerSettings[] @relation("AvoidedCatalogFoods")
 
   @@map("catalog_foods")
 }

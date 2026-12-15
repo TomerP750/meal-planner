@@ -1,4 +1,4 @@
-// My Foods (onboarding step 5): enums shared by CatalogFood and UserFood.
+// Food enums used by the catalog and by foods to avoid (onboarding step 5).
 
 enum FoodCategory {
   PROTEIN

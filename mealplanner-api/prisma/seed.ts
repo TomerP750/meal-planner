@@ -31,7 +31,7 @@ const MAIN: MealSlot[] = ['LUNCH', 'DINNER', 'EVENING'];
 const LIGHT: MealSlot[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 const ANY: MealSlot[] = [...LIGHT, ...MAIN];
 
-type Food = Omit<Prisma.CatalogFoodCreateInput, 'userFoods'>;
+type Food = Omit<Prisma.CatalogFoodCreateInput, 'avoidedBy'>;
 
 /** [kcal, protein g, carbs g, fat g] per 100 g or per unit. */
 type Macros = [number, number, number, number];

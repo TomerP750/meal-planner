@@ -47,7 +47,7 @@ export class UsersRepository {
               ...nutritionTargets,
               ...plannerSettings,
               avoidedAllergens: foodsToAvoid.allergens,
-              avoidedCatalogFoodIds: foodsToAvoid.catalogFoodIds,
+              avoidedCatalogFoods: { connect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
             },
           },
         },
