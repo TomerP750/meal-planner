@@ -38,22 +38,18 @@ flowchart TD
     subgraph db["Database rows created"]
         U[("User")]
         BM[("BodyMeasurements")]
-        NT[("NutritionTargets")]
-        PS[("PlannerSettings")]
+        PS[("PlannerSettings<br/>targets, eating style, budget")]
         UF[("UserFood ×N")]
-        B[("Budget")]
     end
 
-    SUBMIT --> U & BM & NT & PS & UF & B
+    SUBMIT --> U & BM & PS & UF
 
     PLANNER["Planner page<br/>'Generate weekly meal plan' button<br/>(no automatic plan after signup)"]
     SUBMIT --> PLANNER
     GEN["Generate weekly plan<br/>first time: user clicks the button<br/>later weeks: button or automatic"]
     PLANNER --> GEN
-    NT --> GEN
     PS --> GEN
     UF --> GEN
-    B --> GEN
 
     subgraph plan["Plan (not modeled yet)"]
         MP[("MealPlan<br/>week start, copied inputs,<br/>total cost, status")]
@@ -73,10 +69,8 @@ flowchart TD
 ```mermaid
 erDiagram
     User ||--|| BodyMeasurements : "has (step 2)"
-    User ||--|| NutritionTargets : "has (step 3)"
-    User ||--|| PlannerSettings : "has (step 4)"
+    User ||--|| PlannerSettings : "has (steps 3, 4, 6)"
     User ||--o{ UserFood : "owns (step 5)"
-    User ||--|| Budget : "has (step 6)"
     CatalogFood |o--o{ UserFood : "copied into"
 
     User {
@@ -95,20 +89,18 @@ erDiagram
         ActivityLevel activityLevel
         EquationOption equationOption
     }
-    NutritionTargets {
+    PlannerSettings {
         uuid userId FK,UK
         GoalType goalType "intent only"
         float targetKcal
         float proteinG
         float carbsG
         float fatG
-    }
-    PlannerSettings {
-        uuid userId FK,UK
         int mealsPerDay "3-6"
         bool includeSnack
         DietType dietType
         VarietyStyle varietyStyle
+        decimal weeklyBudget
     }
     CatalogFood {
         uuid id PK
@@ -130,9 +122,5 @@ erDiagram
         decimal price
         float priceQuantity
         datetime priceDate
-    }
-    Budget {
-        uuid userId FK,UK
-        decimal weeklyAmount
     }
 ```

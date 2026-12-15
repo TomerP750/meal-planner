@@ -2,7 +2,7 @@ import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
   updatePlannerSettingsSchema,
-  type PlannerSettingsDto,
+  type PlannerSettingsResponse,
   type UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
@@ -13,7 +13,7 @@ export class PlannerSettingsController {
   constructor(private readonly plannerSettingsService: PlannerSettingsService) {}
 
   @Get()
-  getMine(@CurrentUserId() userId: string): Promise<PlannerSettingsDto> {
+  getMine(@CurrentUserId() userId: string): Promise<PlannerSettingsResponse> {
     return this.plannerSettingsService.getByUserId(userId);
   }
 
@@ -21,7 +21,7 @@ export class PlannerSettingsController {
   update(
     @CurrentUserId() userId: string,
     @Body({ schema: updatePlannerSettingsSchema }) body: UpdatePlannerSettingsDto,
-  ): Promise<PlannerSettingsDto> {
+  ): Promise<PlannerSettingsResponse> {
     return this.plannerSettingsService.update(userId, body);
   }
 }

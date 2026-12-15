@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlannerSettingsController } from './planner-settings.controller';
-import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
+import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 
-const plannerSettings: PlannerSettingsDto = {
+const plannerSettings: PlannerSettingsResponse = {
+  goalType: 'MAINTAIN',
+  targetKcal: 2400,
+  proteinG: 150,
+  carbsG: 250,
+  fatG: 89,
   mealsPerDay: 4,
   includeSnack: false,
   dietType: 'OMNIVORE',

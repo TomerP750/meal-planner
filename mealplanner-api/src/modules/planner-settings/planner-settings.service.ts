@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../generated/prisma/client';
-import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
+import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsRepository } from './planner-settings.repository';
 
 // Planner settings are created at sign-up (UsersRepository.create), one per user, so there is no create here.
@@ -8,16 +9,23 @@ import { PlannerSettingsRepository } from './planner-settings.repository';
 export class PlannerSettingsService {
   constructor(private readonly plannerSettingsRepository: PlannerSettingsRepository) {}
 
-  async getByUserId(userId: string): Promise<PlannerSettingsDto> {
+  async getByUserId(userId: string): Promise<PlannerSettingsResponse> {
     const plannerSettings = await this.findByUserIdOrThrow(userId);
-    return toPlannerSettingsDto(plannerSettings);
+    return toPlannerSettingsResponse(plannerSettings);
   }
 
-  /** Updates only the fields sent and returns the full eating style. 404 if the user has none. */
-  async update(userId: string, data: UpdatePlannerSettingsDto): Promise<PlannerSettingsDto> {
-    await this.findByUserIdOrThrow(userId);
-    const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, data);
-    return toPlannerSettingsDto(updatedPlannerSettings);
+  /**
+   * Updates only the fields sent and returns the full settings. The targets after
+   * the change must still add up (kcal ≈ 4P + 4C + 9F within 10%, PRD FR-2); user
+   * values are never adjusted to make them fit.
+   * @throws NotFoundException when the user has no settings.
+   * @throws BadRequestException when the merged macros do not match the calories.
+   */
+  async update(userId: string, changes: UpdatePlannerSettingsDto): Promise<PlannerSettingsResponse> {
+    const storedPlannerSettings = await this.findByUserIdOrThrow(userId);
+    assertMacrosMatchKcal({ ...storedPlannerSettings, ...changes });
+    const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, changes);
+    return toPlannerSettingsResponse(updatedPlannerSettings);
   }
 
   private async findByUserIdOrThrow(userId: string): Promise<PlannerSettings> {
@@ -29,13 +37,37 @@ export class PlannerSettingsService {
   }
 }
 
-function toPlannerSettingsDto({
+type DailyTargets = Pick<PlannerSettings, 'targetKcal' | 'proteinG' | 'carbsG' | 'fatG'>;
+
+function assertMacrosMatchKcal({ targetKcal, proteinG, carbsG, fatG }: DailyTargets): void {
+  if (!macrosMatchKcal(targetKcal, proteinG, carbsG, fatG)) {
+    throw new BadRequestException(MACROS_MISMATCH_MESSAGE);
+  }
+}
+
+function toPlannerSettingsResponse({
+  goalType,
+  targetKcal,
+  proteinG,
+  carbsG,
+  fatG,
   mealsPerDay,
   includeSnack,
   dietType,
   varietyStyle,
   weeklyBudget,
-}: PlannerSettings): PlannerSettingsDto {
-  // Money leaves the API as a decimal string so no precision is lost.
-  return { mealsPerDay, includeSnack, dietType, varietyStyle, weeklyBudget: weeklyBudget.toString() };
+}: PlannerSettings): PlannerSettingsResponse {
+  return {
+    goalType,
+    targetKcal,
+    proteinG,
+    carbsG,
+    fatG,
+    mealsPerDay,
+    includeSnack,
+    dietType,
+    varietyStyle,
+    // Money leaves the API as a decimal string so no precision is lost.
+    weeklyBudget: weeklyBudget.toString(),
+  };
 }

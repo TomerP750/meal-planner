@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
+import {
+  nutritionTargetsFieldsSchema,
+  type NutritionTargetsDto,
+} from '../nutrition-targets/nutrition-targets.schemas';
 import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
 
 // Onboarding step 4 (eating style) and step 6 (weekly budget).
@@ -51,7 +55,15 @@ export const plannerSettingsSchema = z.strictObject({
 
 export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;
 
-// Editing after sign-up: the client sends only what changed, with the same rules.
-export const updatePlannerSettingsSchema = plannerSettingsSchema.partial();
+// After sign-up, the settings also hold the goal and daily targets (onboarding
+// step 3), which sign-up still sends as their own step.
+export type PlannerSettingsResponse = PlannerSettingsDto & NutritionTargetsDto;
+
+// Editing after sign-up: the client sends only what changed, with the same field
+// rules. The API checks the macros against the calories after merging with the
+// stored targets, since a single changed value can break the sum.
+export const updatePlannerSettingsSchema = z
+  .strictObject({ ...plannerSettingsSchema.shape, ...nutritionTargetsFieldsSchema.shape })
+  .partial();
 
 export type UpdatePlannerSettingsDto = z.infer<typeof updatePlannerSettingsSchema>;

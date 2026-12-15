@@ -1,4 +1,12 @@
-// Eating style (onboarding step 4).
+// The user's planning settings: goal and daily targets (onboarding step 3),
+// eating style (step 4), foods to avoid (step 5) and the weekly budget (step 6).
+// One row per user, created at the end of onboarding.
+
+enum GoalType {
+  LOSE_FAT
+  MAINTAIN
+  GAIN_MUSCLE
+}
 
 // Also used by foods (diet types a food fits).
 enum DietType {
@@ -13,12 +21,21 @@ enum VarietyStyle {
   VARIETY
 }
 
-// The user's eating style. One row per user, created at the end of onboarding.
 model PlannerSettings {
   id     String @id @default(uuid()) @db.Uuid
   userId String @unique @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // Daily targets the user entered or confirmed after an estimate; the server
+  // never changes them (PRD FR-2). kcal ≈ 4P + 4C + 9F within 10% of kcal,
+  // checked with Zod at sign-up and by PlannerSettingsService on update.
+  goalType   GoalType @map("goal_type") // intent only; never changes targets
+  targetKcal Float    @map("target_kcal")
+  proteinG   Float    @map("protein_g")
+  carbsG     Float    @map("carbs_g")
+  fatG       Float    @map("fat_g")
+
+  // Eating style (onboarding step 4).
   mealsPerDay  Int          @map("meals_per_day") // 3–6, validated with Zod
   includeSnack Boolean      @map("include_snack")
   dietType     DietType     @map("diet_type")
@@ -26,7 +43,7 @@ model PlannerSettings {
 
   // Foods to avoid (onboarding step 5). Generation never uses a catalog food
   // with an avoided allergen or whose ID is listed here.
-  avoidAllergens       Allergen[] @map("avoid_allergens")
+  avoidedAllergens      Allergen[] @map("avoided_allergens")
   avoidedCatalogFoodIds String[]   @map("avoided_catalog_food_ids") @db.Uuid
 
   // Weekly food budget (onboarding step 6), edited in place. Meal plans copy the

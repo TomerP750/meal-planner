@@ -17,8 +17,8 @@ const grams = (label: string) =>
 export const MACROS_MISMATCH_MESSAGE = `Macros must add up to within ${MACRO_KCAL_TOLERANCE * 100}% of your calories (4 kcal/g protein and carbs, 9 kcal/g fat)`;
 
 // Field rules only. Kept apart from the cross-field check below because Zod
-// cannot make a refined schema partial.
-const nutritionTargetsFieldsSchema = z.strictObject({
+// cannot make a refined schema partial (planner settings updates need that).
+export const nutritionTargetsFieldsSchema = z.strictObject({
   goalType: z.enum(GOAL_TYPES, { error: 'Choose a goal' }),
   targetKcal: z
     .number({ error: 'Enter your calories' })
@@ -35,10 +35,3 @@ export const nutritionTargetsSchema = nutritionTargetsFieldsSchema.refine(
 );
 
 export type NutritionTargetsDto = z.infer<typeof nutritionTargetsSchema>;
-
-// Editing after sign-up: the client sends only what changed, with the same field
-// rules. The API checks the macros against the calories after merging with the
-// stored targets, since a single changed value can break the sum.
-export const updateNutritionTargetsSchema = nutritionTargetsFieldsSchema.partial();
-
-export type UpdateNutritionTargetsDto = z.infer<typeof updateNutritionTargetsSchema>;

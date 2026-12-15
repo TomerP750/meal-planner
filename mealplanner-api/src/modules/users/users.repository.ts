@@ -41,12 +41,12 @@ export class UsersRepository {
           ...accountFields,
           passwordHash,
           bodyMeasurements: { create: bodyMeasurements },
-          nutritionTargets: { create: nutritionTargets },
-          // Foods to avoid are stored on planner settings, not in their own table.
+          // Targets and foods to avoid are separate sign-up steps but are stored on planner settings.
           plannerSettings: {
             create: {
+              ...nutritionTargets,
               ...plannerSettings,
-              avoidAllergens: foodsToAvoid.allergens,
+              avoidedAllergens: foodsToAvoid.allergens,
               avoidedCatalogFoodIds: foodsToAvoid.catalogFoodIds,
             },
           },

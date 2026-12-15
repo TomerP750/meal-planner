@@ -1,8 +1,5 @@
 export {
   updatePlannerSettingsSchema,
-  type PlannerSettingsDto,
+  type PlannerSettingsResponse,
   type UpdatePlannerSettingsDto,
-  updateNutritionTargetsSchema,
-  type NutritionTargetsDto,
-  type UpdateNutritionTargetsDto,
 } from '@mealplanner/shared';
