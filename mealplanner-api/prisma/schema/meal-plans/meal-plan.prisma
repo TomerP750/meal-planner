@@ -1,0 +1,44 @@
+// A week's meal plan. Weeks start on Sunday: weekStartDate is always a Sunday
+// (computed and checked in code), and day i of the plan is weekStartDate + i days.
+
+// The server's check of the plan against its targets and budget (PRD FR-6).
+enum MealPlanStatus {
+  SUCCESSFUL // every day within tolerance and the week within budget
+  BEST_EFFORT // shown only with a clear label that it misses its goals
+}
+
+model MealPlan {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStartDate DateTime       @map("week_start_date") @db.Date
+  status        MealPlanStatus
+  // Null while a draft; set when the user saves the plan (PRD FR-11). Drafts are
+  // stored too, so swaps and saving work on server-verified data.
+  savedAt       DateTime?      @map("saved_at")
+
+  // Copies of the planner settings the plan was built for (PRD FR-11), so later
+  // settings changes never change how a plan reads against its goals.
+  goalType     GoalType     @map("goal_type")
+  targetKcal   Float        @map("target_kcal")
+  proteinG     Float        @map("protein_g")
+  carbsG       Float        @map("carbs_g")
+  fatG         Float        @map("fat_g")
+  weeklyBudget Decimal      @map("weekly_budget") @db.Decimal(10, 2)
+  mealsPerDay  Int          @map("meals_per_day")
+  includeSnack Boolean      @map("include_snack")
+  dietType     DietType     @map("diet_type")
+  varietyStyle VarietyStyle @map("variety_style")
+
+  // Daily and weekly totals are not stored: they are calculated from the items'
+  // snapshots, so they always match them.
+  plannedMeals PlannedMeal[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // One plan per user per week; regenerating replaces it. Also serves "this user's
+  // plans" queries, since the index starts with userId.
+  @@unique([userId, weekStartDate])
+  @@map("meal_plans")
+}

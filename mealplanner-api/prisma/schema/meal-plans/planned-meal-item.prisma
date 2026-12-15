@@ -1,0 +1,27 @@
+// One food and its amount in a planned meal. The food's data is copied when the
+// plan is built (PRD FR-11), so later catalog changes never alter a saved plan.
+model PlannedMealItem {
+  id            String       @id @default(uuid()) @db.Uuid
+  plannedMealId String       @map("planned_meal_id") @db.Uuid
+  plannedMeal   PlannedMeal  @relation(fields: [plannedMealId], references: [id], onDelete: Cascade)
+  // Kept for swaps and grocery grouping; the plan survives if the food is deleted.
+  catalogFoodId String?      @map("catalog_food_id") @db.Uuid
+  catalogFood   CatalogFood? @relation(fields: [catalogFoodId], references: [id], onDelete: SetNull)
+
+  // Snapshot of the catalog food. Nutrition is per 100 g or per unit, per measuredPer.
+  name        String         @db.VarChar(100)
+  category    FoodCategory // groups the grocery list (PRD FR-9)
+  measuredPer NutritionBasis @map("measured_per")
+  kcal     Float
+  proteinG Float          @map("protein_g")
+  carbsG   Float          @map("carbs_g")
+  fatG     Float          @map("fat_g")
+  // ILS price for priceQuantity grams or units, as used for this plan's cost.
+  price         Decimal @db.Decimal(10, 2)
+  priceQuantity Float   @map("price_quantity")
+
+  quantity Float // grams for PER_100G foods, units for PER_UNIT foods
+
+  @@index([plannedMealId])
+  @@map("planned_meal_items")
+}

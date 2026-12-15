@@ -39,7 +39,7 @@ type Macros = [number, number, number, number];
 function food(
   name: string,
   category: Food['category'],
-  basis: Food['basis'],
+  measuredPer: Food['measuredPer'],
   [kcal, proteinG, carbsG, fatG]: Macros,
   slots: MealSlot[],
   dietTypes: DietType[],
@@ -50,7 +50,7 @@ function food(
   return {
     name,
     category,
-    basis,
+    measuredPer,
     kcal,
     proteinG,
     carbsG,

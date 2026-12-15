@@ -3,8 +3,20 @@ import { MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from './dto/planner-settings.dto';
-import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
+import type {
+  BodyMeasurementsDto,
+  PlannerSettingsResponse,
+  TargetsEstimateResponse,
+  UpdatePlannerSettingsDto,
+} from './planner-settings.schemas';
 import { PlannerSettingsRepository } from './planner-settings.repository';
+import {
+  ACTIVITY_FACTORS,
+  TARGETS_ESTIMATE_METHOD_VERSION,
+  calculateMaintenanceKcal,
+  calculateRestingKcal,
+  suggestMacros,
+} from './utils/targets-estimate.helpers';
 
 // Planner settings are created at sign-up (UsersRepository.create), one per user, so there is no create here.
 @Injectable()
@@ -36,6 +48,23 @@ export class PlannerSettingsService {
     }
     const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, changes);
     return toPlannerSettingsResponse(updatedPlannerSettings);
+  }
+
+  /**
+   * Suggests daily targets from body measurements (PRD FR-3): Mifflin–St Jeor resting
+   * energy × activity factor = maintenance calories, with default macros. Saves nothing
+   * and applies no deficit or surplus, whatever the goal; the user confirms or edits.
+   */
+  estimateTargets(measurements: BodyMeasurementsDto): TargetsEstimateResponse {
+    const restingKcal = calculateRestingKcal(measurements);
+    const maintenanceKcal = calculateMaintenanceKcal(restingKcal, measurements.activityLevel);
+    return {
+      methodVersion: TARGETS_ESTIMATE_METHOD_VERSION,
+      restingKcal,
+      activityFactor: ACTIVITY_FACTORS[measurements.activityLevel],
+      maintenanceKcal,
+      suggestedTargets: { targetKcal: maintenanceKcal, ...suggestMacros(maintenanceKcal, measurements.weightKg) },
+    };
   }
 
   private async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsWithAvoidedFoods> {

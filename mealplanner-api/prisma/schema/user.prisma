@@ -20,6 +20,7 @@ model User {
   // virtual: no columns in "users"; each foreign key lives on the other table.
   bodyMeasurements BodyMeasurements?
   plannerSettings  PlannerSettings?
+  mealPlans        MealPlan[]
 
   @@map("users")
 }

@@ -35,3 +35,20 @@ export const nutritionTargetsSchema = nutritionTargetsFieldsSchema.refine(
 );
 
 export type NutritionTargetsDto = z.infer<typeof nutritionTargetsSchema>;
+
+/**
+ * What POST /api/planner/settings/estimate-targets returns (PRD FR-3). The request
+ * body is the body measurements (bodyMeasurementsSchema). Values are unrounded:
+ * round them only for display. Nothing is saved; the user confirms or edits the
+ * suggestion, which then passes nutritionTargetsSchema like manual targets.
+ */
+export type TargetsEstimateResponse = {
+  /** Identifies the equation, activity factor table and macro split used, for saved plans. */
+  methodVersion: string;
+  /** Mifflin–St Jeor resting energy, kcal/day. Not a full-day target. */
+  restingKcal: number;
+  activityFactor: number;
+  /** restingKcal × activityFactor: the suggested daily calories (no deficit or surplus). */
+  maintenanceKcal: number;
+  suggestedTargets: Omit<NutritionTargetsDto, 'goalType'>;
+};

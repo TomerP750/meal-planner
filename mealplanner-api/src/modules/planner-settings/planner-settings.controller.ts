@@ -1,8 +1,12 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
+  bodyMeasurementsSchema,
   updatePlannerSettingsSchema,
+  type BodyMeasurementsDto,
   type PlannerSettingsResponse,
+  type TargetsEstimateResponse,
   type UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
@@ -23,5 +27,13 @@ export class PlannerSettingsController {
     @Body({ schema: updatePlannerSettingsSchema }) body: UpdatePlannerSettingsDto,
   ): Promise<PlannerSettingsResponse> {
     return this.plannerSettingsService.update(userId, body);
+  }
+
+  // Public: onboarding step 3 asks for an estimate before the account exists. Saves nothing.
+  @Public()
+  @Post('estimate-targets')
+  @HttpCode(200)
+  estimateTargets(@Body({ schema: bodyMeasurementsSchema }) body: BodyMeasurementsDto): TargetsEstimateResponse {
+    return this.plannerSettingsService.estimateTargets(body);
   }
 }

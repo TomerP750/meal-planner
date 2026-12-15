@@ -50,9 +50,9 @@ flowchart TD
     PS --> GEN
     CAT --> GEN
 
-    subgraph plan["Plan (not modeled yet)"]
-        MP[("MealPlan<br/>week start, copied inputs,<br/>total cost, status")]
-        PM[("PlannedMeal<br/>day 0–6, slot")]
+    subgraph plan["Plan"]
+        MP[("MealPlan<br/>week start (Sunday), copied inputs,<br/>status, saved or draft")]
+        PM[("PlannedMeal<br/>day 0–6, slot, name, steps")]
         PMI[("PlannedMealItem<br/>copied food, quantity, price")]
         MP --> PM --> PMI
     end
@@ -60,7 +60,7 @@ flowchart TD
     GEN -.-> MP
 
     classDef future stroke-dasharray: 5 5
-    class MP,PM,PMI,GEN future
+    class GEN future
 ```
 
 ## Entities
@@ -106,7 +106,7 @@ erDiagram
         uuid id PK
         string name UK
         FoodCategory category
-        NutritionBasis basis "per 100 g or per unit"
+        NutritionBasis measuredPer "per 100 g or per unit"
         float kcal_proteinG_carbsG_fatG
         MealSlot_list slots
         DietType_list dietTypes
