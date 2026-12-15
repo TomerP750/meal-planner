@@ -13,6 +13,7 @@ import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './m
 import { UsersModule } from './modules/users/users.module';
 import { FoodsModule } from './modules/foods/foods.module';
 import { PlannerSettingsModule } from './modules/planner-settings/planner-settings.module';
+import { BodyMeasurementsModule } from './modules/body-measurements/body-measurements.module';
 import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
 
 @Module({
@@ -52,6 +53,7 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
     UsersModule,
     FoodsModule,
     PlannerSettingsModule,
+    BodyMeasurementsModule,
     MealPlansModule,
   ],
   providers: [

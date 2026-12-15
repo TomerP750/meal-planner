@@ -27,3 +27,8 @@ export const bodyMeasurementsSchema = z.strictObject({
 });
 
 export type BodyMeasurementsDto = z.infer<typeof bodyMeasurementsSchema>;
+
+// Editing after sign-up: the client sends only what changed, with the same rules.
+export const updateBodyMeasurementsSchema = bodyMeasurementsSchema.partial();
+
+export type UpdateBodyMeasurementsDto = z.infer<typeof updateBodyMeasurementsSchema>;

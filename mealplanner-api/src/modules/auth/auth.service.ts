@@ -47,10 +47,6 @@ export class AuthService {
     return this.tokenService.refresh(refreshToken);
   }
 
-  async resetPassword() {
-    
-  }
-
   /**
    * The user's id, or null for a wrong email or password. verify() checks a dummy
    * hash when there is no user, so response time doesn't reveal which emails exist.

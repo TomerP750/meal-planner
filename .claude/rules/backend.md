@@ -16,8 +16,48 @@ paths:
   - `src/config/`: environment validation and configuration.
   - `src/common/`: cross-cutting HTTP concerns with no feature knowledge (filters, throttling).
   - `src/infrastructure/`: modules wrapping external systems (`database/` for `PrismaService`, `redis/`), injected into features.
-  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
+  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `body-measurements`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
   - `src/generated/prisma/`: generated Prisma client. Never edit by hand.
+
+## Routes and controller handler names
+
+Every route and handler follows one of these patterns, so the path and method name alone say what an endpoint does.
+
+- Paths: `api/` prefix, then kebab-case resource nouns (`body-measurements`, `meal-plans`). Plural for collections. No verbs in paths, except custom actions below.
+- Never take the acting user's id from the path, query or body. It always comes from `@CurrentUserId()`.
+
+**The signed-in user's own account** (`users`): path `me`, handlers end in `Me`.
+
+| Route | Handler |
+| --- | --- |
+| `GET me` | `getMe` |
+| `PATCH me` | `updateMe` |
+| `DELETE me` | `deleteMe` |
+
+**One row per user** (`body-measurements`, `planner-settings`): no id and no `me`; the controller path is the resource. Handlers end in `Mine`.
+
+| Route | Handler |
+| --- | --- |
+| `GET /` | `getMine` |
+| `PATCH /` | `updateMine` |
+
+**Collections the user owns** (`foods`, `meal-plans`): `:id` in the path, validated with an `<feature>IdParamSchema` (`z.object({ id: z.uuid() })`) from the feature's schemas file. The service still checks the row belongs to the user and answers 404, not 403, when it doesn't.
+
+| Route | Handler |
+| --- | --- |
+| `GET /` | `list` |
+| `GET /:id` | `getById` |
+| `POST /` | `create` |
+| `PATCH /:id` | `update` |
+| `DELETE /:id` | `delete` |
+
+**Custom actions** that are not create, read, update or delete: `POST` to a kebab-case verb under the resource, with a handler named for the action in camelCase (`POST :id/regenerate` → `regenerate`). Actions on `me` include `My` (`POST me/password` → `changeMyPassword`). Auth routes follow this too (`sign-in` → `signIn`).
+
+Rules for all of them:
+
+- `PATCH` for partial updates (the body is the feature's `update…Schema`, a `.partial()` of the shared schema). Do not add `PUT`.
+- Status codes: `POST` that creates returns 201 (Nest's default); `POST` actions that create nothing set `@HttpCode(200)`, or `@HttpCode(204)` when they return no body; `DELETE` returns 204.
+- Handler names describe the HTTP operation; service names describe the business operation (`getMine` → `service.getByUserId(userId)`, `deleteMe` → `service.deleteAccount(userId)`). Do not name a handler after the service method it calls.
 
 ## Functions and reuse
 

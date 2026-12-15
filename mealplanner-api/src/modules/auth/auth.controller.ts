@@ -82,10 +82,4 @@ export class AuthController {
     }
     this.refreshTokenCookie.clear(response);
   }
-
-  @Public()
-  @Post('reset-password')
-  resetPassword() {
-    return this.authService.resetPassword();
-  }
 }

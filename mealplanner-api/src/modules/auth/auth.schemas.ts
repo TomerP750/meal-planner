@@ -1,8 +1,1 @@
-export {
-  resetPasswordSchema,
-  signInSchema,
-  signUpSchema,
-  type ResetPasswordDto,
-  type SignInDto,
-  type SignUpDto,
-} from '@mealplanner/shared';
+export { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from '@mealplanner/shared';
