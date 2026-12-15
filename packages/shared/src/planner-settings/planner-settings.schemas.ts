@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { moneySchema } from '../common/money.schemas';
 import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
 
-// Onboarding step 4: eating style.
+// Onboarding step 4 (eating style) and step 6 (weekly budget).
 
 export const MEALS_PER_DAY = { min: 3, max: 6 } as const;
 // Every allowed meals-per-day value, for pickers. Keep in step with MEALS_PER_DAY.
@@ -44,6 +45,8 @@ export const plannerSettingsSchema = z.strictObject({
   includeSnack: z.boolean(),
   dietType: z.enum(DIET_TYPES, { error: 'Choose a diet type' }),
   varietyStyle: z.enum(VARIETY_STYLES, { error: 'Choose a variety style' }),
+  // ILS for one person for the whole week, a decimal string (PRD FR-4).
+  weeklyBudget: moneySchema,
 });
 
 export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;

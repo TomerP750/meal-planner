@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { accountSchema, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../account/account.schemas';
 import { bodyMeasurementsSchema } from '../body-measurements/body-measurements.schemas';
-import { budgetSchema } from '../budget/budget.schemas';
 import { foodsToAvoidSchema } from '../foods/foods.schemas';
 import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
 import { plannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
@@ -15,7 +14,6 @@ export const signUpSchema = z.strictObject({
   nutritionTargets: nutritionTargetsSchema,
   plannerSettings: plannerSettingsSchema,
   foodsToAvoid: foodsToAvoidSchema,
-  budget: budgetSchema,
 });
 
 export type SignUpDto = z.infer<typeof signUpSchema>;

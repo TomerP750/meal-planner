@@ -34,6 +34,8 @@ function toPlannerSettingsDto({
   includeSnack,
   dietType,
   varietyStyle,
+  weeklyBudget,
 }: PlannerSettings): PlannerSettingsDto {
-  return { mealsPerDay, includeSnack, dietType, varietyStyle };
+  // Money leaves the API as a decimal string so no precision is lost.
+  return { mealsPerDay, includeSnack, dietType, varietyStyle, weeklyBudget: weeklyBudget.toString() };
 }

@@ -12,15 +12,18 @@ import { AuthModule } from './modules/auth/auth.module';
 import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './modules/auth/auth.constants';
 import { UsersModule } from './modules/users/users.module';
 import { FoodsModule } from './modules/foods/foods.module';
-import { BudgetModule } from './modules/budget/budget.module';
 import { PlannerSettingsModule } from './modules/planner-settings/planner-settings.module';
 import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
 
 @Module({
   imports: [
-    // Loads mealplanner-api/.env and refuses to start if it doesn't match envSchema.
-    // Must stay first: AuthenticationModule below reads JWT_SECRET from process.env.
-    ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
+    // Loads .env.<NODE_ENV> (set by the npm scripts) and refuses to start if it doesn't
+    // match envSchema. Must stay first: AuthenticationModule below reads JWT_SECRET from process.env.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: `.env.${process.env.NODE_ENV}`,
+      validationSchema: envSchema,
+    }),
     // Its global guard protects every route; open ones opt out with @Public().
     AuthenticationModule.forRoot({
       accessToken: {
@@ -48,7 +51,6 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
     AuthModule,
     UsersModule,
     FoodsModule,
-    BudgetModule,
     PlannerSettingsModule,
     MealPlansModule,
   ],

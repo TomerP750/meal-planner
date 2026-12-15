@@ -14,15 +14,15 @@ export default function BudgetStep() {
     } = useFormContext<OnboardingFormValues>();
     const inputId = useId();
     const describedById = `${inputId}-description`;
-    const error = errors.budget?.weeklyAmount?.message;
+    const error = errors.plannerSettings?.weeklyBudget?.message;
 
-    const [weeklyAmount, mealsPerDay, includeSnack] = useWatch({
+    const [weeklyBudget, mealsPerDay, includeSnack] = useWatch({
         control,
-        name: ["budget.weeklyAmount", "plannerSettings.mealsPerDay", "plannerSettings.includeSnack"],
+        name: ["plannerSettings.weeklyBudget", "plannerSettings.mealsPerDay", "plannerSettings.includeSnack"],
     });
 
     // Show the breakdown only for an amount the API would accept.
-    const parsedAmount = moneySchema.safeParse(weeklyAmount);
+    const parsedAmount = moneySchema.safeParse(weeklyBudget);
     const weekly = parsedAmount.success ? Number(parsedAmount.data) : 0;
     // The snack counts as a meal (PRD: weekly budget ÷ 7 ÷ meals per day).
     const mealsPerWeek = 7 * mealSlotCount(mealsPerDay, includeSnack);
@@ -49,7 +49,7 @@ export default function BudgetStep() {
                         aria-invalid={error ? true : undefined}
                         aria-describedby={describedById}
                         className="w-full min-w-0 bg-transparent text-4xl font-bold tracking-tight text-primary tabular-nums placeholder:text-muted-foreground/40 focus:outline-none"
-                        {...register("budget.weeklyAmount")}
+                        {...register("plannerSettings.weeklyBudget")}
                     />
                     <span className="shrink-0 text-sm text-muted-foreground">/ week</span>
                 </div>

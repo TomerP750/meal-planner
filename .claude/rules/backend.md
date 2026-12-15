@@ -16,7 +16,7 @@ paths:
   - `src/config/`: environment validation and configuration.
   - `src/common/`: cross-cutting HTTP concerns with no feature knowledge (filters, throttling).
   - `src/infrastructure/`: modules wrapping external systems (`database/` for `PrismaService`, `redis/`), injected into features.
-  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `budget`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
+  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
   - `src/generated/prisma/`: generated Prisma client. Never edit by hand.
 
 ## Functions and reuse

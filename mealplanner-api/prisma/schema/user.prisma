@@ -21,7 +21,6 @@ model User {
   bodyMeasurements BodyMeasurements?
   nutritionTargets NutritionTargets?
   plannerSettings  PlannerSettings?
-  budget           Budget?
   userFoods        UserFood[]
 
   @@map("users")

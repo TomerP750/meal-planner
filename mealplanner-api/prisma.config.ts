@@ -1,5 +1,8 @@
-import 'dotenv/config';
+import { config as loadEnvFile } from 'dotenv';
 import { defineConfig, env } from 'prisma/config';
+
+// .env.<NODE_ENV>: `npm run migrate` sets development, `npm run migrate:test` sets test.
+loadEnvFile({ path: `.env.${process.env.NODE_ENV}` });
 
 export default defineConfig({
   // Multi-file schema: one .prisma file per feature in this folder.

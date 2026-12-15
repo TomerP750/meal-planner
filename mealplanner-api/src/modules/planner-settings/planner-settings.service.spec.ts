@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import type { PlannerSettings } from '../../generated/prisma/client';
+import { Prisma, type PlannerSettings } from '../../generated/prisma/client';
 import { PlannerSettingsRepository } from './planner-settings.repository';
 import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
@@ -17,6 +17,7 @@ const storedPlannerSettings: PlannerSettings = {
   varietyStyle: 'VARIETY',
   avoidAllergens: ['GLUTEN'],
   avoidedCatalogFoodIds: [],
+  weeklyBudget: new Prisma.Decimal('350.5'),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
 };
@@ -26,6 +27,7 @@ const expectedPlannerSettings: PlannerSettingsDto = {
   includeSnack: false,
   dietType: 'OMNIVORE',
   varietyStyle: 'VARIETY',
+  weeklyBudget: '350.5',
 };
 
 describe('PlannerSettingsService', () => {

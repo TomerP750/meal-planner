@@ -29,6 +29,11 @@ model PlannerSettings {
   avoidAllergens       Allergen[] @map("avoid_allergens")
   avoidedCatalogFoodIds String[]   @map("avoided_catalog_food_ids") @db.Uuid
 
+  // Weekly food budget (onboarding step 6), edited in place. Meal plans copy the
+  // amount they used, so saved plans keep their budget. The MVP has one currency
+  // (PRD FR-4), so there is no currency column.
+  weeklyBudget Decimal @map("weekly_budget") @db.Decimal(10, 2)
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

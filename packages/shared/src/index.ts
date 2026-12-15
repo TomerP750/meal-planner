@@ -8,7 +8,6 @@ export * from './body-measurements/body-measurements.schemas';
 export * from './nutrition-targets/nutrition-targets.schemas';
 export * from './planner-settings/planner-settings.schemas';
 export * from './foods/foods.schemas';
-export * from './budget/budget.schemas';
 export * from './auth/auth.schemas';
 
 // Account settings after sign-up.

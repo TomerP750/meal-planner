@@ -32,7 +32,7 @@ export class UsersRepository {
    * is stored. Returns null when the email is already taken.
    */
   async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<UserDto | null> {
-    const { account, bodyMeasurements, nutritionTargets, plannerSettings, foodsToAvoid, budget } = signUp;
+    const { account, bodyMeasurements, nutritionTargets, plannerSettings, foodsToAvoid } = signUp;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...accountFields } = account;
     try {
@@ -50,7 +50,6 @@ export class UsersRepository {
               avoidedCatalogFoodIds: foodsToAvoid.catalogFoodIds,
             },
           },
-          budget: { create: budget },
         },
         omit: { passwordHash: true },
       });

@@ -11,6 +11,7 @@ const plannerSettings: PlannerSettingsDto = {
   includeSnack: false,
   dietType: 'OMNIVORE',
   varietyStyle: 'VARIETY',
+  weeklyBudget: '500',
 };
 
 // The service's rules are covered in planner-settings.service.spec.ts. These tests check that

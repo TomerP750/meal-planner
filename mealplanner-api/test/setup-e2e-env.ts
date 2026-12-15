@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 // Runs before every E2E test file, before its imports: AuthenticationModule reads JWT_SECRET
 // from process.env as soon as app.module.ts is imported. ConfigModule never overrides
-// variables that are already set, so these win over .env.
-process.loadEnvFile(join(__dirname, '..', '.env.test'));
+// variables that are already set, so these win over any other env file.
+process.loadEnvFile(join(__dirname, '..', `.env.${process.env.NODE_ENV}`));
 
 // The tests delete every user and flush Redis. Refuse to run against anything but test databases.
 const databaseUrl = process.env.DATABASE_URL ?? '';

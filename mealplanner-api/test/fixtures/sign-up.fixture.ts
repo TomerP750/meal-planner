@@ -15,8 +15,13 @@ export function buildSignUpBody(email: string): SignUpDto {
     },
     // 4 × 150 + 4 × 250 + 9 × 89 = 2401 kcal, within the 10% macro tolerance of 2400.
     nutritionTargets: { goalType: 'MAINTAIN', targetKcal: 2400, proteinG: 150, carbsG: 250, fatG: 89 },
-    plannerSettings: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
+    plannerSettings: {
+      mealsPerDay: 4,
+      includeSnack: false,
+      dietType: 'OMNIVORE',
+      varietyStyle: 'VARIETY',
+      weeklyBudget: '350',
+    },
     foodsToAvoid: { allergens: [], catalogFoodIds: [] },
-    budget: { weeklyAmount: '350' },
   };
 }

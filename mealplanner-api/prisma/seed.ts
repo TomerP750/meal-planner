@@ -4,7 +4,7 @@
 // Nutrition is per 100 g (PER_100G) or per unit (PER_UNIT); dry weights for rice,
 // pasta, oats and grains. Prices are rough Israeli supermarket estimates in ILS,
 // for `estimatedPriceQuantity` grams or units. Users can set their own prices.
-import 'dotenv/config';
+import { config as loadEnvFile } from 'dotenv';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
@@ -13,6 +13,8 @@ import {
   type MealSlot,
   type Prisma,
 } from '../src/generated/prisma/client';
+
+loadEnvFile({ path: `.env.${process.env.NODE_ENV}` });
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),

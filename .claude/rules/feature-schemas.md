@@ -6,7 +6,7 @@ Every API feature has one schema file for its Zod validation, next to its contro
 mealplanner-api/src/modules/<feature>/<feature>.schemas.ts
 ```
 
-Examples: `src/modules/users/users.schemas.ts`, `src/modules/auth/auth.schemas.ts`, `src/modules/budget/budget.schemas.ts`. Environment variables are the exception: `src/config/env.schemas.ts`.
+Examples: `src/modules/users/users.schemas.ts`, `src/modules/auth/auth.schemas.ts`, `src/modules/planner-settings/planner-settings.schemas.ts`. Environment variables are the exception: `src/config/env.schemas.ts`.
 
 ## What goes in it
 
