@@ -4,8 +4,8 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { RedisService } from '../src/redis/redis.service';
+import { PrismaService } from '../src/infrastructure/database/prisma.service';
+import { RedisService } from '../src/infrastructure/redis/redis.service';
 import { buildSignUpBody, TEST_PASSWORD } from './fixtures/sign-up.fixture';
 
 const REFRESH_COOKIE_NAME = 'refresh_token';

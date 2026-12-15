@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuthenticationStorage, type RefreshTokenRecord, type RefreshTokenStore } from '@nestjs/authentication';
-import { RedisService } from '../../redis/redis.service';
+import { RedisService } from '../../../infrastructure/redis/redis.service';
 import { REFRESH_TOKEN_FAMILY_LIFETIME_MS } from '../auth.constants';
 import { MARK_REFRESH_TOKEN_USED_SCRIPT } from './scripts/mark-refresh-token-used.script';
 

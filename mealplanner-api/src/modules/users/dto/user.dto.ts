@@ -1,4 +1,4 @@
-import type { User } from '../../generated/prisma/client';
+import type { User } from '../../../generated/prisma/client';
 
 // A user without passwordHash: what is safe to send back to the client.
 export type UserDto = Omit<User, 'passwordHash'>;

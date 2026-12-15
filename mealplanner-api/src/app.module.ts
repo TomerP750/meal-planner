@@ -3,15 +3,18 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule } from '@nestjs/authentication';
-import { PrismaModule } from './prisma/prisma.module';
-import { PrismaExceptionFilter } from './prisma/prisma-exception.filter';
-import { RedisModule } from './redis/redis.module';
-import { UsersModule } from './users/users.module';
-import { PlannerModule } from './planner/planner.module';
-import { AuthModule } from './auth/auth.module';
-import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './auth/auth.constants';
 import { envSchema } from './config/env.schemas';
+import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { accountEmail } from './common/throttling';
+import { PrismaModule } from './infrastructure/database/prisma.module';
+import { RedisModule } from './infrastructure/redis/redis.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './modules/auth/auth.constants';
+import { UsersModule } from './modules/users/users.module';
+import { FoodsModule } from './modules/foods/foods.module';
+import { BudgetModule } from './modules/budget/budget.module';
+import { PlannerSettingsModule } from './modules/planner-settings/planner-settings.module';
+import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
 
 @Module({
   imports: [
@@ -44,7 +47,10 @@ import { accountEmail } from './common/throttling';
     RedisModule,
     AuthModule,
     UsersModule,
-    PlannerModule,
+    FoodsModule,
+    BudgetModule,
+    PlannerSettingsModule,
+    MealPlansModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

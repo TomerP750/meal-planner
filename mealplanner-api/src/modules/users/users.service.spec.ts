@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
-import type { User } from '../generated/prisma/client';
+import type { User } from '../../generated/prisma/client';
 import type { UserDto } from './dto/user.dto';
 import { UsersRepository } from './users.repository';
 import type { ChangePasswordDto } from './users.schemas';

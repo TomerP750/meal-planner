@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ConflictException, HttpException, NotFoundException } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 
 // Prisma error codes that mean a client mistake, not a server failure.
 const httpExceptionByPrismaCode: Record<string, () => HttpException> = {

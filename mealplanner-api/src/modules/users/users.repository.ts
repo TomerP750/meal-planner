@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type User } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma, type User } from '../../generated/prisma/client';
+import { PrismaService } from '../../infrastructure/database/prisma.service';
 import type { SignUpDto } from '@mealplanner/shared';
 import type { UpdateUserData, UserDto } from './dto/user.dto';
 

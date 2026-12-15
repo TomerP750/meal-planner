@@ -11,6 +11,13 @@ paths:
 - Keep controllers thin. Controllers call services; services call repositories when persistence is needed. Do not query the database directly from controllers or put business rules in repositories.
 - Organize code by feature using NestJS modules and dependency injection. Keep HTTP-specific concerns out of reusable business logic.
 - Add repositories where persistence is needed; do not introduce empty layers or abstractions without a concrete purpose.
+- Folder layout of `mealplanner-api`:
+  - `prisma/`: Prisma CLI only (schema files, migrations, seed). Never app code.
+  - `src/config/`: environment validation and configuration.
+  - `src/common/`: cross-cutting HTTP concerns with no feature knowledge (filters, throttling).
+  - `src/infrastructure/`: modules wrapping external systems (`database/` for `PrismaService`, `redis/`), injected into features.
+  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `budget`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
+  - `src/generated/prisma/`: generated Prisma client. Never edit by hand.
 
 ## Functions and reuse
 
