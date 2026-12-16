@@ -1,4 +1,5 @@
-// Seeds the food catalog (PRD FR-5). Run with `npx prisma db seed` after migrating.
+// Seeds the food catalog (PRD FR-5), then optionally a sample meal plan (see
+// seed-sample-plan.ts). Run with `npm run seed -w mealplanner-api` after migrating.
 // Safe to run again: foods are matched by name and updated, never duplicated.
 //
 // Nutrition is per 100 g (PER_100G) or per unit (PER_UNIT); dry weights for rice,
@@ -13,6 +14,7 @@ import {
   type MealSlot,
   type Prisma,
 } from '../src/generated/prisma/client';
+import { seedSamplePlan } from './seed-sample-plan';
 
 loadEnvFile({ path: `.env.${process.env.NODE_ENV}` });
 
@@ -31,7 +33,7 @@ const MAIN: MealSlot[] = ['LUNCH', 'DINNER', 'EVENING'];
 const LIGHT: MealSlot[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 const ANY: MealSlot[] = [...LIGHT, ...MAIN];
 
-type Food = Omit<Prisma.CatalogFoodCreateInput, 'avoidedBy'>;
+type Food = Omit<Prisma.CatalogFoodCreateInput, 'avoidedBy' | 'plannedMealItems'>;
 
 /** [kcal, protein g, carbs g, fat g] per 100 g or per unit. */
 type Macros = [number, number, number, number];
@@ -130,6 +132,7 @@ async function main(): Promise<void> {
     });
   }
   console.log(`Seeded ${FOODS.length} catalog foods.`);
+  await seedSamplePlan(prisma);
 }
 
 main()

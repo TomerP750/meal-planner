@@ -12,3 +12,6 @@ export * from './auth/auth.schemas';
 
 // Account settings after sign-up.
 export * from './users/users.schemas';
+
+// Meal plans.
+export * from './meal-plans/meal-plans.schemas';

@@ -21,17 +21,22 @@ Last updated: 2026-12-15
   weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `slot`, LLM `name`
   and `preparationSteps`), `PlannedMealItem` (optional catalog link, food and price
   snapshot, quantity). Totals are calculated from items, not stored.
+- [x] Saved plans (`api/planner/meal-plans`): list saved plans (`GET`), reopen one with
+  per-item, per-meal, per-day and weekly totals and costs calculated from the
+  snapshots (`GET :id`), save a draft (`POST :id/save`), delete (`DELETE :id`). Every
+  query is scoped to the owner; another user's plan answers 404.
 - [x] Renamed the nutrition basis field `basis` → `measuredPer` (column `measured_per`) on
   catalog foods and planned meal items, renamed in place.
 
 ## Next
 
-1. [ ] **Sample plan in the seed** for a dev user, so items 2–4 can be built and tested
-   before generation exists.
-2. [ ] **Save, reopen, delete plans (FR-11).**
-3. [ ] **Swap a meal with rebalancing (FR-8).**
-4. [ ] **Grocery list (FR-9) and text export (FR-10).** Needs: export format.
-5. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
+1. [ ] **Sample plan in the seed:** code written (`prisma/seed-sample-plan.ts`, opt-in with
+   `SEED_PLAN_USER_EMAIL`, follows that user's settings, stored as a `MISSES_TARGETS`
+   draft). Not run yet, so not type-checked: run it later with a local test account.
+   Until then the plan endpoints have no data to return.
+2. [ ] **Swap a meal with rebalancing (FR-8).**
+3. [ ] **Grocery list (FR-9) and text export (FR-10).** Needs: export format.
+4. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
    2026-12-15).** Prompt = planner settings + the allowed catalog foods (diet-filtered,
    avoided foods and allergens removed). With structured output the LLM returns meal
    names, preparation steps and items as catalog food ids + quantities only. The
@@ -39,8 +44,8 @@ Last updated: 2026-12-15
    nutrition and cost, checks day tolerances and the weekly budget, retries a bounded
    number of times with the problems, and sets `status`. Adds regenerate (FR-11).
    Needs: tolerances, LLM provider and model, retry limit.
-6. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
-   with `isAutoGenerateEnabled`. Depends on item 5. Never the first plan.
+5. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
+   with `isAutoGenerateEnabled`. Depends on item 4. Never the first plan.
 
 ## Postponed
 
@@ -53,8 +58,9 @@ Last updated: 2026-12-15
 ## Small leftovers
 
 - [ ] Rename `update` to `updateMine` in body measurements and planner settings controllers (naming rule in `.claude/rules/backend.md`).
-- [ ] Update `PRD.md`: My Foods postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key").
-- [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, and running the existing suites.
+- [ ] Update `PRD.md`: My Foods postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), plan status is `MEETS_TARGETS` / `MISSES_TARGETS` (it still says successful / best-effort).
+- [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, meal plans service and totals helpers, and running the existing suites.
+- [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet, including the new `MEAL_PLAN_STATUSES`).
 
 ## Decisions needed
 
@@ -62,7 +68,7 @@ Last updated: 2026-12-15
 | --- | --- | --- |
 | Activity factors | estimate (built with defaults) | 1.2 / 1.375 / 1.55 / 1.725 / 1.9, version `activity-v1` |
 | Default macro split | estimate (built with defaults) | protein 1.8 g/kg, fat 25% of kcal, carbs the rest |
-| Day tolerances | Next 3, 5 | proposed ±10% kcal and protein, ±20% carbs and fat |
-| Export format | Next 4 | open |
-| LLM provider and model | Next 5 | open |
-| Generation retry limit | Next 5 | proposed 2 retries |
+| Day tolerances | Next 2, 4 | proposed ±10% kcal and protein, ±20% carbs and fat |
+| Export format | Next 3 | open |
+| LLM provider and model | Next 4 | open |
+| Generation retry limit | Next 4 | proposed 2 retries |

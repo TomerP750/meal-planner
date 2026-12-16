@@ -3,8 +3,8 @@
 
 // The server's check of the plan against its targets and budget (PRD FR-6).
 enum MealPlanStatus {
-  SUCCESSFUL // every day within tolerance and the week within budget
-  BEST_EFFORT // shown only with a clear label that it misses its goals
+  MEETS_TARGETS // every day within tolerance and the week within budget
+  MISSES_TARGETS // shown only with a clear label that it misses its targets
 }
 
 model MealPlan {

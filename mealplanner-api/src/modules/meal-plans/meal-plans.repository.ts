@@ -1,0 +1,35 @@
+import { Injectable } from '@nestjs/common';
+import type { MealPlan } from '../../generated/prisma/client';
+import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { mealPlanDetailsInclude, type MealPlanWithMeals } from './dto/meal-plans.dto';
+
+// Every query is scoped to the owner, so another user's plan is never read or changed.
+@Injectable()
+export class MealPlansRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findSavedByUserId(userId: string): Promise<MealPlan[]> {
+    return this.prisma.mealPlan.findMany({
+      where: { userId, savedAt: { not: null } },
+      orderBy: { weekStartDate: 'desc' },
+    });
+  }
+
+  findByIdForUser(id: string, userId: string): Promise<MealPlanWithMeals | null> {
+    return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanDetailsInclude });
+  }
+
+  markSaved(id: string): Promise<MealPlanWithMeals> {
+    return this.prisma.mealPlan.update({
+      where: { id },
+      data: { savedAt: new Date() },
+      include: mealPlanDetailsInclude,
+    });
+  }
+
+  /** Deletes the plan with its meals and items (cascade). Returns how many plans were deleted: 0 or 1. */
+  async deleteByIdForUser(id: string, userId: string): Promise<number> {
+    const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
+    return count;
+  }
+}

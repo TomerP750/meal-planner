@@ -41,7 +41,7 @@ Every route and handler follows one of these patterns, so the path and method na
 | `GET /` | `getMine` |
 | `PATCH /` | `updateMine` |
 
-**Collections the user owns** (`foods`, `meal-plans`): `:id` in the path, validated with an `<feature>IdParamSchema` (`z.object({ id: z.uuid() })`) from the feature's schemas file. The service still checks the row belongs to the user and answers 404, not 403, when it doesn't.
+**Collections the user owns** (`foods`, `meal-plans`): `:id` in the path, read with `@Param('id', ParseUUIDPipe) id: string`, so a malformed id answers 400 instead of reaching the database. No Zod schema for a lone id; use one only when a route has several params or rules beyond a UUID. The service still checks the row belongs to the user and answers 404, not 403, when it doesn't.
 
 | Route | Handler |
 | --- | --- |

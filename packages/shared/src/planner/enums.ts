@@ -56,6 +56,12 @@ export const ALLERGENS = [
 ] as const;
 export type Allergen = (typeof ALLERGENS)[number];
 
+// The server's check of a meal plan against its targets and budget (PRD FR-6).
+// MEETS_TARGETS: every day within tolerance and the week within budget.
+// MISSES_TARGETS: must be shown with a clear label that it misses its targets.
+export const MEAL_PLAN_STATUSES = ['MEETS_TARGETS', 'MISSES_TARGETS'] as const;
+export type MealPlanStatus = (typeof MEAL_PLAN_STATUSES)[number];
+
 // Time-of-day slots, in day order. See mealSlotsForDay for which a day uses.
 export const MEAL_SLOTS = [
   'BREAKFAST',
