@@ -4,7 +4,7 @@
 //
 // The plan follows that user's planner settings (meal slots, diet, foods to avoid)
 // and replaces their plan for the current week if one exists. Portions are fixed,
-// not fitted to the targets, so the plan is stored as MISSES_TARGETS and as a draft.
+// not fitted to the targets, and the plan is stored as a draft.
 import { DAYS_PER_WEEK, mealSlotsForDay, type MealSlot } from '@mealplanner/shared';
 import type {
   CatalogFood,
@@ -64,7 +64,6 @@ export async function seedSamplePlan(prisma: PrismaClient): Promise<void> {
       data: {
         user: { connect: { id: user.id } },
         weekStartDate,
-        status: 'MISSES_TARGETS',
         ...copySettingsSnapshot(settings),
         plannedMeals: { create: plannedMeals },
       },

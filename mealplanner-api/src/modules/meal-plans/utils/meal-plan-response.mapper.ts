@@ -21,7 +21,6 @@ export function toMealPlanSummaryResponse(plan: MealPlan): MealPlanSummaryRespon
   return {
     id: plan.id,
     weekStartDate: toIsoDate(plan.weekStartDate),
-    status: plan.status,
     savedAt: plan.savedAt?.toISOString() ?? null,
     goalType: plan.goalType,
     weeklyBudget: plan.weeklyBudget.toString(),

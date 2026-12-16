@@ -64,8 +64,7 @@ export class MealPlansService {
    * Skeleton: only the ownership and eaten checks are in place. Still to build, with
    * LLM generation: ask for one meal for this slot, given the day's other meals and
    * what the day still needs; validate it like a generated plan (offered foods only,
-   * portion steps); replace the meal and its items with catalog snapshots; then
-   * re-check the plan and update its status.
+   * portion steps); replace the meal and its items with catalog snapshots.
    * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
    * @throws ConflictException when the meal is already marked as eaten.
    */

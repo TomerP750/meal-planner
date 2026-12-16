@@ -1,18 +1,11 @@
 // A week's meal plan. Weeks start on Sunday: weekStartDate is always a Sunday
 // (computed and checked in code), and day i of the plan is weekStartDate + i days.
 
-// The server's check of the plan against its targets and budget (PRD FR-6).
-enum MealPlanStatus {
-  MEETS_TARGETS // every day within tolerance and the week within budget
-  MISSES_TARGETS // shown only with a clear label that it misses its targets
-}
-
 model MealPlan {
   id            String         @id @default(uuid()) @db.Uuid
   userId        String         @map("user_id") @db.Uuid
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   weekStartDate DateTime       @map("week_start_date") @db.Date
-  status        MealPlanStatus
   // Null while a draft; set when the user saves the plan (PRD FR-11). Drafts are
   // stored too, so swaps and saving work on server-verified data.
   savedAt       DateTime?      @map("saved_at")

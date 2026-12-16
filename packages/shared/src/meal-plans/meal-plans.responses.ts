@@ -2,7 +2,6 @@ import type {
   DietType,
   FoodCategory,
   GoalType,
-  MealPlanStatus,
   MealSlot,
   NutritionBasis,
   VarietyStyle,
@@ -69,7 +68,6 @@ export type MealPlanSummaryResponse = {
   id: string;
   /** ISO date of the week's Sunday, YYYY-MM-DD. */
   weekStartDate: string;
-  status: MealPlanStatus;
   /** ISO 8601; null while the plan is a draft. */
   savedAt: string | null;
   goalType: GoalType;

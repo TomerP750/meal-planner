@@ -3,7 +3,7 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Done
 
@@ -17,7 +17,7 @@ Last updated: 2026-12-15
 - [x] Calorie estimate, public, saves nothing (`POST api/planner/settings/estimate-targets`)
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
-  week, week starts Sunday, server `status`, `savedAt` null = draft, daily target and
+  week, week starts Sunday, `savedAt` null = draft, daily target and
   weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `slot`, LLM `name`
   and `preparationSteps`), `PlannedMealItem` (optional catalog link, food and price
   snapshot, quantity). Totals are calculated from items, not stored.
@@ -34,26 +34,26 @@ Last updated: 2026-12-15
 - [x] Seed (`npm run seed -w mealplanner-api`, ran 2026-12-16): 40 catalog foods; dev
   admin User One, `userOne@example.com` (stored lowercase), ADMIN, local test password
   `12345678`, with default body measurements and planner settings
-  (`prisma/seed-users.ts`); a sample plan for the dev admin's current week, a
-  `MISSES_TARGETS` draft (`prisma/seed-sample-plan.ts`). The seed runs with ts-node's
+  (`prisma/seed-users.ts`); a sample draft plan for the dev admin's current week
+  (`prisma/seed-sample-plan.ts`). The seed runs with ts-node's
   `experimentalResolver` (set in `tsconfig.json`) so it can load the generated client.
 
 ## Next
 
-1. [ ] **Grocery list (FR-9) and text export (FR-10).** Backend: a grocery list endpoint
-   for a plan (items summed by food, grouped by category, with the estimated cost).
-   Export is plain text built in the web app (decided 2026-12-16): a copy button per
-   meal (`Lunch: <name>` + one `- <food>, <quantity> g|unit(s)` line per item, for
-   pasting into a food-logging AI reader such as MacroFactor) and one for the grocery
-   list. No export endpoint.
+1. [ ] **Text export (FR-10), web app only.** Plain text built in the web app (decided
+   2026-12-16): a copy button per meal (`Lunch: <name>` + one
+   `- <food>, <quantity> g|unit(s)` line per item, for pasting into a food-logging AI
+   reader such as MacroFactor). No export endpoint. A grocery list copy button waits
+   for the grocery list (postponed).
 2. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
    2026-12-15).** Prompt = planner settings + the allowed catalog foods (diet-filtered,
    avoided foods and allergens removed). With structured output the LLM returns meal
    names, preparation steps and items as catalog food ids + quantities only. The
    server rejects unknown ids, snaps quantities to portion steps, computes all
-   nutrition and cost, checks day tolerances and the weekly budget, retries a bounded
-   number of times with the problems, and sets `status`. Adds regenerate (FR-11).
-   Needs: tolerances, LLM provider and model, retry limit.
+   nutrition and cost, and retries a bounded number of times when the output is
+   invalid. No day tolerances and no plan `status` (removed 2026-12-16): the plan
+   shows each day's totals next to the targets. Adds regenerate (FR-11).
+   Needs: LLM provider and model, retry limit, whether the weekly budget stays a hard check.
 3. [ ] **Swap a meal by LLM (FR-8, changed 2026-12-16).** A "Swap" button on the meal:
    the LLM writes one new meal for that slot. No list of alternatives, no user-picked
    foods, and the day's other meals are not rebalanced. Skeleton in place:
@@ -62,26 +62,41 @@ Last updated: 2026-12-15
    `@LlmRateLimit()` (the `llm` throttler in `src/common/throttling.ts`): 2 requests per
    user per hour, per route; use it on generate and regenerate too. Still to build with item 2:
    prompt with the slot, the day's other meals and what the day still needs; validate
-   like generation; replace the meal and its item snapshots; re-check and update the
-   plan's `status`.
+   like generation; replace the meal and its item snapshots.
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
 
 ## Postponed
 
-- My Foods (FR-5): users' own prices and custom foods. The `user_foods` table was
-  dropped; plans use catalog foods at their estimated prices.
+- Grocery list (FR-9) with "in cart" ticks, removed 2026-12-16 after being built. Open
+  choice for when it returns: (a) calculated on every read from the plan's items, ticks
+  in a `MealPlan` ↔ `CatalogFood` join table, always matches the plan after a swap; or
+  (b) a "Create grocery list" button that stores a `GroceryList` + `GroceryListItem`
+  snapshot (with `isInCart` on the item), stale after a swap until recreated (changes
+  FR-9). Either way, a stored `cost` on `PlannedMealItem` would let Prisma `groupBy`
+  sum quantity and cost without raw SQL. The `_FoodsInCart` table from migration
+  `add_foods_in_cart` is dropped by a later migration.
+
+- My Recipes (replaces the PRD's My Foods, FR-5, decided 2026-12-16): the user's own
+  recipes. Only for users with no weekly budget set (decided 2026-12-16), which needs
+  the budget to become optional first: today `weeklyBudget` is required at sign-up
+  and NOT NULL. What a recipe holds is still open. The `user_foods` table was dropped;
+  plans use catalog foods at their estimated prices.
 - Plan feedback (not in the PRD): an optional `feedback` on `MealPlan`
   (`SUCCESSFUL` / `NEUTRAL` / `UNSUCCESSFUL`), set by the user after the week to say
-  whether the plan worked for its goal type. Separate from the server's `status`.
+  whether the plan worked for its goal type.
+- Plan status and day tolerances (removed 2026-12-16): a server `status`
+  (`MEETS_TARGETS` / `MISSES_TARGETS`) from checking each day against tolerances
+  (proposed ±10% kcal and protein, ±20% carbs and fat). Dropped by migration
+  `remove_meal_plan_status`; the plan shows totals next to targets instead.
 
 ## Small leftovers
 
 - [ ] Rename `update` to `updateMine` in body measurements and planner settings controllers (naming rule in `.claude/rules/backend.md`).
-- [ ] Update `PRD.md`: My Foods postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), plan status is `MEETS_TARGETS` / `MISSES_TARGETS` (it still says successful / best-effort), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
+- [ ] Update `PRD.md`: My Foods replaced by My Recipes and postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), no plan status or day tolerances (FR-6, acceptance criteria 1–2), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
 - [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, meal plans service and totals helpers, and running the existing suites.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
-- [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet, including the new `MEAL_PLAN_STATUSES`).
+- [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
 
 ## Decisions needed
 
@@ -89,6 +104,6 @@ Last updated: 2026-12-15
 | --- | --- | --- |
 | Activity factors | estimate (built with defaults) | 1.2 / 1.375 / 1.55 / 1.725 / 1.9, version `activity-v1` |
 | Default macro split | estimate (built with defaults) | protein 1.8 g/kg, fat 25% of kcal, carbs the rest |
-| Day tolerances | Next 2, 3 | proposed ±10% kcal and protein, ±20% carbs and fat |
+| Weekly budget as a hard check | Next 2, 3 | PRD says hard cap; undecided since status was removed |
 | LLM provider and model | Next 2, 3 | open |
 | Generation retry limit | Next 2, 3 | proposed 2 retries |

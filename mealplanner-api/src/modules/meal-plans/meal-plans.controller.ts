@@ -39,7 +39,7 @@ export class MealPlansController {
   }
 
   // The meal card's "Swap" button: replaces the meal with a new one. No body. Returns the
-  // whole plan, since the day's totals and the plan's status can change.
+  // whole plan, since the day's and the week's totals change.
   @LlmRateLimit()
   @Post(':id/meals/:mealId/swap')
   @HttpCode(200)
