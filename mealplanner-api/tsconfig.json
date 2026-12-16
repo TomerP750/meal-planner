@@ -22,5 +22,10 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
+  },
+  // Read only by ts-node (the seed). The generated Prisma client imports its own
+  // .ts files with .js extensions, which plain ts-node cannot resolve.
+  "ts-node": {
+    "experimentalResolver": true
   }
 }

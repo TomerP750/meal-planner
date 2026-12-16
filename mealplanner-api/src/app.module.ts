@@ -5,7 +5,7 @@ import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/t
 import { AuthenticationModule } from '@nestjs/authentication';
 import { envSchema } from './config/env.schemas';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
-import { accountEmail } from './common/throttling';
+import { accountEmail, llmThrottler } from './common/throttling';
 import { PrismaModule } from './infrastructure/database/prisma.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -46,6 +46,8 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
         skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
         getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip ?? '')}`,
       },
+      // Per user, only on routes marked @LlmRateLimit() (each makes a paid LLM call).
+      llmThrottler,
     ]),
     PrismaModule,
     RedisModule,

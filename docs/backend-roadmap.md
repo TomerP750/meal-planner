@@ -31,21 +31,22 @@ Last updated: 2026-12-15
   already marked eaten.
 - [x] Renamed the nutrition basis field `basis` → `measuredPer` (column `measured_per`) on
   catalog foods and planned meal items, renamed in place.
+- [x] Seed (`npm run seed -w mealplanner-api`, ran 2026-12-16): 40 catalog foods; dev
+  admin User One, `userOne@example.com` (stored lowercase), ADMIN, local test password
+  `12345678`, with default body measurements and planner settings
+  (`prisma/seed-users.ts`); a sample plan for the dev admin's current week, a
+  `MISSES_TARGETS` draft (`prisma/seed-sample-plan.ts`). The seed runs with ts-node's
+  `experimentalResolver` (set in `tsconfig.json`) so it can load the generated client.
 
 ## Next
 
-1. [ ] **Sample plan in the seed:** code written (`prisma/seed-sample-plan.ts`, opt-in with
-   `SEED_PLAN_USER_EMAIL`, follows that user's settings, stored as a `MISSES_TARGETS`
-   draft). Not run yet, so not type-checked: run it later with a local test account.
-   Until then the plan endpoints have no data to return.
-2. [ ] **Swap a meal with rebalancing (FR-8).**
-3. [ ] **Grocery list (FR-9) and text export (FR-10).** Backend: a grocery list endpoint
+1. [ ] **Grocery list (FR-9) and text export (FR-10).** Backend: a grocery list endpoint
    for a plan (items summed by food, grouped by category, with the estimated cost).
    Export is plain text built in the web app (decided 2026-12-16): a copy button per
    meal (`Lunch: <name>` + one `- <food>, <quantity> g|unit(s)` line per item, for
    pasting into a food-logging AI reader such as MacroFactor) and one for the grocery
    list. No export endpoint.
-4. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
+2. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
    2026-12-15).** Prompt = planner settings + the allowed catalog foods (diet-filtered,
    avoided foods and allergens removed). With structured output the LLM returns meal
    names, preparation steps and items as catalog food ids + quantities only. The
@@ -53,8 +54,18 @@ Last updated: 2026-12-15
    nutrition and cost, checks day tolerances and the weekly budget, retries a bounded
    number of times with the problems, and sets `status`. Adds regenerate (FR-11).
    Needs: tolerances, LLM provider and model, retry limit.
-5. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
-   with `isAutoGenerateEnabled`. Depends on item 4. Never the first plan.
+3. [ ] **Swap a meal by LLM (FR-8, changed 2026-12-16).** A "Swap" button on the meal:
+   the LLM writes one new meal for that slot. No list of alternatives, no user-picked
+   foods, and the day's other meals are not rebalanced. Skeleton in place:
+   `POST :id/meals/:mealId/swap` (no body, returns the whole plan) checks ownership
+   (404) and refuses an eaten meal (409), then answers 501. Rate limited with
+   `@LlmRateLimit()` (the `llm` throttler in `src/common/throttling.ts`): 2 requests per
+   user per hour, per route; use it on generate and regenerate too. Still to build with item 2:
+   prompt with the slot, the day's other meals and what the day still needs; validate
+   like generation; replace the meal and its item snapshots; re-check and update the
+   plan's `status`.
+4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
+   with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
 
 ## Postponed
 
@@ -67,8 +78,9 @@ Last updated: 2026-12-15
 ## Small leftovers
 
 - [ ] Rename `update` to `updateMine` in body measurements and planner settings controllers (naming rule in `.claude/rules/backend.md`).
-- [ ] Update `PRD.md`: My Foods postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), plan status is `MEETS_TARGETS` / `MISSES_TARGETS` (it still says successful / best-effort), per-meal "eaten" checkbox (a plan checkmark, not food logging), per-meal and grocery-list text export built in the web app.
+- [ ] Update `PRD.md`: My Foods postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), plan status is `MEETS_TARGETS` / `MISSES_TARGETS` (it still says successful / best-effort), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
 - [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, meal plans service and totals helpers, and running the existing suites.
+- [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet, including the new `MEAL_PLAN_STATUSES`).
 
 ## Decisions needed
@@ -77,6 +89,6 @@ Last updated: 2026-12-15
 | --- | --- | --- |
 | Activity factors | estimate (built with defaults) | 1.2 / 1.375 / 1.55 / 1.725 / 1.9, version `activity-v1` |
 | Default macro split | estimate (built with defaults) | protein 1.8 g/kg, fat 25% of kcal, carbs the rest |
-| Day tolerances | Next 2, 4 | proposed ±10% kcal and protein, ±20% carbs and fat |
-| LLM provider and model | Next 4 | open |
-| Generation retry limit | Next 4 | proposed 2 retries |
+| Day tolerances | Next 2, 3 | proposed ±10% kcal and protein, ±20% carbs and fat |
+| LLM provider and model | Next 2, 3 | open |
+| Generation retry limit | Next 2, 3 | proposed 2 retries |

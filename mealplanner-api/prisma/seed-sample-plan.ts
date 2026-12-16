@@ -1,8 +1,7 @@
-// Seeds one week's sample meal plan for an existing user, so plan features (save,
-// reopen, swap, grocery list) can be built before LLM generation exists.
+// Seeds one week's sample meal plan for the development admin (seed-users.ts), so
+// plan features (save, reopen, swap, grocery list) can be built before LLM
+// generation exists.
 //
-// Opt-in: set SEED_PLAN_USER_EMAIL to the account to seed, for example
-//   $env:SEED_PLAN_USER_EMAIL = 'you@example.com'; npm run seed -w mealplanner-api
 // The plan follows that user's planner settings (meal slots, diet, foods to avoid)
 // and replaces their plan for the current week if one exists. Portions are fixed,
 // not fitted to the targets, so the plan is stored as MISSES_TARGETS and as a draft.
@@ -13,8 +12,7 @@ import type {
   Prisma,
   PrismaClient,
 } from '../src/generated/prisma/client';
-
-const SAMPLE_PLAN_USER_EMAIL_VARIABLE = 'SEED_PLAN_USER_EMAIL';
+import { DEV_ADMIN_EMAIL } from './seed-users';
 
 const LIGHT_SLOTS: readonly MealSlot[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 
@@ -44,20 +42,15 @@ const MAIN_MEALS: MealTemplate[] = [
 
 type SettingsWithAvoidedFoods = PlannerSettings & { avoidedCatalogFoods: { id: string }[] };
 
-/** Seeds the sample plan when SEED_PLAN_USER_EMAIL is set; otherwise skips it. */
+/** Seeds the sample plan for the development admin. Run after seedUsers. */
 export async function seedSamplePlan(prisma: PrismaClient): Promise<void> {
-  const email = process.env[SAMPLE_PLAN_USER_EMAIL_VARIABLE];
-  if (!email) {
-    console.log(`Skipped the sample meal plan: ${SAMPLE_PLAN_USER_EMAIL_VARIABLE} is not set.`);
-    return;
-  }
-
+  const email = DEV_ADMIN_EMAIL;
   const user = await prisma.user.findUnique({
     where: { email },
     include: { plannerSettings: { include: { avoidedCatalogFoods: { select: { id: true } } } } },
   });
   if (!user?.plannerSettings) {
-    throw new Error(`No user with planner settings has the email ${email}. Sign up first.`);
+    throw new Error(`The development admin ${email} has no planner settings. Run seedUsers first.`);
   }
 
   const settings = user.plannerSettings;

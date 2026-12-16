@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { LlmRateLimit } from '../../common/throttling';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import type { MealPlanResponse, MealPlanSummaryResponse } from './meal-plans.schemas';
 import { MealPlansService } from './meal-plans.service';
@@ -35,6 +36,19 @@ export class MealPlansController {
     @Param('mealId', ParseUUIDPipe) mealId: string,
   ): Promise<boolean> {
     return this.mealPlansService.toggleMealConsumed({ userId, mealPlanId: id, mealId });
+  }
+
+  // The meal card's "Swap" button: replaces the meal with a new one. No body. Returns the
+  // whole plan, since the day's totals and the plan's status can change.
+  @LlmRateLimit()
+  @Post(':id/meals/:mealId/swap')
+  @HttpCode(200)
+  swapMeal(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('mealId', ParseUUIDPipe) mealId: string,
+  ): Promise<MealPlanResponse> {
+    return this.mealPlansService.swapMeal({ userId, mealPlanId: id, mealId });
   }
 
   @Delete(':id')

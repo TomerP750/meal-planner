@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, NotImplementedException } from '@nestjs/common';
 import type { MealPlanWithMeals } from './dto/meal-plans.dto';
 import { MealPlansRepository } from './meal-plans.repository';
 import type { MealPlanResponse, MealPlanSummaryResponse } from './meal-plans.schemas';
@@ -6,6 +6,7 @@ import { toMealPlanResponse, toMealPlanSummaryResponse } from './utils/meal-plan
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
+const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
 
 type PlannedMealRef = { userId: string; mealPlanId: string; mealId: string };
 
@@ -53,6 +54,30 @@ export class MealPlansService {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
     }
     return this.mealPlansRepository.updateIsConsumed(mealId, !meal.isConsumed);
+  }
+
+  /**
+   * Replaces one meal with a new one the LLM writes for the same slot (decided
+   * 2026-12-16: no list of alternatives, and the day's other meals stay as they are).
+   * Works on drafts and saved plans.
+   *
+   * Skeleton: only the ownership and eaten checks are in place. Still to build, with
+   * LLM generation: ask for one meal for this slot, given the day's other meals and
+   * what the day still needs; validate it like a generated plan (offered foods only,
+   * portion steps); replace the meal and its items with catalog snapshots; then
+   * re-check the plan and update its status.
+   * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
+   * @throws ConflictException when the meal is already marked as eaten.
+   */
+  async swapMeal({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<MealPlanResponse> {
+    const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
+    if (!meal) {
+      throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
+    }
+    if (meal.isConsumed) {
+      throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
+    }
+    throw new NotImplementedException('Meal swap needs LLM generation, which is not built yet');
   }
 
   /**

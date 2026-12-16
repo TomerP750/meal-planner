@@ -1,5 +1,6 @@
-// Seeds the food catalog (PRD FR-5), then optionally a sample meal plan (see
-// seed-sample-plan.ts). Run with `npm run seed -w mealplanner-api` after migrating.
+// Seeds the food catalog (PRD FR-5), the development admin account (see
+// seed-users.ts), then a sample meal plan for that admin (see seed-sample-plan.ts).
+// Run with `npm run seed -w mealplanner-api` after migrating.
 // Safe to run again: foods are matched by name and updated, never duplicated.
 //
 // Nutrition is per 100 g (PER_100G) or per unit (PER_UNIT); dry weights for rice,
@@ -15,6 +16,7 @@ import {
   type Prisma,
 } from '../src/generated/prisma/client';
 import { seedSamplePlan } from './seed-sample-plan';
+import { seedUsers } from './seed-users';
 
 loadEnvFile({ path: `.env.${process.env.NODE_ENV}` });
 
@@ -132,6 +134,7 @@ async function main(): Promise<void> {
     });
   }
   console.log(`Seeded ${FOODS.length} catalog foods.`);
+  await seedUsers(prisma);
   await seedSamplePlan(prisma);
 }
 
