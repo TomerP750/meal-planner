@@ -27,6 +27,27 @@ export class MealPlansRepository {
     });
   }
 
+  /** A meal's checkbox, only when the meal is in that plan and the plan belongs to the user. */
+  findMealIsConsumedForUser(
+    mealId: string,
+    mealPlanId: string,
+    userId: string,
+  ): Promise<{ isConsumed: boolean } | null> {
+    return this.prisma.plannedMeal.findFirst({
+      where: { id: mealId, mealPlanId, mealPlan: { userId } },
+      select: { isConsumed: true },
+    });
+  }
+
+  async updateIsConsumed(mealId: string, isConsumed: boolean): Promise<boolean> {
+    const meal = await this.prisma.plannedMeal.update({
+      where: { id: mealId },
+      data: { isConsumed },
+      select: { isConsumed: true },
+    });
+    return meal.isConsumed;
+  }
+
   /** Deletes the plan with its meals and items (cascade). Returns how many plans were deleted: 0 or 1. */
   async deleteByIdForUser(id: string, userId: string): Promise<number> {
     const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });

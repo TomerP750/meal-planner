@@ -72,6 +72,7 @@ function toPlannedMealResponse(meal: PlannedMealWithItems): PlannedMealResponse 
     slot: meal.slot,
     name: meal.name,
     preparationSteps: meal.preparationSteps,
+    isConsumed: meal.isConsumed,
     items,
     totals: sumNutrition(items.map((item) => item.totals)),
     cost: sumCosts(meal.items.map(calculateItemCost)).toString(),

@@ -26,6 +26,17 @@ export class MealPlansController {
     return this.mealPlansService.save(userId, id);
   }
 
+  // The meal card's "eaten" checkbox: flips it and returns the new value (true or false). No body.
+  @Post(':id/meals/:mealId/toggle-consumed')
+  @HttpCode(200)
+  toggleMealConsumed(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('mealId', ParseUUIDPipe) mealId: string,
+  ): Promise<boolean> {
+    return this.mealPlansService.toggleMealConsumed({ userId, mealPlanId: id, mealId });
+  }
+
   @Delete(':id')
   @HttpCode(204)
   delete(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {

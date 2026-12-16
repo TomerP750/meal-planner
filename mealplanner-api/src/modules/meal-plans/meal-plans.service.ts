@@ -5,6 +5,9 @@ import type { MealPlanResponse, MealPlanSummaryResponse } from './meal-plans.sch
 import { toMealPlanResponse, toMealPlanSummaryResponse } from './utils/meal-plan-response.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
+const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
+
+type PlannedMealRef = { userId: string; mealPlanId: string; mealId: string };
 
 @Injectable()
 export class MealPlansService {
@@ -37,6 +40,19 @@ export class MealPlansService {
     }
     const savedPlan = await this.mealPlansRepository.markSaved(plan.id);
     return toMealPlanResponse(savedPlan);
+  }
+
+  /**
+   * Flips a meal's "eaten" checkbox. Works on drafts and saved plans.
+   * @returns the checkbox after the flip.
+   * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
+   */
+  async toggleMealConsumed({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<boolean> {
+    const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
+    if (!meal) {
+      throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
+    }
+    return this.mealPlansRepository.updateIsConsumed(mealId, !meal.isConsumed);
   }
 
   /**
