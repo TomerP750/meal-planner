@@ -8,6 +8,7 @@ import { OnboardingStepRoute } from "../../features/planner/components/Onboardin
 
 const DashboardPage = lazy(() => import("../../features/dashboard/pages/DashboardPage"));
 const PlannerPage = lazy(() => import("../../features/planner/pages/PlannerPage"));
+const PlannerSettingsPage = lazy(() => import("../../features/planner/pages/PlannerSettingsPage"));
 const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
 const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));
@@ -20,6 +21,7 @@ export function Routing() {
             <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/settings/planner" element={<PlannerSettingsPage />} />
                 <Route path="/recipes" element={<RecipesPage />} />
                 <Route path="/grocery-list" element={<GroceryListPage />} />
                 <Route path="*" element={<NotFoundPage />} />

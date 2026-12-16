@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Flame, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Flame, type LucideIcon } from "lucide-react";
 import type { DashboardDay, WeekSlideDirection } from "../types/dashboard";
 import { formatDateRange, formatShekels, formatShortWeekday, formatWholeNumber, parseIsoDate } from "../utils/formatters";
 import { DashboardCard } from "./DashboardCard";
@@ -112,7 +112,7 @@ export function WeekStrip({ days, weekOffset, todayIsoDate, slideDirection, onSh
     const slideClassName = slideDirection ? SLIDE_CLASS_NAME_BY_DIRECTION[slideDirection] : "";
 
     return (
-        <DashboardCard title={title} meta={weekRangeLabel} className="relative">
+        <DashboardCard title={title} icon={CalendarDays} meta={weekRangeLabel} className="relative">
             {/* On small screens the buttons stay inside the card so the page edge can't clip them. */}
             <WeekArrowButton
                 icon={ChevronLeft}

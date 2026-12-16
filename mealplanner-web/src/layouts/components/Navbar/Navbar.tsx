@@ -1,4 +1,4 @@
-import { MenuIcon, UserIcon } from "lucide-react";
+import { LogInIcon, MenuIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { navLinks } from "./navLinks";
 import logo from "../../../assets/logo.webp";
@@ -16,6 +16,12 @@ export function Navbar() {
         icon,
         onSelect: () => navigate(to),
     }));
+
+    // Both entries show until the web app knows whether someone is signed in.
+    const accountMenuItems = [
+        { id: "planner-settings", label: "Planner settings", icon: SlidersHorizontalIcon, onSelect: () => navigate("/settings/planner") },
+        { id: "sign-in", label: "Sign in", icon: LogInIcon, onSelect: () => navigate("/auth/sign-in") },
+    ];
 
     return (
         <nav
@@ -44,9 +50,11 @@ export function Navbar() {
                 </ul>
 
                 <div className="flex items-center gap-3 sm:gap-5 lg:justify-self-end">
-                    <NavLink to={"/auth/sign-in"} aria-label="Sign in" className="inline-flex size-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-strong">
-                        <UserIcon aria-hidden="true" className="text-primary hover:text-primary-strong" size={30} strokeWidth={1} />
-                    </NavLink>
+                    <Menu
+                        trigger={<UserIcon aria-hidden="true" className="text-primary" size={30} strokeWidth={1} />}
+                        triggerLabel="Account menu"
+                        items={accountMenuItems}
+                    />
 
                     <div className="lg:hidden">
                         <Menu
