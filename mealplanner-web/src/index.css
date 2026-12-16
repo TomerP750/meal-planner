@@ -41,6 +41,12 @@
     --color-danger-foreground: var(--color-white);
     --color-info: var(--color-sky-800);
     --color-info-surface: var(--color-sky-50);
+
+    /* One color per nutrition value, so calories and each macro read the same everywhere. */
+    --color-kcal: var(--color-orange-600);
+    --color-protein: var(--color-rose-600);
+    --color-carbs: var(--color-sky-600);
+    --color-fat: var(--color-violet-600);
     /* Full-screen scrim behind loaders and dialogs; use with an opacity modifier (bg-overlay/70). */
     --color-overlay: var(--color-white);
 
@@ -58,6 +64,28 @@
         to {
             opacity: 1;
             transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Week strip: the new week slides in whole from the side the user moved toward. */
+    --animate-slide-in-from-right: slide-in-from-right 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    --animate-slide-in-from-left: slide-in-from-left 350ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    @keyframes slide-in-from-right {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slide-in-from-left {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(0);
         }
     }
 }
@@ -101,6 +129,10 @@
         --color-danger-foreground: var(--color-red-950);
         --color-info: var(--color-sky-300);
         --color-info-surface: var(--color-sky-950);
+        --color-kcal: var(--color-orange-300);
+        --color-protein: var(--color-rose-300);
+        --color-carbs: var(--color-sky-300);
+        --color-fat: var(--color-violet-300);
         --color-overlay: var(--color-black);
 
         --shadow-navbar: 0 4px 24px -12px var(--color-black);

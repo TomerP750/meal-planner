@@ -65,6 +65,20 @@ Last updated: 2026-12-16
    like generation; replace the meal and its item snapshots.
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
+5. [ ] **Plan by week, for the dashboard week strip (decided 2026-12-16).** The web app
+   decides which week is shown; the API returns what is in it.
+   - Shared: a pure helper in `@mealplanner/shared` that returns the Sunday (YYYY-MM-DD)
+     of a given date, so both apps agree that weeks run Sunday to Saturday.
+   - Web: keeps the shown week as its Sunday date (the arrows add or subtract 7 days),
+     takes "today" from the user's local date (never the server's time zone), and
+     shows the date range at once, even before the plan loads or when there is none.
+   - API: fetch a plan by its week, such as `GET api/planner/meal-plans?weekStartDate=2026-12-20`
+     (query validated as a Sunday date). Returns the plan with each day's `date` (the
+     mapper already derives them), or a clear "no plan for this week" answer so the
+     web app shows an empty state with a generate action. Scoped to the owner like the
+     other routes.
+   - Web: replace the dashboard's sample data (`features/dashboard/data/`) with a
+     TanStack Query call keyed by the week's Sunday.
 
 ## Postponed
 

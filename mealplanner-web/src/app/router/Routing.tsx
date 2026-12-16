@@ -1,12 +1,12 @@
 import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
-import { HomePage } from "../../pages/HomePage/HomePage";
 import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
 // Loads with the app, not lazily: a suspending step would unmount PlannerPage and reset its form.
 import { OnboardingStepRoute } from "../../features/planner/components/OnboardingStepRoute";
 
+const DashboardPage = lazy(() => import("../../features/dashboard/pages/DashboardPage"));
 const PlannerPage = lazy(() => import("../../features/planner/pages/PlannerPage"));
 const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
@@ -18,8 +18,8 @@ export function Routing() {
         <Routes>
             {/* Routes with the navbar */}
             <Route element={<MainLayout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/dashboard" element={<HomePage />} />
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/recipes" element={<RecipesPage />} />
                 <Route path="/grocery-list" element={<GroceryListPage />} />
                 <Route path="*" element={<NotFoundPage />} />
