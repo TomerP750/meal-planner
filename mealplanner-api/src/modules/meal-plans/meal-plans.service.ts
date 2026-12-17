@@ -1,8 +1,8 @@
 import { ConflictException, Injectable, NotFoundException, NotImplementedException } from '@nestjs/common';
 import type { MealPlanWithMeals } from './dto/meal-plans.dto';
 import { MealPlansRepository } from './meal-plans.repository';
-import type { MealPlanResponse, MealPlanSummaryResponse } from './meal-plans.schemas';
-import { toMealPlanResponse, toMealPlanSummaryResponse } from './utils/meal-plan-response.mapper';
+import type { MealPlanDto, MealPlanSummaryDto } from './meal-plans.schemas';
+import { toMealPlanDto, toMealPlanSummaryDto } from './utils/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
@@ -15,18 +15,18 @@ export class MealPlansService {
   constructor(private readonly mealPlansRepository: MealPlansRepository) {}
 
   /** The user's saved plans (drafts excluded), newest week first. */
-  async listSaved(userId: string): Promise<MealPlanSummaryResponse[]> {
+  async listSaved(userId: string): Promise<MealPlanSummaryDto[]> {
     const plans = await this.mealPlansRepository.findSavedByUserId(userId);
-    return plans.map(toMealPlanSummaryResponse);
+    return plans.map(toMealPlanSummaryDto);
   }
 
   /**
    * Reopens one of the user's plans, saved or draft, with calculated totals.
    * @throws NotFoundException when the plan does not exist or belongs to someone else.
    */
-  async getById(userId: string, mealPlanId: string): Promise<MealPlanResponse> {
+  async getById(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
-    return toMealPlanResponse(plan);
+    return toMealPlanDto(plan);
   }
 
   /**
@@ -34,13 +34,13 @@ export class MealPlansService {
    * original saved time.
    * @throws NotFoundException when the plan does not exist or belongs to someone else.
    */
-  async save(userId: string, mealPlanId: string): Promise<MealPlanResponse> {
+  async save(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
     if (plan.savedAt) {
-      return toMealPlanResponse(plan);
+      return toMealPlanDto(plan);
     }
     const savedPlan = await this.mealPlansRepository.markSaved(plan.id);
-    return toMealPlanResponse(savedPlan);
+    return toMealPlanDto(savedPlan);
   }
 
   /**
@@ -68,7 +68,7 @@ export class MealPlansService {
    * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
    * @throws ConflictException when the meal is already marked as eaten.
    */
-  async swapMeal({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<MealPlanResponse> {
+  async swapMeal({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<MealPlanDto> {
     const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
     if (!meal) {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);

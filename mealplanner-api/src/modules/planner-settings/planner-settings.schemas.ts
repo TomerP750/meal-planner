@@ -5,5 +5,5 @@ export {
   // The estimate takes body measurements in the request, so onboarding can call it before sign-up.
   bodyMeasurementsSchema,
   type BodyMeasurementsDto,
-  type TargetsEstimateResponse,
+  type TargetsEstimateDto,
 } from '@mealplanner/shared';

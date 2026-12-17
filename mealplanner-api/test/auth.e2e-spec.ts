@@ -14,6 +14,21 @@ const TEST_EMAIL = 'user@example.com';
 // The sign-in route allows 5 attempts per email in 15 minutes.
 const SIGN_IN_ATTEMPTS_PER_ACCOUNT = 5;
 
+// What sign-up, sign-in and refresh return: the access token and the user, never the refresh token or password hash.
+const EXPECTED_AUTH_RESPONSE = {
+  accessToken: expect.any(String),
+  user: {
+    id: expect.any(String),
+    firstName: expect.any(String),
+    lastName: expect.any(String),
+    email: TEST_EMAIL,
+    avatarUrl: null,
+    role: expect.any(String),
+    createdAt: expect.any(String),
+    updatedAt: expect.any(String),
+  },
+};
+
 /** The `refresh_token=...` pair from a response's Set-Cookie header, ready to send back as a Cookie header. */
 function extractRefreshCookie(response: request.Response): string {
   const setCookieHeader = response.headers['set-cookie'] as string[] | string | undefined;
@@ -77,12 +92,11 @@ describe('Auth (e2e)', () => {
   }
 
   describe('POST /api/auth/sign-up', () => {
-    it('creates the account, returns an access token and sets the refresh cookie', async () => {
+    it('creates the account, returns an access token with the user and sets the refresh cookie', async () => {
       const response = await signUp();
 
       expect(response.status).toBe(201);
-      expect(response.body).toEqual({ accessToken: expect.any(String), expiresIn: expect.any(Number) });
-      expect(response.body).not.toHaveProperty('refreshToken');
+      expect(response.body).toEqual(EXPECTED_AUTH_RESPONSE);
 
       const setCookie = (response.headers['set-cookie'] as unknown as string[]).join(';');
       expect(setCookie).toContain('HttpOnly');
@@ -118,7 +132,7 @@ describe('Auth (e2e)', () => {
       const response = await signIn();
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ accessToken: expect.any(String), expiresIn: expect.any(Number) });
+      expect(response.body).toEqual(EXPECTED_AUTH_RESPONSE);
       expect(extractRefreshCookie(response)).toMatch(/^refresh_token=.+/);
     });
 
@@ -188,7 +202,7 @@ describe('Auth (e2e)', () => {
       const response = await refresh(signUpCookie);
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ accessToken: expect.any(String), expiresIn: expect.any(Number) });
+      expect(response.body).toEqual(EXPECTED_AUTH_RESPONSE);
       expect(extractRefreshCookie(response)).not.toBe(signUpCookie);
     });
 

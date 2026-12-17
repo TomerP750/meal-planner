@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { accountSchema, PASSWORD_MAX_LENGTH } from '../account/account.schemas';
 import { bodyMeasurementsSchema } from '../body-measurements/body-measurements.schemas';
 import { createPlannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
+import type { UserDto } from '../users/users.schemas';
 
 // The single all-or-nothing sign-up submit (PRD FR-1): the account, the body
 // measurements and the initial planner settings. The web app keeps each wizard
@@ -23,3 +24,13 @@ export const signInSchema = z.strictObject({
 });
 
 export type SignInDto = z.infer<typeof signInSchema>;
+
+/**
+ * What sign-in, sign-up and refresh return: a new access token and the signed-in user,
+ * so the web app needs no extra GET /users/me. The refresh token travels only in its
+ * httpOnly cookie, never in the body.
+ */
+export type AuthDto = {
+  accessToken: string;
+  user: UserDto;
+};

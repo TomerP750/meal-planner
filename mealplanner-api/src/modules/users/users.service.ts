@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
-import type { UserDto } from './dto/user.dto';
+import type { UserDto } from '@mealplanner/shared';
+import { toUserDto } from './user-dto.mapper';
 import type { ChangePasswordDto, UpdateAccountDto } from './users.schemas';
 import { UsersRepository } from './users.repository';
 
@@ -19,15 +20,15 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    return user;
+    return toUserDto(user);
   }
 
   /**
    * Updates the allowed account fields and returns the user without passwordHash.
    * A missing account (404) or a taken email (409) is answered by PrismaExceptionFilter.
    */
-  updateAccount(userId: string, data: UpdateAccountDto): Promise<UserDto> {
-    return this.usersRepository.update(userId, data);
+  async updateAccount(userId: string, data: UpdateAccountDto): Promise<UserDto> {
+    return toUserDto(await this.usersRepository.update(userId, data));
   }
 
   /**

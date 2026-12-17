@@ -1,4 +1,4 @@
-import type { CatalogFoodResponse, DietType } from "@mealplanner/shared";
+import type { CatalogFoodDto, DietType } from "@mealplanner/shared";
 
 // TEMPORARY: a slice of the seeded catalog (mealplanner-api/prisma/seed.ts) so the foods-to-avoid fields can be built
 // before GET /api/planner/foods/catalog exists. Replace with the API call; the IDs here are fake.
@@ -10,7 +10,7 @@ const MEAT: DietType[] = ["OMNIVORE"];
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 // TEMPORARY
-export const PREVIEW_CATALOG_FOODS: CatalogFoodResponse[] = [
+export const PREVIEW_CATALOG_FOODS: CatalogFoodDto[] = [
     { id: id(1), name: "Chicken breast", category: "PROTEIN", dietTypes: MEAT, allergens: [] },
     { id: id(2), name: "Turkey breast", category: "PROTEIN", dietTypes: MEAT, allergens: [] },
     { id: id(3), name: "Canned tuna in water", category: "PROTEIN", dietTypes: FISH, allergens: ["FISH"] },

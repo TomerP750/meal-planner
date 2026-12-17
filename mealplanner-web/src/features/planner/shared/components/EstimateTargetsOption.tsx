@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { InfoIcon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useFormContext } from "react-hook-form";
-import type { BodyMeasurementsDto, TargetsEstimateResponse } from "@mealplanner/shared";
+import type { BodyMeasurementsDto, TargetsEstimateDto } from "@mealplanner/shared";
 import { Button } from "../../../../shared/ui/Button/Button";
 import { Fieldset } from "../../../../shared/ui/Fieldset/Fieldset";
 import { RadioCard } from "../../../../shared/ui/RadioCard/RadioCard";
@@ -28,7 +28,7 @@ export function EstimateTargetsOption({ bodyMeasurements, children }: EstimateTa
     const [method, setMethod] = useState<TargetMethod>("manual");
     const radioName = useId();
 
-    const applyEstimate = ({ targetKcal, proteinG, carbsG, fatG }: TargetsEstimateResponse["suggestedTargets"]) => {
+    const applyEstimate = ({ targetKcal, proteinG, carbsG, fatG }: TargetsEstimateDto["suggestedTargets"]) => {
         const options = { shouldDirty: true, shouldValidate: true };
         setValue("nutritionTargets.targetKcal", targetKcal, options);
         setValue("nutritionTargets.proteinG", proteinG, options);
@@ -37,7 +37,7 @@ export function EstimateTargetsOption({ bodyMeasurements, children }: EstimateTa
     };
 
     // Estimates are calculated on the server (PRD FR-3).
-    const { mutate: estimateTargets, isPending, isError } = useMutation<TargetsEstimateResponse, Error, BodyMeasurementsDto>({
+    const { mutate: estimateTargets, isPending, isError } = useMutation<TargetsEstimateDto, Error, BodyMeasurementsDto>({
         mutationFn: plannerService.estimateTargets,
         onSuccess: ({ suggestedTargets }) => applyEstimate(suggestedTargets),
     });

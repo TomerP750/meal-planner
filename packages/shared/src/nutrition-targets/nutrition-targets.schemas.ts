@@ -40,7 +40,7 @@ export type NutritionTargetsDto = z.infer<typeof nutritionTargetsSchema>;
  * round them only for display. Nothing is saved; the user confirms or edits the
  * suggestion, which then passes nutritionTargetsSchema like manual targets.
  */
-export type TargetsEstimateResponse = {
+export type TargetsEstimateDto = {
   /** Identifies the equation, activity factor table and macro split used, for saved plans. */
   methodVersion: string;
   /** Mifflin–St Jeor resting energy, kcal/day. Not a full-day target. */

@@ -1,9 +1,11 @@
 import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { Public, RefreshTokenError, type AccessTokenResult, type TokenPair } from '@nestjs/authentication';
+import { Public, RefreshTokenError } from '@nestjs/authentication';
+import type { AuthDto } from '@mealplanner/shared';
 import type { Request, Response } from 'express';
 import { minutes, Throttle } from '@nestjs/throttler';
 import { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from './auth.schemas';
 import { AuthService } from './auth.service';
+import type { AuthSession } from './auth.types';
 import { RefreshTokenCookieHelper } from './refresh-token-cookie.helper';
 
 @Controller('api/auth')
@@ -23,10 +25,9 @@ export class AuthController {
   async signIn(
     @Body({ schema: signInSchema }) body: SignInDto,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<AccessTokenResult> {
-    const { refreshToken, ...accessToken } = await this.authService.signIn(body);
-    this.refreshTokenCookie.set(response, refreshToken);
-    return accessToken;
+  ): Promise<AuthDto> {
+    const session: AuthSession = await this.authService.signIn(body);
+    return this.sendSession(response, session);
   }
 
   @Public()
@@ -34,10 +35,9 @@ export class AuthController {
   async signUp(
     @Body({ schema: signUpSchema }) body: SignUpDto,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<AccessTokenResult> {
-    const { refreshToken, ...accessToken } = await this.authService.signUp(body);
-    this.refreshTokenCookie.set(response, refreshToken);
-    return accessToken;
+  ): Promise<AuthDto> {
+    const session: AuthSession = await this.authService.signUp(body);
+    return this.sendSession(response, session);
   }
 
   // Public: the access token may already be expired; the refresh cookie identifies the session.
@@ -47,14 +47,14 @@ export class AuthController {
   async refresh(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<AccessTokenResult> {
+  ): Promise<AuthDto> {
     const currentRefreshToken = this.refreshTokenCookie.read(request);
     if (!currentRefreshToken) {
       throw new UnauthorizedException('Missing refresh token');
     }
-    let tokenPair: TokenPair;
+    let session: AuthSession;
     try {
-      tokenPair = await this.authService.refresh(currentRefreshToken);
+      session = await this.authService.refresh(currentRefreshToken);
     } catch (error) {
       // Invalid, expired or reused: the cookie will never work again, so stop the browser sending it.
       if (error instanceof RefreshTokenError) {
@@ -62,9 +62,7 @@ export class AuthController {
       }
       throw error;
     }
-    const { refreshToken, ...accessToken } = tokenPair;
-    this.refreshTokenCookie.set(response, refreshToken);
-    return accessToken;
+    return this.sendSession(response, session);
   }
 
   // Public: signing out must work even after the access token expired.
@@ -81,5 +79,11 @@ export class AuthController {
       await this.authService.signOut(refreshToken);
     }
     this.refreshTokenCookie.clear(response);
+  }
+
+  // The refresh token goes only in its httpOnly cookie; the body carries the access token and the user.
+  private sendSession(response: Response, { tokens, user }: AuthSession): AuthDto {
+    this.refreshTokenCookie.set(response, tokens.refreshToken);
+    return { accessToken: tokens.accessToken, user };
   }
 }

@@ -5,7 +5,7 @@ import type { PlannerSettingsWithAvoidedFoods } from './dto/planner-settings.dto
 import type {
   BodyMeasurementsDto,
   PlannerSettingsDto,
-  TargetsEstimateResponse,
+  TargetsEstimateDto,
   UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { PlannerSettingsRepository } from './planner-settings.repository';
@@ -55,7 +55,7 @@ export class PlannerSettingsService {
    * energy × activity factor = maintenance calories, with default macros. Saves nothing
    * and applies no deficit or surplus, whatever the goal; the user confirms or edits.
    */
-  estimateTargets(measurements: BodyMeasurementsDto): TargetsEstimateResponse {
+  estimateTargets(measurements: BodyMeasurementsDto): TargetsEstimateDto {
     const restingKcal = calculateRestingKcal(measurements);
     const maintenanceKcal = calculateMaintenanceKcal(restingKcal, measurements.activityLevel);
     return {

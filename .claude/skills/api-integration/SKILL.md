@@ -38,16 +38,16 @@ The type and endpoint names below are examples. Use the real names from `@mealpl
 ```ts
 import axios from "axios"
 import { baseUrl } from "../../../shared/utils/baseUrl";
-import type { SignInRequest, SignUpRequest, AuthResponse } from "@mealplanner/shared";
+import type { SignInDto, SignUpDto, AuthDto } from "@mealplanner/shared";
 
 
 class AuthService {
 
-    async signUp(data: SignUpRequest): Promise<AuthResponse> {
+    async signUp(data: SignUpDto): Promise<AuthDto> {
         return (await axios.post(`${baseUrl}/auth/sign-up`, data)).data
     }
 
-    async signIn(data: SignInRequest): Promise<AuthResponse> {
+    async signIn(data: SignInDto): Promise<AuthDto> {
         return (await axios.post(`${baseUrl}/auth/sign-in`, data)).data
     }
 
@@ -60,11 +60,11 @@ export default authService;
 Verbs follow the same one-liner:
 
 ```ts
-async getFoods(): Promise<FoodResponse[]> {
+async getFoods(): Promise<FoodDto[]> {
     return (await axios.get(`${baseUrl}/planner/foods`)).data
 }
 
-async updateFood(id: string, data: UpdateFoodRequest): Promise<FoodResponse> {
+async updateFood(id: string, data: UpdateFoodDto): Promise<FoodDto> {
     return (await axios.put(`${baseUrl}/planner/foods/${id}`, data)).data
 }
 
@@ -76,7 +76,7 @@ async deleteFood(id: string): Promise<void> {
 ## Types
 
 - Request and response types come from `@mealplanner/shared` (see `.claude/rules/shared-types.md`). Do not write a web-only DTO that repeats a contract type.
-- Type each parameter and the return value (`Promise<XResponse>`), so callers get the response type instead of `any`.
+- Type each parameter and the return value (`Promise<XDto>`; contract types are always `XDto`, never `XResponse`), so callers get the response type instead of `any`.
 - Money arrives as a decimal string and dates as ISO strings. Keep them that way in the service; format only for display.
 
 ## Using a service

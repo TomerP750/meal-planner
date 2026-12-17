@@ -1,9 +1,9 @@
 export {
   DAYS_PER_WEEK,
-  type MealPlanDayResponse,
-  type MealPlanResponse,
-  type MealPlanSummaryResponse,
+  type MealPlanDayDto,
+  type MealPlanDto,
+  type MealPlanSummaryDto,
   type NutritionTotals,
-  type PlannedMealItemResponse,
-  type PlannedMealResponse,
+  type PlannedMealItemDto,
+  type PlannedMealDto,
 } from '@mealplanner/shared';

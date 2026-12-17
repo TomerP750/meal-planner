@@ -12,7 +12,7 @@
 
 - Zod schemas for request bodies, query parameters, and route parameters, organized by feature: `src/<feature>/<feature>.schemas.ts` (for example `onboarding`, `foods`, `budget`, `planner`).
 - Types inferred from those schemas with `z.infer`. Never write a separate interface that repeats a schema.
-- Response types for what the API returns (`<Name>Response`), defined as Zod schemas or plain types. Once a feature has both requests and several responses, split it into `<feature>.schemas.ts` (requests) and `<feature>.responses.ts` (responses), both exported from `index.ts`. Don't split smaller files just for this.
+- Types for what the API returns, named `<Name>Dto` like the request types (`UserDto`, `MealPlanDto`), never `<Name>Response`. Defined as Zod schemas or plain types. The API has no second type for the same thing: repositories return Prisma rows, and services map them to the shared DTO. Once a feature has both requests and several responses, split it into `<feature>.schemas.ts` (requests) and `<feature>.responses.ts` (responses), both exported from `index.ts`. Don't split smaller files just for this.
 - Enums both sides use (`GoalType`, `DietType`, `MealSlot`, ...) as `z.enum([...])` with an inferred type.
 - Shared limits and constants that both sides validate, such as meals per day (3–6) and planner tolerances.
 - Pure, side-effect-free helpers both sides need, such as `kcal = 4P + 4C + 9F`. The server remains the authority for every calculation that decides a plan, its cost, or its validity.

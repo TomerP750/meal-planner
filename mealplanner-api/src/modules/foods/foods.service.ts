@@ -1,16 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CatalogFood } from '../../generated/prisma/client';
 import { CatalogFoodsRepository } from './catalog-foods.repository';
-import type { CatalogFoodResponse, CatalogFoodsQueryDto } from './foods.schemas';
+import type { CatalogFoodDto, CatalogFoodsQueryDto } from './foods.schemas';
 
 @Injectable()
 export class FoodsService {
   constructor(private readonly catalogFoodsRepository: CatalogFoodsRepository) {}
 
   /** The catalog for picking foods to avoid, limited to one diet type when given. */
-  async listCatalog({ dietType }: CatalogFoodsQueryDto): Promise<CatalogFoodResponse[]> {
+  async listCatalog({ dietType }: CatalogFoodsQueryDto): Promise<CatalogFoodDto[]> {
     const catalogFoods = await this.catalogFoodsRepository.findMany(dietType);
-    return catalogFoods.map(toCatalogFoodResponse);
+    return catalogFoods.map(toCatalogFoodDto);
   }
 
   /**
@@ -30,6 +30,6 @@ export class FoodsService {
   }
 }
 
-function toCatalogFoodResponse({ id, name, category, dietTypes, allergens }: CatalogFood): CatalogFoodResponse {
+function toCatalogFoodDto({ id, name, category, dietTypes, allergens }: CatalogFood): CatalogFoodDto {
   return { id, name, category, dietTypes, allergens };
 }

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { minutes, Throttle } from '@nestjs/throttler';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
-import type { UserDto } from './dto/user.dto';
+import type { UserDto } from '@mealplanner/shared';
 import {
   changePasswordSchema,
   updateAccountSchema,

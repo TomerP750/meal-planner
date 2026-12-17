@@ -1,5 +1,5 @@
 export {
   catalogFoodsQuerySchema,
-  type CatalogFoodResponse,
+  type CatalogFoodDto,
   type CatalogFoodsQueryDto,
 } from '@mealplanner/shared';

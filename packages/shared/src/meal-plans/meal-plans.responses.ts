@@ -21,7 +21,7 @@ export type NutritionTotals = {
 };
 
 /** One food in a meal. kcal and macros are per 100 g or per unit (see measuredPer). */
-export type PlannedMealItemResponse = {
+export type PlannedMealItemDto = {
   id: string;
   /** Null when the catalog food was deleted; the snapshot below still holds. */
   catalogFoodId: string | null;
@@ -41,30 +41,30 @@ export type PlannedMealItemResponse = {
   cost: string;
 };
 
-export type PlannedMealResponse = {
+export type PlannedMealDto = {
   id: string;
   slot: MealSlot;
   name: string | null;
   preparationSteps: string[];
   /** The "eaten" checkbox. */
   isConsumed: boolean;
-  items: PlannedMealItemResponse[];
+  items: PlannedMealItemDto[];
   totals: NutritionTotals;
   cost: string;
 };
 
-export type MealPlanDayResponse = {
+export type MealPlanDayDto = {
   /** 0 = Sunday … 6 = Saturday. */
   dayIndex: number;
   /** ISO date, YYYY-MM-DD. */
   date: string;
-  meals: PlannedMealResponse[];
+  meals: PlannedMealDto[];
   totals: NutritionTotals;
   cost: string;
 };
 
 /** A plan in the saved plans list (GET /api/planner/meal-plans). */
-export type MealPlanSummaryResponse = {
+export type MealPlanSummaryDto = {
   id: string;
   /** ISO date of the week's Sunday, YYYY-MM-DD. */
   weekStartDate: string;
@@ -75,13 +75,13 @@ export type MealPlanSummaryResponse = {
 };
 
 /** A whole plan (GET /api/planner/meal-plans/:id). Targets are the daily ones it was built for. */
-export type MealPlanResponse = MealPlanSummaryResponse & {
+export type MealPlanDto =MealPlanSummaryDto & {
   targets: NutritionTotals;
   mealsPerDay: number;
   includeSnack: boolean;
   dietType: DietType;
   varietyStyle: VarietyStyle;
-  days: MealPlanDayResponse[];
+  days: MealPlanDayDto[];
   weeklyTotals: NutritionTotals;
   weeklyCost: string;
 };

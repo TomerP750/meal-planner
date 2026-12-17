@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import type { UserDto } from '@mealplanner/shared';
 import type { User } from '../../generated/prisma/client';
-import type { UserDto } from './dto/user.dto';
 import { UsersRepository } from './users.repository';
 import type { ChangePasswordDto } from './users.schemas';
 import { UsersService } from './users.service';
@@ -12,15 +12,23 @@ const USER_ID = '00000000-0000-4000-8000-000000000001';
 const STORED_PASSWORD_HASH = 'stored-hash';
 const NEW_PASSWORD_HASH = 'new-hash';
 
-const storedUser: UserDto = {
+const CREATED_AT_ISO = '2026-01-01T00:00:00.000Z';
+
+const storedUser: Omit<User, 'passwordHash'> = {
   id: USER_ID,
   firstName: 'test',
   lastName: 'user',
   email: 'user@test.com',
   avatarUrl: null,
   role: 'USER',
-  createdAt: new Date('2026-01-01T00:00:00.000Z'),
-  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  createdAt: new Date(CREATED_AT_ISO),
+  updatedAt: new Date(CREATED_AT_ISO),
+};
+
+const expectedUserDto: UserDto = {
+  ...storedUser,
+  createdAt: CREATED_AT_ISO,
+  updatedAt: CREATED_AT_ISO,
 };
 
 const validChangePassword: ChangePasswordDto = {
@@ -65,8 +73,8 @@ describe('UsersService', () => {
   });
 
   describe('getById', () => {
-    it('returns the user when the account exists', async () => {
-      await expect(service.getById(USER_ID)).resolves.toEqual(storedUser);
+    it('returns the user with ISO date strings when the account exists', async () => {
+      await expect(service.getById(USER_ID)).resolves.toEqual(expectedUserDto);
       expect(usersRepository.findById).toHaveBeenCalledWith(USER_ID);
     });
 

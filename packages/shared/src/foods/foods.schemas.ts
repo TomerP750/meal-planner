@@ -32,7 +32,7 @@ export const catalogFoodsQuerySchema = z.strictObject({
 export type CatalogFoodsQueryDto = z.infer<typeof catalogFoodsQuerySchema>;
 
 /** A catalog food as GET /api/planner/foods/catalog returns it. */
-export type CatalogFoodResponse = {
+export type CatalogFoodDto = {
   id: string;
   name: string;
   category: FoodCategory;

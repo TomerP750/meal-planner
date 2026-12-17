@@ -7,7 +7,7 @@ Last updated: 2026-12-16
 
 ## Done
 
-- [x] Auth: sign-up with all onboarding data in one transaction, sign-in, refresh, sign-out (`api/auth`)
+- [x] Auth: sign-up with all onboarding data in one transaction, sign-in, refresh, sign-out (`api/auth`). Sign-up, sign-in and refresh return `AuthDto` (`accessToken` + `user`); refresh reads the user id through the token service's claims mapper.
   - sign-up body: `{ account, bodyMeasurements, plannerSettings }`, settings in sections (2026-12-17)
 - [x] Account: get, update, change password, delete (`api/users/me`)
 - [x] Body measurements: get and update (`api/body-measurements`)
@@ -105,6 +105,12 @@ Last updated: 2026-12-16
   (`MEETS_TARGETS` / `MISSES_TARGETS`) from checking each day against tolerances
   (proposed ±10% kcal and protein, ±20% carbs and fat). Dropped by migration
   `remove_meal_plan_status`; the plan shows totals next to targets instead.
+- Avatar upload (noted 2026-12-17): the account settings page has an "Upload photo"
+  button that only checks the file (JPG or PNG, up to 2 MB) and previews it in the
+  browser. The API only takes an `avatarUrl` link, so nothing is saved. Needs an upload
+  endpoint that repeats those checks on the server (type from the file's content, not
+  its name, and size), stores the image, and sets `avatarUrl`. Where images are stored
+  is still open.
 
 ## Small leftovers
 

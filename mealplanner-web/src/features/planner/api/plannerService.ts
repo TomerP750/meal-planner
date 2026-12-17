@@ -3,7 +3,7 @@ import { baseUrl } from "../../../shared/utils/baseUrl";
 import type {
     BodyMeasurementsDto,
     PlannerSettingsDto,
-    TargetsEstimateResponse,
+    TargetsEstimateDto,
     UpdateBodyMeasurementsDto,
     UpdatePlannerSettingsDto,
 } from "@mealplanner/shared";
@@ -19,7 +19,7 @@ class PlannerService {
         return (await axios.patch(`${baseUrl}/planner/settings`, settings)).data
     }
 
-    async estimateTargets(bodyMeasurements: BodyMeasurementsDto): Promise<TargetsEstimateResponse> {
+    async estimateTargets(bodyMeasurements: BodyMeasurementsDto): Promise<TargetsEstimateDto> {
         return (await axios.post(`${baseUrl}/planner/settings/estimate-targets`, bodyMeasurements)).data
     }
 

@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import {
   catalogFoodsQuerySchema,
-  type CatalogFoodResponse,
+  type CatalogFoodDto,
   type CatalogFoodsQueryDto,
 } from './foods.schemas';
 import { FoodsService } from './foods.service';
@@ -16,7 +16,7 @@ export class FoodsController {
   @Get('catalog')
   listCatalog(
     @Query({ schema: catalogFoodsQuerySchema }) query: CatalogFoodsQueryDto,
-  ): Promise<CatalogFoodResponse[]> {
+  ): Promise<CatalogFoodDto[]> {
     return this.foodsService.listCatalog(query);
   }
 }

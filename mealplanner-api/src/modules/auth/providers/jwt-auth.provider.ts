@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { AuthenticationRegistry, JwtBearerProvider, type JwtClaims } from '@nestjs/authentication';
-import type { UserDto } from '../../users/dto/user.dto';
+import type { User } from '../../../generated/prisma/client';
 import { UsersRepository } from '../../users/users.repository';
 
 @Injectable()
-export class JwtAuth extends JwtBearerProvider<UserDto> {
+export class JwtAuth extends JwtBearerProvider<Omit<User, 'passwordHash'>> {
   constructor(
     private readonly usersRepository: UsersRepository,
     registry: AuthenticationRegistry,

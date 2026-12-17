@@ -6,7 +6,7 @@ import {
   updatePlannerSettingsSchema,
   type BodyMeasurementsDto,
   type PlannerSettingsDto,
-  type TargetsEstimateResponse,
+  type TargetsEstimateDto,
   type UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
@@ -33,7 +33,7 @@ export class PlannerSettingsController {
   @Public()
   @Post('estimate-targets')
   @HttpCode(200)
-  estimateTargets(@Body({ schema: bodyMeasurementsSchema }) body: BodyMeasurementsDto): TargetsEstimateResponse {
+  estimateTargets(@Body({ schema: bodyMeasurementsSchema }) body: BodyMeasurementsDto): TargetsEstimateDto {
     return this.plannerSettingsService.estimateTargets(body);
   }
 }
