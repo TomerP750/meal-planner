@@ -1,8 +1,8 @@
 # Meal Planner
 
-> **Status: 🚧 In progress.** The product spec, architecture and plan-setup UI are under way. The plan generator and API are not built yet. See [Where it stands](#where-it-stands).
+> **Status: 🚧 In progress.** The API (auth, account, planner settings, calorie estimate, food catalog, saved plans) and the sign-up and settings screens work end to end. Weekly plan generation by an LLM is the next big piece. See [Where it stands](#where-it-stands).
 
-A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan in seconds.
+A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
 ---
 
@@ -10,95 +10,144 @@ A web app that turns your daily calorie and macro targets, plus a weekly food bu
 
 I track my nutrition with a macro app that adjusts my calorie and macro targets as my weight and intake change. The tracking side works well. The weak spot is the gap between **"here are your numbers for this week"** and **"so what do I eat?"**
 
-The app tells me *what* to hit but doesn't plan meals for me. Every time my targets moved, I ended up redoing the same mental math: which meals, what portions, does this fit my budget, and will I still hit protein by Thursday? A static meal plan goes stale the moment the targets change, and generic meal-plan generators don't know my targets or my budget.
+The app tells me *what* to hit but doesn't plan meals for me. Every time my targets moved, I redid the same mental math: which meals, what portions, does this fit my budget, and will I still hit protein by Thursday? A static meal plan goes stale the moment the targets change, and generic meal-plan generators don't know my targets or my budget.
 
 So the problem isn't "I need recipes." It is:
 
-> **Targets change often. The plan needs to be cheap to regenerate, honest about trade-offs, and grounded in real numbers.**
-
-That idea drives most of the design decisions below.
+> **Targets change often. The plan needs to be cheap to regenerate and grounded in real numbers.**
 
 ## Product decisions (and why)
 
 | Decision | Reasoning |
 | --- | --- |
-| **Targets are an input, not something the app owns** | My tracking app already handles adaptive targets well. I don't want to rebuild it. You can paste in this week's numbers, or estimate them (Mifflin–St Jeor × activity factor) if you don't have any yet. |
-| **Regenerating is the main flow** | New targets → new plan in one step. Saved plans keep a **snapshot** of the targets, prices and portions they were built from, so last week's plan stays correct even after the inputs change. |
-| **Budget is a hard constraint** | A plan that hits your macros but costs twice your budget isn't a plan. An over-budget result is never labelled a success. |
-| **Honest failure over a fake plan** | If the catalog can't meet your targets within ±10% and your budget, the app says so and explains which constraint is the problem. It never quietly returns a plan that doesn't fit. |
-| **Deterministic math, not LLM-generated meals** | Calorie and macro numbers have to add up exactly. Plans are built by a bounded search over a curated recipe catalog with known nutrition and prices, and all calculation runs on the server. AI could help later with explanations or swaps, but it isn't the source of the numbers. |
-| **Practical portions** | Half-serving steps between 0.5× and 2×. Nobody wants to weigh out 1.37 servings of chili. |
-| **Your entries are never changed for you** | If your calories and macros don't line up (`4P + 4C + 9F` is off by more than 10%), the app warns you and asks you to fix them. It doesn't "correct" your numbers. |
-| **Clear about limits** | Estimates are labelled as estimates. No medical claims, and no guessing missing body measurements. |
+| **Targets are an input, not something the app owns** | My tracking app already handles adaptive targets well. You enter this week's numbers, or estimate them (Mifflin–St Jeor × activity factor) if you don't have any yet. |
+| **The LLM writes the meals, the server owns the numbers** | An LLM is good at proposing meals people would actually eat, and bad at arithmetic. It will return only catalog food ids and quantities; the server rejects unknown foods, snaps portions to sensible steps, and calculates every calorie, macro and price itself. |
+| **Saved plans are snapshots** | Each planned item copies the food's nutrition and price, so last week's plan keeps its totals even after the catalog or prices change. Totals are calculated from the items, never stored twice. |
+| **Money is never a float** | Prices are `Decimal` in Postgres and travel as decimal strings (`"350.50"`), so costs add up exactly. |
+| **Your entries are never changed for you** | If your calories and macros don't line up (`4P + 4C + 9F` is off by more than 10%), the API rejects them with a clear message. It doesn't "correct" your numbers. |
+| **Onboarding is all or nothing** | Sign-up creates the account, body measurements and planner settings in one transaction. A failed sign-up leaves no half-made account. |
+| **Clear about limits** | Estimates are labelled as estimates, with the method version saved. No medical claims. |
 
-The full spec, including requirements, acceptance criteria and what's out of scope, is in [`PRD.md`](PRD.md).
+The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM generation, no plan status, postponed features) are tracked in [`docs/backend-roadmap.md`](docs/backend-roadmap.md).
 
-## How it works (planned)
+## Engineering highlights
 
-```
-Targets (manual or estimated) ─┐
-Weekly budget ─────────────────┼──▶ Bounded search over recipe catalog ──▶ 7 days × 3 meals
-Recipe catalog + unit prices ──┘         (±10% per day, ≤ budget)            daily totals vs target
-                                                                              weekly cost vs budget
-                                                                              saved as a snapshot
-```
+**Authentication and security**
+- Short-lived JWT access tokens (15 min) kept in memory in the browser, plus rotating refresh tokens in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/auth`.
+- Refresh tokens live in **Redis** through a custom store. An atomic **Lua script** marks a token as used, so if a stolen token is replayed, only one request wins and the whole sign-in family is revoked. Redis `MULTI` transactions keep multi-key writes all-or-nothing. Only a SHA-256 hash of each token is stored.
+- Sign-out ends one device; other devices stay signed in.
+- No account enumeration: wrong password and unknown email answer the same 401 (with a dummy hash check, so timing matches too), sign-out always answers 204, and another user's plan answers 404, not 403.
+- Three rate limiters: per IP, per email + IP on sign-in and sign-up, and per user on routes that will call the paid LLM (`@LlmRateLimit()`).
+- Passwords are hashed; repository reads omit `passwordHash` by default.
 
-1. **Targets**: enter kcal / protein / carbs / fat, or estimate them from your saved profile.
-2. **Budget**: enter a weekly amount in one configured currency.
-3. **Review**: see the 7-day plan, target vs. actual for each day, and the estimated cost. Save it, or regenerate.
+**Architecture**
+- npm workspaces monorepo: `mealplanner-api` (NestJS), `mealplanner-web` (React), and **`@mealplanner/shared`**, one set of Zod schemas and types that both the API boundary and the web forms validate with.
+- NestJS modules per feature, with controller → service → repository layers and dependency injection.
+- A global exception filter turns known Prisma errors into 404 / 409 without leaking database details.
+- Environment variables are validated with Zod at startup, so the API refuses to start with a missing or weak config.
+
+**Domain logic**
+- Calorie estimate as pure, unit-tested functions: Mifflin–St Jeor resting energy × a versioned activity factor table, with default macros that add up to the target exactly.
+- Plan totals per item, meal, day and week calculated from the snapshots, with exact decimal cost.
+
+**Testing**
+- End-to-end tests (Jest + Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
+- Unit tests for services and the calorie formula, checked against the reference values in the spec.
 
 ## Tech stack
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form, React Router |
-| Backend | NestJS 11, TypeScript, Zod validation |
-| Data | PostgreSQL via Prisma 7 |
-| Infra | Docker / docker-compose (scaffolded) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form, React Router, Axios |
+| Backend | NestJS, TypeScript, Zod validation, JWT auth, `@nestjs/throttler` |
+| Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
+| Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
+| Testing | Jest, Supertest |
 
 The architecture diagram is in [`docs/mealplanner-architecture.drawio.png`](docs/mealplanner-architecture.drawio.png).
 
 ```
 meal-planner/
-├── mealplanner-web/   # React app, organised by feature (auth, planner, recipes, …)
-├── mealplanner-api/   # NestJS API, one module per domain entity
-├── docs/              # Architecture diagram
-└── PRD.md             # Product requirements
+├── mealplanner-api/     # NestJS API, one module per feature
+│   ├── prisma/          # schema (split by domain), migrations, seed
+│   ├── src/modules/     # auth, users, body-measurements, planner-settings, foods, meal-plans
+│   └── test/            # end-to-end tests
+├── mealplanner-web/     # React app, organised by feature (auth, planner, settings, dashboard, …)
+├── packages/shared/     # @mealplanner/shared: the API contract both apps use
+├── docs/                # architecture diagram, roadmap, onboarding flow
+└── PRD.md               # original product requirements
 ```
+
+## API
+
+All routes are under `/api` and need a signed-in user unless marked public.
+
+| Area | Routes |
+| --- | --- |
+| Auth | `POST auth/sign-up`, `auth/sign-in`, `auth/refresh`, `auth/sign-out` (public) |
+| Account | `GET` / `PATCH` / `DELETE users/me`, `POST users/me/password` |
+| Body measurements | `GET` / `PATCH body-measurements` |
+| Planner settings | `GET` / `PATCH planner/settings`, `POST planner/settings/estimate-targets` (public) |
+| Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
+| Meal plans | `GET planner/meal-plans`, `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/swap` (not built yet: answers 501) |
 
 ## Where it stands
 
 | Area | Status |
 | --- | --- |
-| Product spec (PRD) | ✅ Drafted: requirements, acceptance criteria, scope |
-| Architecture & domain model | ✅ Designed: users, body measurements, nutrition targets, foods, recipes, meal items, daily/weekly plans |
-| Auth screens (sign in / sign up / reset) | ✅ UI built |
-| App shell (layout, navbar, routing, loading/404) | ✅ Built |
-| Plan setup, step 1: Targets | 🟡 UI built: manual/estimate mode picker, measurements form, input validation. Uses placeholder data until the API exists |
-| Plan setup, steps 2–3: Budget, Review | ⬜ Not started |
-| API modules (NestJS) | 🟡 Scaffolded: entities, DTOs and services are still stubs |
-| Prisma schema & seed catalog | ⬜ Not started |
-| Calorie estimation endpoint | ⬜ Not started |
-| Plan generator (constraint search) | ⬜ Not started. This is the core of the product |
-| Save / reopen plans | ⬜ Not started |
-| docker-compose | 🟡 Skeleton only |
+| Product spec, data model, architecture | ✅ Done |
+| Auth: sign-up, sign-in, refresh rotation, sign-out | ✅ API, web and e2e tests |
+| Account, body measurements, planner settings | ✅ API and settings screens |
+| Sign-up wizard (account → body → goal → eating style → foods to avoid → budget) | ✅ Connected to the API |
+| Calorie and macro estimate | ✅ API and wizard |
+| Food catalog (40 seeded foods with allergens, diet types, prices) | ✅ |
+| Saved plans: list, reopen with totals, save, delete, "eaten" checkbox | ✅ API |
+| Dashboard (today's menu, week strip, copy a meal as text) | 🟡 UI built on sample data |
+| Plan generation by LLM, regenerate | ⬜ Next |
+| Swap a meal by LLM | 🟡 Route, ownership and rate limit in place; generation not built |
+| Automatic weekly generation | ⬜ After generation |
+| Recipes, grocery list | ⬜ Postponed (placeholder pages) |
+| Docker, CI, deployment | ⬜ Not started |
 
 ### Next up
 
-1. Settle the open product decisions: the activity-factor table, the default macro split and the sample catalog.
-2. Prisma schema, seed recipes with illustrative prices, and auth.
-3. Estimation endpoint, then connect the Targets step to real data.
-4. Plan generator with clear infeasibility messages.
-5. Review screen, then save and reopen plans.
+1. Fetch a plan by week, and connect the dashboard to it.
+2. Plan generation by LLM, validated and priced by the server, with a bounded number of retries.
+3. Swap a meal, then automatic weekly generation.
+
+## Running locally
+
+Requires Node.js, PostgreSQL and Redis.
+
+```bash
+npm install                          # from the repo root (npm workspaces)
+npm run build -w @mealplanner/shared # the API reads the shared package's compiled output
+npm run migrate -w mealplanner-api   # apply migrations and generate the Prisma client
+npm run seed -w mealplanner-api      # food catalog and a local dev user
+npm run start:dev -w mealplanner-api
+npm run dev -w mealplanner-web
+```
+
+The API reads `mealplanner-api/.env.development` (and `.env.test` for tests), validated at startup:
+
+| Variable | Example |
+| --- | --- |
+| `DATABASE_URL` | `postgresql://user:password@localhost:5432/mealplanner` |
+| `REDIS_URL` | `redis://localhost:6379` |
+| `JWT_SECRET` | at least 32 characters (`openssl rand -base64 32`) |
+| `WEB_ORIGIN` | `http://localhost:5173` (default) |
+| `PORT` | `3000` (default) |
+
+Tests: `npm run test -w mealplanner-api` (unit) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis).
 
 ## Later, maybe
 
 Ideas parked outside the MVP on purpose:
 
-- **Importing targets** directly from a tracking app instead of typing them in each week.
-- Swapping a single meal without regenerating the whole week.
-- Grocery list export.
-- Variety preferences and excluded ingredients.
+- My Recipes: your own recipes, for users who plan without a budget.
+- Grocery list with "in cart" ticks.
+- Feedback on a finished week's plan.
+- Avatar upload.
 
 ## Disclaimer
 

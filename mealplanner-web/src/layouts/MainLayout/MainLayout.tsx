@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { Navbar } from "../components/Navbar/Navbar";
 import { Footer } from "../components/Footer/Footer";
-import { ChatButton } from "../components/ChatButton/ChatButton";
 import { LoadingPage } from "../../pages/LoadingPage/LoadingPage";
 
 export function MainLayout() {
@@ -17,7 +16,6 @@ export function MainLayout() {
                 </Suspense>
             </main>
             <Footer />
-            <ChatButton />
         </div>
     );
 }
