@@ -14,7 +14,7 @@ type SummaryTileProps = {
     children: ReactNode;
 };
 
-function SummaryTile({ icon: Icon, iconClassName = "text-primary", label, children }: SummaryTileProps) {
+export function SummaryTile({ icon: Icon, iconClassName = "text-primary", label, children }: SummaryTileProps) {
     return (
         <article className="rounded-2xl bg-surface p-5 shadow-card">
             <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -23,6 +23,26 @@ function SummaryTile({ icon: Icon, iconClassName = "text-primary", label, childr
             </h2>
             <div className="mt-3">{children}</div>
         </article>
+    );
+}
+
+type BudgetUsedBarProps = {
+    /** 0–100. */
+    usedPercent: number;
+};
+
+export function BudgetUsedBar({ usedPercent }: BudgetUsedBarProps) {
+    return (
+        <div
+            role="progressbar"
+            aria-label="Weekly budget used"
+            aria-valuenow={Math.round(usedPercent)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-accent"
+        >
+            <div className="h-full rounded-full bg-linear-to-r from-primary to-primary-strong" style={{ width: `${usedPercent}%` }} />
+        </div>
     );
 }
 
@@ -50,16 +70,7 @@ export function SummaryTiles({ data }: SummaryTilesProps) {
                     {formatShekels(data.weeklyCostInShekels)}
                     <span className="text-base font-medium text-muted-foreground"> / {formatShekels(data.weeklyBudgetInShekels)}</span>
                 </p>
-                <div
-                    role="progressbar"
-                    aria-label="Weekly budget used"
-                    aria-valuenow={Math.round(budgetUsedPercent)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="mt-3 h-2 overflow-hidden rounded-full bg-accent"
-                >
-                    <div className="h-full rounded-full bg-linear-to-r from-primary to-primary-strong" style={{ width: `${budgetUsedPercent}%` }} />
-                </div>
+                <BudgetUsedBar usedPercent={budgetUsedPercent} />
                 <p className="mt-2 text-sm text-muted-foreground">
                     {formatShekels(remainingBudgetInShekels)} left · avg {formatShekels(dailyAverageCostInShekels)}/day
                 </p>

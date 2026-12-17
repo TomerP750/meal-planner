@@ -29,10 +29,10 @@ export default function PlannerWizardPage() {
     });
 
     // The last step sends the account, body measurements and planner settings together,
-    // and signs the new user in (useAuth stores the token and the user).
+    // and signs the new user in (useAuth stores the token and the user). No navigation here:
+    // once signed in, GuestRoute sends the user to the dashboard.
     const { mutateAsync: sendSignUp, isError: isSignUpError } = useMutation<void, Error, SignUpDto>({
         mutationFn: signUp,
-        onSuccess: () => navigate("/dashboard"),
     });
 
     const step = onboardingStepIndex(params.step);

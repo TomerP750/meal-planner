@@ -1,11 +1,9 @@
 import { MailIcon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { signInSchema, type SignInDto } from "@mealplanner/shared";
 import { useAuth } from "../context/AuthContext";
-import type { SignInRedirectState } from "../components/ProtectedRoute";
 import { AuthLogo } from "../components/AuthLogo";
 import { AuthHeading } from "../components/AuthHeading";
 import { AuthSwitchLink } from "../components/AuthSwitchLink";
@@ -14,7 +12,6 @@ import { PasswordInput } from "../../../shared/ui/PasswordInput/PasswordInput";
 import { Button } from "../../../shared/ui/Button/Button";
 import { zodResolver } from "../../../shared/utils/zodResolver";
 
-const DEFAULT_PAGE_AFTER_SIGN_IN = "/dashboard";
 const UNAUTHORIZED_STATUS = 401;
 const TOO_MANY_REQUESTS_STATUS = 429;
 
@@ -31,12 +28,7 @@ function toSignInErrorMessage(error: Error): string {
 }
 
 export default function SigninPage() {
-    const navigate = useNavigate();
-    const location = useLocation();
     const { signIn } = useAuth();
-    // ProtectedRoute sends the page a signed-out visitor asked for; without one, go to the dashboard.
-    const redirectState = location.state as SignInRedirectState | null;
-    const pageAfterSignIn = redirectState?.from ?? DEFAULT_PAGE_AFTER_SIGN_IN;
     const {
         register,
         handleSubmit,
@@ -46,9 +38,9 @@ export default function SigninPage() {
         resolver: zodResolver(signInSchema),
     });
 
+    // No navigation here: once signed in, GuestRoute sends the user to the page they asked for or the dashboard.
     const { mutate: sendSignIn, isPending, error } = useMutation<void, Error, SignInDto>({
         mutationFn: signIn,
-        onSuccess: () => navigate(pageAfterSignIn, { replace: true }),
     });
 
     return (

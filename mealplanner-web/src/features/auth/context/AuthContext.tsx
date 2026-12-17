@@ -75,6 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 accessTokenStore.remove();
                 sessionHintStore.clear();
                 queryClient.clear();
+                // Signed out, not unknown: without this the cleared user query would refetch (a refresh call).
+                queryClient.setQueryData(USER_QUERY_KEY, null);
             }
         },
     };

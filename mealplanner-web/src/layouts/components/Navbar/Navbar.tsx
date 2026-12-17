@@ -1,14 +1,17 @@
-import { LogInIcon, MenuIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
+import { ChevronDownIcon, LogOutIcon, MenuIcon, SlidersHorizontalIcon } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { navLinks } from "./navLinks";
 import logo from "../../../assets/logo.webp";
 import { Menu } from "../../../shared/ui/Menu/Menu";
+import { Avatar } from "../../../shared/ui/Avatar/Avatar";
+import { useAuth } from "../../../features/auth/context/AuthContext";
 
 const navLinkClassName =
     "relative inline-flex items-center gap-2 text-base tracking-wide text-foreground transition-colors duration-200 hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-strong after:absolute after:-bottom-2 after:left-0 after:h-0.5 after:w-full after:origin-center after:bg-primary-strong after:transition-transform after:duration-300 after:ease-out after:content-[''] hover:after:scale-x-100 focus-visible:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none";
 
 export function Navbar() {
     const navigate = useNavigate();
+    const { user, logout } = useAuth();
 
     const menuItems = navLinks.map(({ to, label, icon }) => ({
         id: to,
@@ -17,10 +20,14 @@ export function Navbar() {
         onSelect: () => navigate(to),
     }));
 
-    // Both entries show until the web app knows whether someone is signed in.
+    const signOut = async () => {
+        await logout();
+        navigate("/auth/sign-in", { replace: true });
+    };
+
     const accountMenuItems = [
         { id: "planner-settings", label: "Planner settings", icon: SlidersHorizontalIcon, onSelect: () => navigate("/settings/planner") },
-        { id: "sign-in", label: "Sign in", icon: LogInIcon, onSelect: () => navigate("/auth/sign-in") },
+        { id: "sign-out", label: "Sign out", icon: LogOutIcon, onSelect: signOut },
     ];
 
     return (
@@ -50,11 +57,19 @@ export function Navbar() {
                 </ul>
 
                 <div className="flex items-center gap-3 sm:gap-5 lg:justify-self-end">
-                    <Menu
-                        trigger={<UserIcon aria-hidden="true" className="text-primary" size={30} strokeWidth={1} />}
-                        triggerLabel="Account menu"
-                        items={accountMenuItems}
-                    />
+                    {/* The navbar renders only behind ProtectedRoute, so a user is always signed in here. */}
+                    {user && (
+                        <Menu
+                            trigger={
+                                <>
+                                    <Avatar imageUrl={user.avatarUrl} firstName={user.firstName} lastName={user.lastName} />
+                                    <ChevronDownIcon aria-hidden="true" className="text-muted-foreground" size={18} strokeWidth={2} />
+                                </>
+                            }
+                            triggerLabel={`Account menu for ${user.firstName} ${user.lastName}`}
+                            items={accountMenuItems}
+                        />
+                    )}
 
                     <div className="lg:hidden">
                         <Menu
