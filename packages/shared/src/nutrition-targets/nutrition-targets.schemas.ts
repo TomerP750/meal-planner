@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { GOAL_TYPES } from '../planner/enums';
 import { MACRO_KCAL_TOLERANCE, macrosMatchKcal } from './nutrition';
 
-// Onboarding step 3. Daily values; the user may derive fat with fatFromKcal,
+// A planner settings section. Daily values; the user may derive fat with fatFromKcal,
 // but all four are always sent and must add up (PRD FR-2).
 
 export const TARGET_KCAL_MAX = 10000;
@@ -16,23 +16,21 @@ const grams = (label: string) =>
 
 export const MACROS_MISMATCH_MESSAGE = `Macros must add up to within ${MACRO_KCAL_TOLERANCE * 100}% of your calories (4 kcal/g protein and carbs, 9 kcal/g fat)`;
 
-// Field rules only. Kept apart from the cross-field check below because Zod
-// cannot make a refined schema partial (planner settings updates need that).
-export const nutritionTargetsFieldsSchema = z.strictObject({
-  goalType: z.enum(GOAL_TYPES, { error: 'Choose a goal' }),
-  targetKcal: z
-    .number({ error: 'Enter your calories' })
-    .positive({ error: 'Calories must be more than 0' })
-    .max(TARGET_KCAL_MAX, { error: `Calories must be at most ${TARGET_KCAL_MAX}` }),
-  proteinG: grams('protein'),
-  carbsG: grams('carbs'),
-  fatG: grams('fat'),
-});
-
-export const nutritionTargetsSchema = nutritionTargetsFieldsSchema.refine(
-  (targets) => macrosMatchKcal(targets.targetKcal, targets.proteinG, targets.carbsG, targets.fatG),
-  { error: MACROS_MISMATCH_MESSAGE, path: ['targetKcal'] },
-);
+export const nutritionTargetsSchema = z
+  .strictObject({
+    goalType: z.enum(GOAL_TYPES, { error: 'Choose a goal' }),
+    targetKcal: z
+      .number({ error: 'Enter your calories' })
+      .positive({ error: 'Calories must be more than 0' })
+      .max(TARGET_KCAL_MAX, { error: `Calories must be at most ${TARGET_KCAL_MAX}` }),
+    proteinG: grams('protein'),
+    carbsG: grams('carbs'),
+    fatG: grams('fat'),
+  })
+  .refine(
+    (targets) => macrosMatchKcal(targets.targetKcal, targets.proteinG, targets.carbsG, targets.fatG),
+    { error: MACROS_MISMATCH_MESSAGE, path: ['targetKcal'] },
+  );
 
 export type NutritionTargetsDto = z.infer<typeof nutritionTargetsSchema>;
 

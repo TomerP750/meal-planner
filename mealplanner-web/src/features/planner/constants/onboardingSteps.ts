@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
 import { BanIcon, PersonStandingIcon, TargetIcon, UserRoundIcon, UtensilsIcon, WalletIcon } from "lucide-react";
-import AccountStep from "../step1_account/AccountStep";
-import BodyStep from "../step2_body/BodyStep";
-import GoalStep from "../step3_goal/GoalStep";
-import EatingStyleStep from "../step4_eating_style/EatingStyleStep";
-import FoodsStep from "../step5_foods/FoodsStep";
-import BudgetStep from "../step6_budget/BudgetStep";
+import AccountStep from "../wizard/step1_account/AccountStep";
+import BodyStep from "../wizard/step2_body/BodyStep";
+import GoalStep from "../wizard/step3_goal/GoalStep";
+import EatingStyleStep from "../wizard/step4_eating_style/EatingStyleStep";
+import FoodsStep from "../wizard/step5_foods/FoodsStep";
+import BudgetStep from "../wizard/step6_budget/BudgetStep";
 
 export type OnboardingStep = {
     /** The :step segment in /auth/sign-up/:step. */

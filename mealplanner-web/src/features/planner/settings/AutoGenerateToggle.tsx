@@ -1,9 +1,9 @@
 import { useFormContext } from "react-hook-form";
-import type { PlannerSettingsFormValues } from "./plannerSettingsForm";
+import type { UpdatePlannerSettingsDto } from "@mealplanner/shared";
 
 /** A settings-only field (PRD FR-12): sign-up never asks it, and it starts off. */
 export function AutoGenerateToggle() {
-    const { register } = useFormContext<PlannerSettingsFormValues>();
+    const { register } = useFormContext<UpdatePlannerSettingsDto>();
 
     return (
         <label className="flex cursor-pointer items-start justify-between gap-4">

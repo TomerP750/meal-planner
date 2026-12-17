@@ -6,7 +6,7 @@ import { ALLERGENS, DIET_TYPES, type Allergen, type DietType, type FoodCategory 
 
 export const AVOIDED_FOODS_MAX = 100;
 
-// Onboarding step 5: foods to avoid. Nothing is avoided by default.
+// A planner settings section: foods to avoid. Nothing is avoided by default.
 export const foodsToAvoidSchema = z.strictObject({
   allergens: z
     .array(z.enum(ALLERGENS))
@@ -23,8 +23,8 @@ export const foodsToAvoidSchema = z.strictObject({
 
 export type FoodsToAvoidDto = z.infer<typeof foodsToAvoidSchema>;
 
-// GET /api/planner/foods/catalog?dietType=VEGAN. Onboarding sends the diet chosen in
-// step 4, before it is saved; without it, every catalog food is listed.
+// GET /api/planner/foods/catalog?dietType=VEGAN. Sign-up sends the diet chosen in
+// the eating style section, before it is saved; without it, every catalog food is listed.
 export const catalogFoodsQuerySchema = z.strictObject({
   dietType: z.enum(DIET_TYPES).optional(),
 });

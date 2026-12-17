@@ -1,15 +1,15 @@
 import { MailIcon, UserIcon } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { PASSWORD_MIN_LENGTH } from "@mealplanner/shared";
-import { Input } from "../../../shared/ui/Input/Input";
-import { PasswordInput } from "../../../shared/ui/PasswordInput/PasswordInput";
-import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
+import { Input } from "../../../../shared/ui/Input/Input";
+import { PasswordInput } from "../../../../shared/ui/PasswordInput/PasswordInput";
+import type { SignUpFormStepsValues } from "../../shared/models/SignUpFormStepsValues";
 
 export default function AccountStep() {
     const {
         register,
         formState: { errors },
-    } = useFormContext<OnboardingFormValues>();
+    } = useFormContext<SignUpFormStepsValues>();
     const accountErrors = errors.account;
 
     return (

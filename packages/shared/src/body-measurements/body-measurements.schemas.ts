@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ACTIVITY_LEVELS, EQUATION_OPTIONS } from '../planner/enums';
 
-// Onboarding step 2. All fields are required for every user (PRD FR-1).
+// Their own resource, apart from the planner settings. All fields are required for
+// every user (PRD FR-1).
 
 export const HEIGHT_CM = { min: 120, max: 230 } as const;
 export const WEIGHT_KG = { min: 35, max: 250 } as const;

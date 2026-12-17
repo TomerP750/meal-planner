@@ -1,26 +1,28 @@
 import { useState } from "react";
 import { CheckIcon, CircleAlertIcon, InfoIcon, PlusIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { ALLERGENS } from "@mealplanner/shared";
-import { Input } from "../../../shared/ui/Input/Input";
-import { ALLERGEN_LABELS } from "../shared/constants/optionLabels";
-import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
-import { PREVIEW_CATALOG_FOODS } from "./previewCatalogFoods";
+import { ALLERGENS, type EatingStyleDto, type FoodsToAvoidDto } from "@mealplanner/shared";
+import { Input } from "../../../../shared/ui/Input/Input";
+import { ALLERGEN_LABELS } from "../constants/optionLabels";
+import { PREVIEW_CATALOG_FOODS } from "../constants/previewCatalogFoods";
+
+/** Any form that holds foods to avoid at `foodsToAvoid`; it reads the diet from `eatingStyle`. */
+type FoodsToAvoidFormSlice = { foodsToAvoid: FoodsToAvoidDto; eatingStyle: EatingStyleDto };
 
 const legendClassName = "mb-3 text-sm font-medium text-foreground";
 const hintClassName = "-mt-2 mb-3 text-sm text-muted-foreground";
 const MAX_RESULTS = 6;
 
-export default function FoodsStep() {
-    const { register, control, setValue } = useFormContext<OnboardingFormValues>();
+export function FoodsToAvoidFields() {
+    const { register, control, setValue } = useFormContext<FoodsToAvoidFormSlice>();
     const [query, setQuery] = useState("");
 
     const [dietType, avoidedAllergens = [], avoidedIds = []] = useWatch({
         control,
-        name: ["plannerSettings.dietType", "foodsToAvoid.allergens", "foodsToAvoid.catalogFoodIds"],
+        name: ["eatingStyle.dietType", "foodsToAvoid.allergens", "foodsToAvoid.catalogFoodIds"],
     });
 
-    // Foods that fit the diet from step 4 (all foods if none was picked).
+    // Foods that fit the chosen diet (all foods if none was picked).
     const dietFoods = PREVIEW_CATALOG_FOODS.filter((food) => !dietType || food.dietTypes.includes(dietType));
     const hasAvoidedAllergen = (food: (typeof dietFoods)[number]) =>
         food.allergens.some((allergen) => avoidedAllergens.includes(allergen));
@@ -170,8 +172,7 @@ export default function FoodsStep() {
                 )}
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
                     <InfoIcon aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
-                    A planning filter based on our food list, not a medical or allergy guarantee. You can change
-                    prices and add your own foods later in My Foods.
+                    A planning filter based on our food list, not a medical or allergy guarantee.
                 </p>
             </div>
         </div>

@@ -17,7 +17,7 @@ const labelClassName: Record<StepState, string> = {
 };
 
 /**
- * Sign-up progress from the :step param. PlannerPage redirects a missing or unknown step before this renders,
+ * Sign-up progress from the :step param. PlannerWizardPage redirects a missing or unknown step before this renders,
  * so the param is always a valid step here.
  */
 export function OnboardingStepper() {

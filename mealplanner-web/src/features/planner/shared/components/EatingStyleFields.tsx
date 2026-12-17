@@ -1,25 +1,27 @@
 import { Controller, useFormContext } from "react-hook-form";
-import { DIET_TYPES, MEAL_COUNT_OPTIONS, VARIETY_STYLES } from "@mealplanner/shared";
-import { Fieldset } from "../../../shared/ui/Fieldset/Fieldset";
-import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
-import { DIET_OPTIONS, VARIETY_OPTIONS } from "../shared/constants/optionLabels";
-import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
+import { DIET_TYPES, MEAL_COUNT_OPTIONS, VARIETY_STYLES, type EatingStyleDto } from "@mealplanner/shared";
+import { Fieldset } from "../../../../shared/ui/Fieldset/Fieldset";
+import { RadioCard } from "../../../../shared/ui/RadioCard/RadioCard";
+import { DIET_OPTIONS, VARIETY_OPTIONS } from "../constants/optionLabels";
 
-export default function EatingStyleStep() {
+/** Any form that holds the eating style at `eatingStyle`. */
+type EatingStyleFormSlice = { eatingStyle: EatingStyleDto };
+
+export function EatingStyleFields() {
     const {
         register,
         control,
         formState: { errors },
-    } = useFormContext<OnboardingFormValues>();
-    const settingsErrors = errors.plannerSettings;
+    } = useFormContext<EatingStyleFormSlice>();
+    const eatingStyleErrors = errors.eatingStyle;
 
     return (
         <div className="flex flex-col gap-8">
-            <Fieldset legend="Meals per day" required error={settingsErrors?.mealsPerDay?.message}>
+            <Fieldset legend="Meals per day" required error={eatingStyleErrors?.mealsPerDay?.message}>
                 {/* Controller, not register: a native radio's value is a string, and mealsPerDay is a number. */}
                 <Controller
                     control={control}
-                    name="plannerSettings.mealsPerDay"
+                    name="eatingStyle.mealsPerDay"
                     render={({ field }) => (
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {MEAL_COUNT_OPTIONS.map((count) => (
@@ -42,7 +44,7 @@ export default function EatingStyleStep() {
                     <input
                         type="checkbox"
                         className="size-4 cursor-pointer accent-primary"
-                        {...register("plannerSettings.includeSnack")}
+                        {...register("eatingStyle.includeSnack")}
                     />
                     Add a daily snack
                 </label>
@@ -52,7 +54,7 @@ export default function EatingStyleStep() {
                 legend="Diet"
                 hint="We only plan with foods that fit it."
                 required
-                error={settingsErrors?.dietType?.message}
+                error={eatingStyleErrors?.dietType?.message}
             >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {DIET_TYPES.map((diet) => (
@@ -62,13 +64,13 @@ export default function EatingStyleStep() {
                             label={DIET_OPTIONS[diet].label}
                             description={DIET_OPTIONS[diet].description}
                             required
-                            {...register("plannerSettings.dietType")}
+                            {...register("eatingStyle.dietType")}
                         />
                     ))}
                 </div>
             </Fieldset>
 
-            <Fieldset legend="Variety across the week" required error={settingsErrors?.varietyStyle?.message}>
+            <Fieldset legend="Variety across the week" required error={eatingStyleErrors?.varietyStyle?.message}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {VARIETY_STYLES.map((style) => (
                         <RadioCard
@@ -77,7 +79,7 @@ export default function EatingStyleStep() {
                             label={VARIETY_OPTIONS[style].label}
                             description={VARIETY_OPTIONS[style].description}
                             required
-                            {...register("plannerSettings.varietyStyle")}
+                            {...register("eatingStyle.varietyStyle")}
                         />
                     ))}
                 </div>

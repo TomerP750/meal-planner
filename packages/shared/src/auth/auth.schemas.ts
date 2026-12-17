@@ -1,19 +1,17 @@
 import { z } from 'zod';
 import { accountSchema, PASSWORD_MAX_LENGTH } from '../account/account.schemas';
 import { bodyMeasurementsSchema } from '../body-measurements/body-measurements.schemas';
-import { foodsToAvoidSchema } from '../foods/foods.schemas';
-import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
-import { plannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
+import { createPlannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
 
-// The single all-or-nothing sign-up submit (PRD FR-1): the web app keeps each
-// wizard step's values until the end and sends them together; the API creates
-// the user and every row in one transaction, or nothing.
+// The single all-or-nothing sign-up submit (PRD FR-1): the account, the body
+// measurements and the initial planner settings. The web app keeps each wizard
+// step's values until the end and sends them together; the API creates the user
+// and every row in one transaction, or nothing. After sign-up each part is updated
+// on its own.
 export const signUpSchema = z.strictObject({
   account: accountSchema,
   bodyMeasurements: bodyMeasurementsSchema,
-  nutritionTargets: nutritionTargetsSchema,
-  plannerSettings: plannerSettingsSchema,
-  foodsToAvoid: foodsToAvoidSchema,
+  plannerSettings: createPlannerSettingsSchema,
 });
 
 export type SignUpDto = z.infer<typeof signUpSchema>;

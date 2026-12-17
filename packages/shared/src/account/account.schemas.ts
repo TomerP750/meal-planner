@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Onboarding step 1. Password confirmation is a web-only form concern,
+// The sign-up-only part. Password confirmation is a web-only form concern,
 // so it is not part of the shared contract.
 
 export const PASSWORD_MIN_LENGTH = 8;

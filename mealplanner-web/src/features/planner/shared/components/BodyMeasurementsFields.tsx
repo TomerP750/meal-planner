@@ -1,16 +1,25 @@
 import { useFormContext } from "react-hook-form";
-import { ACTIVITY_LEVELS, AGE_YEARS, EQUATION_OPTIONS, HEIGHT_CM, WEIGHT_KG } from "@mealplanner/shared";
-import { Input } from "../../../shared/ui/Input/Input";
-import { Fieldset } from "../../../shared/ui/Fieldset/Fieldset";
-import { RadioCard } from "../../../shared/ui/RadioCard/RadioCard";
-import { ACTIVITY_OPTIONS, EQUATION_LABELS } from "../shared/constants/optionLabels";
-import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
+import {
+    ACTIVITY_LEVELS,
+    AGE_YEARS,
+    EQUATION_OPTIONS,
+    HEIGHT_CM,
+    WEIGHT_KG,
+    type BodyMeasurementsDto,
+} from "@mealplanner/shared";
+import { Input } from "../../../../shared/ui/Input/Input";
+import { Fieldset } from "../../../../shared/ui/Fieldset/Fieldset";
+import { RadioCard } from "../../../../shared/ui/RadioCard/RadioCard";
+import { ACTIVITY_OPTIONS, EQUATION_LABELS } from "../constants/optionLabels";
 
-export default function BodyStep() {
+/** Any form that holds the body measurements at `bodyMeasurements`. */
+type BodyMeasurementsFormSlice = { bodyMeasurements: BodyMeasurementsDto };
+
+export function BodyMeasurementsFields() {
     const {
         register,
         formState: { errors },
-    } = useFormContext<OnboardingFormValues>();
+    } = useFormContext<BodyMeasurementsFormSlice>();
     const bodyErrors = errors.bodyMeasurements;
 
     return (
@@ -58,7 +67,7 @@ export default function BodyStep() {
             </div>
 
             <Fieldset
-                legend="Sex"
+                legend="Gender"
                 hint="Only used to pick the right calorie formula."
                 required
                 error={bodyErrors?.equationOption?.message}

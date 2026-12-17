@@ -5,20 +5,20 @@ import { AuthLogo } from "../../auth/components/AuthLogo";
 import { OnboardingPanel } from "../components/OnboardingPanel";
 import { OnboardingStepper } from "../components/OnboardingStepper";
 import { ONBOARDING_STEPS, onboardingStepIndex, onboardingStepUrl } from "../constants/onboardingSteps";
-import type { OnboardingFormValues } from "../shared/models/OnboardingFormValues";
+import type { SignUpFormStepsValues } from "../shared/models/SignUpFormStepsValues";
 
 /**
  * Sign-up wizard layout: one form around every step route (/auth/sign-up/account ... /auth/sign-up/budget).
  * Steps read it with useFormContext. Leaving the wizard resets the form.
  */
-export default function PlannerPage() {
+export default function PlannerWizardPage() {
     const navigate = useNavigate();
     const params = useParams();
     const [furthestStep, setFurthestStep] = useState(0);
-    const { handleSubmit, ...form } = useForm<OnboardingFormValues>({
+    const { handleSubmit, ...form } = useForm<SignUpFormStepsValues>({
         defaultValues: {
             account: { firstName: "", lastName: "", email: "", password: "", confirmPassword: "" },
-            plannerSettings: { mealsPerDay: 3, includeSnack: false },
+            eatingStyle: { mealsPerDay: 3, includeSnack: false },
             // Nothing is avoided until the user says so (step 5).
             foodsToAvoid: { allergens: [], catalogFoodIds: [] },
         },

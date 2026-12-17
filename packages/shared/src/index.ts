@@ -2,7 +2,7 @@ export * from './planner/enums';
 export * from './common/money.schemas';
 export * from './nutrition-targets/nutrition';
 
-// Sign-up wizard steps, in order, then sign-up and sign-in.
+// The account, the planner settings sections and the settings themselves, then sign-up and sign-in.
 export * from './account/account.schemas';
 export * from './body-measurements/body-measurements.schemas';
 export * from './nutrition-targets/nutrition-targets.schemas';

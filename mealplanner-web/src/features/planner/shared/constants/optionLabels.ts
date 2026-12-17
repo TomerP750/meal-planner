@@ -9,7 +9,7 @@ import type {
 } from "@mealplanner/shared";
 
 // Display labels for the shared planner enums. The enums hold stable codes; wording lives in the web app.
-
+// TEMPORARY
 export const EQUATION_LABELS: Record<EquationOption, string> = {
     MALE: "Male",
     FEMALE: "Female",

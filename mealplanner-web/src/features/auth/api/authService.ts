@@ -1,12 +1,12 @@
 import axios from "axios"
-import type { OnboardingFormValues } from "../../planner/shared/models/OnboardingFormValues";
+import type { SignUpDto } from "@mealplanner/shared";
 import { baseUrl } from "../../../shared/utils/baseUrl";
 
 
 class AuthService {
 
-    async signUp(data: OnboardingFormValues) {
-        return (await axios.post(`${baseUrl}/auth/sign-up`, data)).data
+    async signUp(signUp: SignUpDto) {
+        return (await axios.post(`${baseUrl}/auth/sign-up`, signUp)).data
     }
 
 }

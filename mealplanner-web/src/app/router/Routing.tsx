@@ -1,14 +1,18 @@
 import { lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
+import { SettingsLayout } from "../../layouts/SettingsLayout/SettingsLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
-// Loads with the app, not lazily: a suspending step would unmount PlannerPage and reset its form.
+// Loads with the app, not lazily: a suspending step would unmount PlannerWizardPage and reset its form.
 import { OnboardingStepRoute } from "../../features/planner/components/OnboardingStepRoute";
 
 const DashboardPage = lazy(() => import("../../features/dashboard/pages/DashboardPage"));
-const PlannerPage = lazy(() => import("../../features/planner/pages/PlannerPage"));
-const PlannerSettingsPage = lazy(() => import("../../features/planner/pages/PlannerSettingsPage"));
+const PlannerWizardPage = lazy(() => import("../../features/planner/wizard/PlannerWizardPage"));
+const PlannerSettingsPage = lazy(() => import("../../features/planner/settings/PlannerSettingsPage"));
+const BodyMeasurementsSettingsPage = lazy(() => import("../../features/planner/settings/BodyMeasurementsSettingsPage"));
+const AccountSettingsPage = lazy(() => import("../../features/auth/pages/AccountSettingsPage"));
+const SecuritySettingsPage = lazy(() => import("../../features/auth/pages/SecuritySettingsPage"));
 const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
 const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));
@@ -21,7 +25,13 @@ export function Routing() {
             <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/settings/planner" element={<PlannerSettingsPage />} />
+                <Route path="/settings" element={<SettingsLayout />}>
+                    <Route index element={<Navigate to="planner" replace />} />
+                    <Route path="planner" element={<PlannerSettingsPage />} />
+                    <Route path="body" element={<BodyMeasurementsSettingsPage />} />
+                    <Route path="account" element={<AccountSettingsPage />} />
+                    <Route path="security" element={<SecuritySettingsPage />} />
+                </Route>
                 <Route path="/recipes" element={<RecipesPage />} />
                 <Route path="/grocery-list" element={<GroceryListPage />} />
                 <Route path="*" element={<NotFoundPage />} />
@@ -30,8 +40,8 @@ export function Routing() {
             {/* Routes without the navbar */}
             <Route path="/auth" element={<AuthLayout />}>
                 <Route path="sign-in" element={<SigninPage />} />
-                {/* Sign-up wizard: PlannerPage holds the form; :step is a path from ONBOARDING_STEPS, rendered in its Outlet. */}
-                <Route path="sign-up" element={<PlannerPage />}>
+                {/* Sign-up wizard: PlannerWizardPage holds the form; :step is a path from ONBOARDING_STEPS, rendered in its Outlet. */}
+                <Route path="sign-up" element={<PlannerWizardPage />}>
                     <Route path=":step" element={<OnboardingStepRoute />} />
                 </Route>
             </Route>
