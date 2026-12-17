@@ -1,25 +1,20 @@
 import { useId, useState, type ReactNode } from "react";
 import { InfoIcon } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { useFormContext } from "react-hook-form";
-import type { TargetsEstimateResponse } from "@mealplanner/shared";
+import type { BodyMeasurementsDto, TargetsEstimateResponse } from "@mealplanner/shared";
 import { Button } from "../../../../shared/ui/Button/Button";
 import { Fieldset } from "../../../../shared/ui/Fieldset/Fieldset";
 import { RadioCard } from "../../../../shared/ui/RadioCard/RadioCard";
+import plannerService from "../../api/plannerService";
 import type { NutritionTargetsFormSlice } from "../models/NutritionTargetsFormSlice";
 
 // How the user sets targets (PRD FR-2). A UI choice only; it is not sent with the form.
 type TargetMethod = "manual" | "estimate";
 
-// TEMPORARY: stands in for POST api/planner/settings/estimate-targets until the request is wired up.
-// The macros add up to the calories, like a real estimate.
-const DUMMY_SUGGESTED_TARGETS: TargetsEstimateResponse["suggestedTargets"] = {
-    targetKcal: 2500,
-    proteinG: 180,
-    carbsG: 280,
-    fatG: 73,
-};
-
 type EstimateTargetsOptionProps = {
+    /** What the estimate is worked out from. Missing or incomplete: the button is disabled. */
+    bodyMeasurements: BodyMeasurementsDto | undefined;
     /** Page-specific details shown at the top of the estimate panel, e.g. the body measurements used. */
     children?: ReactNode;
 };
@@ -28,7 +23,7 @@ type EstimateTargetsOptionProps = {
  * Lets the user choose between entering targets and estimating them. The estimate fills the daily
  * targets in the form (the goal stays as chosen); the user can still adjust them before saving.
  */
-export function EstimateTargetsOption({ children }: EstimateTargetsOptionProps) {
+export function EstimateTargetsOption({ bodyMeasurements, children }: EstimateTargetsOptionProps) {
     const { setValue } = useFormContext<NutritionTargetsFormSlice>();
     const [method, setMethod] = useState<TargetMethod>("manual");
     const radioName = useId();
@@ -40,6 +35,12 @@ export function EstimateTargetsOption({ children }: EstimateTargetsOptionProps) 
         setValue("nutritionTargets.carbsG", carbsG, options);
         setValue("nutritionTargets.fatG", fatG, options);
     };
+
+    // Estimates are calculated on the server (PRD FR-3).
+    const { mutate: estimateTargets, isPending, isError } = useMutation<TargetsEstimateResponse, Error, BodyMeasurementsDto>({
+        mutationFn: plannerService.estimateTargets,
+        onSuccess: ({ suggestedTargets }) => applyEstimate(suggestedTargets),
+    });
 
     return (
         <div className="flex flex-col gap-4">
@@ -73,11 +74,24 @@ export function EstimateTargetsOption({ children }: EstimateTargetsOptionProps) 
                         deficit or surplus for your goal; adjust the numbers below if you want one.
                     </p>
 
-                    <div>
-                        {/* Estimates are calculated on the server (PRD FR-3); dummy values until the request is wired up. */}
-                        <Button variant="secondary" size="sm" onClick={() => applyEstimate(DUMMY_SUGGESTED_TARGETS)}>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={!bodyMeasurements}
+                            isLoading={isPending}
+                            onClick={() => bodyMeasurements && estimateTargets(bodyMeasurements)}
+                        >
                             Estimate my calories
                         </Button>
+                        {!bodyMeasurements && (
+                            <p className="text-sm text-muted-foreground">Add your body measurements first.</p>
+                        )}
+                        {isError && (
+                            <p role="alert" className="text-sm font-medium text-danger">
+                                We couldn't estimate your calories. Please try again.
+                            </p>
+                        )}
                     </div>
 
                     <p className="flex items-start gap-2 text-xs text-muted-foreground">

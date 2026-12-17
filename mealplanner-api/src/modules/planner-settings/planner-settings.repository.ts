@@ -12,19 +12,23 @@ export class PlannerSettingsRepository {
   }
 
   /**
-   * Updates the sent fields in one write. A sent avoidedCatalogFoodIds list replaces
-   * the user's links in the join table (`set`); leaving it out keeps them.
+   * Writes the sent sections in one update; a section left out keeps its columns.
+   * A sent foodsToAvoid replaces both the allergens and the links in the join table (`set`).
    */
   updateByUserId(
     userId: string,
-    { avoidedCatalogFoodIds, ...columns }: UpdatePlannerSettingsDto,
+    { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget, isAutoGenerateEnabled }: UpdatePlannerSettingsDto,
   ): Promise<PlannerSettingsWithAvoidedFoods> {
     return this.prisma.plannerSettings.update({
       where: { userId },
       data: {
-        ...columns,
-        ...(avoidedCatalogFoodIds && {
-          avoidedCatalogFoods: { set: avoidedCatalogFoodIds.map((id) => ({ id })) },
+        ...nutritionTargets,
+        ...eatingStyle,
+        weeklyBudget,
+        isAutoGenerateEnabled,
+        ...(foodsToAvoid && {
+          avoidedAllergens: foodsToAvoid.allergens,
+          avoidedCatalogFoods: { set: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
         }),
       },
       include: avoidedCatalogFoodIdsInclude,

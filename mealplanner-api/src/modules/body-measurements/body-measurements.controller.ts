@@ -18,7 +18,7 @@ export class BodyMeasurementsController {
   }
 
   @Patch()
-  update(
+  updateMine(
     @CurrentUserId() userId: string,
     @Body({ schema: updateBodyMeasurementsSchema }) body: UpdateBodyMeasurementsDto,
   ): Promise<BodyMeasurementsDto> {

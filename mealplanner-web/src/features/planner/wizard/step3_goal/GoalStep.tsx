@@ -1,5 +1,6 @@
 import { useFormContext, useWatch } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { bodyMeasurementsSchema } from "@mealplanner/shared";
 import { DailyTargetsFields } from "../../shared/components/DailyTargetsFields";
 import { EstimateTargetsOption } from "../../shared/components/EstimateTargetsOption";
 import { GoalTypeField } from "../../shared/components/GoalTypeField";
@@ -13,6 +14,8 @@ const isPositive = (value: unknown): value is number =>
 export default function GoalStep() {
     const { control } = useFormContext<SignUpFormStepsValues>();
     const body = useWatch({ control, name: "bodyMeasurements" });
+    // Only a complete, valid step 2 can be estimated from.
+    const completeBody = bodyMeasurementsSchema.safeParse(body);
 
     const bodySummary = [
         { label: "Age", value: isPositive(body?.age) ? `${body.age}` : undefined },
@@ -26,7 +29,7 @@ export default function GoalStep() {
         <div className="flex flex-col gap-8">
             <GoalTypeField />
 
-            <EstimateTargetsOption>
+            <EstimateTargetsOption bodyMeasurements={completeBody.success ? completeBody.data : undefined}>
                 <div className="flex items-baseline justify-between gap-3">
                     <p className="text-sm font-semibold text-foreground">Your details from step 2</p>
                     <Link

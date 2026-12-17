@@ -23,11 +23,11 @@ export class AuthService {
   }
 
   /**
-   * Creates the account with every onboarding step, then signs the new user in.
+   * Creates the account with its body measurements and planner settings, then signs the new user in.
    * 400 if an avoided catalog food does not exist, 409 if the email is taken.
    */
   async signUp(signUp: SignUpDto) {
-    await this.foodsService.assertCatalogFoodsExist(signUp.foodsToAvoid.catalogFoodIds);
+    await this.foodsService.assertCatalogFoodsExist(signUp.plannerSettings.foodsToAvoid.catalogFoodIds);
     const passwordHash: string = await this.passwordHasher.hash(signUp.account.password);
     const createdUser: UserDto | null = await this.usersRepository.createWithProfile(signUp, passwordHash);
     if (!createdUser) {

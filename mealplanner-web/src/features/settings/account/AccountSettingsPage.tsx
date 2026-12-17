@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { MailIcon, UploadIcon, UserIcon } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { updateAccountSchema, type UpdateAccountDto } from "@mealplanner/shared";
+import { updateAccountSchema, type UpdateAccountDto, type UserResponse } from "@mealplanner/shared";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Input } from "../../../shared/ui/Input/Input";
 import { zodResolver } from "../../../shared/utils/zodResolver";
-import { SettingsSaveBar } from "../../planner/settings/SettingsSaveBar";
+import authService from "../../auth/api/authService";
+import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
+import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
 
 const ACCOUNT_QUERY_KEY = ["account"];
 
@@ -14,12 +16,19 @@ const AVATAR_IMAGE_TYPES = ["image/jpeg", "image/png"];
 const AVATAR_MAX_SIZE_MB = 2;
 const BYTES_PER_MB = 1024 * 1024;
 
-// TEMPORARY: stands in for GET api/users/me until the web app has a signed-in session.
-const SAMPLE_ACCOUNT: UpdateAccountDto = { avatarUrl: null, firstName: "Jane", lastName: "Doe", email: "jane@example.com" };
+// The editable fields of the account.
+const toAccountFormValues = ({ firstName, lastName, email, avatarUrl }: UserResponse): UpdateAccountDto => ({
+    firstName,
+    lastName,
+    email,
+    avatarUrl,
+});
 
 /** /settings/account: name and email. The password is changed on the security tab. */
 export default function AccountSettingsPage() {
     const queryClient = useQueryClient();
+
+    const accountQuery = useQuery({ queryKey: ACCOUNT_QUERY_KEY, queryFn: authService.getMe });
 
     const {
         register,
@@ -28,7 +37,8 @@ export default function AccountSettingsPage() {
         watch,
         formState: { errors, isDirty },
     } = useForm<UpdateAccountDto>({
-        defaultValues: SAMPLE_ACCOUNT,
+        // Fills the form once the account arrives, and again after each save.
+        values: accountQuery.data ? toAccountFormValues(accountQuery.data) : undefined,
         resolver: zodResolver(updateAccountSchema),
     });
     const avatarUrl = watch("avatarUrl");
@@ -60,14 +70,16 @@ export default function AccountSettingsPage() {
         setPickedImageUrl(URL.createObjectURL(image));
     };
 
-    // PATCH api/users/me, wired up once the web app has a session.
-    const { mutate: sendData, isPending, isError } = useMutation<void, Error, UpdateAccountDto>({
-        mutationFn: async () => { },
-        onSuccess: (_data, savedAccount) => {
-            reset(savedAccount);
+    const { mutate: sendData, isPending, isError } = useMutation<UserResponse, Error, UpdateAccountDto>({
+        mutationFn: authService.updateMe,
+        onSuccess: (savedAccount) => {
+            reset(toAccountFormValues(savedAccount));
             queryClient.invalidateQueries({ queryKey: ACCOUNT_QUERY_KEY });
         },
     });
+
+    if (accountQuery.isPending) return <SettingsPageSkeleton />;
+    if (accountQuery.isError) return <SettingsLoadError />;
 
     return (
         <form noValidate onSubmit={handleSubmit((values) => sendData(values))} className="flex w-full flex-col gap-6">

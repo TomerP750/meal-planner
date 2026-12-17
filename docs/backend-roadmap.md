@@ -8,10 +8,12 @@ Last updated: 2026-12-16
 ## Done
 
 - [x] Auth: sign-up with all onboarding data in one transaction, sign-in, refresh, sign-out (`api/auth`)
+  - sign-up body: `{ account, bodyMeasurements, plannerSettings }`, settings in sections (2026-12-17)
 - [x] Account: get, update, change password, delete (`api/users/me`)
 - [x] Body measurements: get and update (`api/body-measurements`)
 - [x] Planner settings: get and update (`api/planner/settings`)
-  - goal and daily targets, with the 4P + 4C + 9F check on the merged values
+  - sections (`nutritionTargets`, `eatingStyle`, `foodsToAvoid`, `weeklyBudget`, `isAutoGenerateEnabled`); an update sends whole sections (2026-12-17)
+  - goal and daily targets, with the 4P + 4C + 9F check on the sent section
   - eating style, weekly budget, automatic weekly generation switch
   - foods to avoid: allergens + catalog foods (many-to-many, replaced with `set`)
 - [x] Calorie estimate, public, saves nothing (`POST api/planner/settings/estimate-targets`)
@@ -106,7 +108,6 @@ Last updated: 2026-12-16
 
 ## Small leftovers
 
-- [ ] Rename `update` to `updateMine` in body measurements and planner settings controllers (naming rule in `.claude/rules/backend.md`).
 - [ ] Update `PRD.md`: My Foods replaced by My Recipes and postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), no plan status or day tolerances (FR-6, acceptance criteria 1–2), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
 - [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, meal plans service and totals helpers, and running the existing suites.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).

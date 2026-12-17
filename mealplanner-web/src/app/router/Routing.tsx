@@ -2,17 +2,17 @@ import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
-import { SettingsLayout } from "../../layouts/SettingsLayout/SettingsLayout";
+import { SettingsLayout } from "../../features/settings/SettingsLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
 // Loads with the app, not lazily: a suspending step would unmount PlannerWizardPage and reset its form.
 import { OnboardingStepRoute } from "../../features/planner/components/OnboardingStepRoute";
 
 const DashboardPage = lazy(() => import("../../features/dashboard/pages/DashboardPage"));
 const PlannerWizardPage = lazy(() => import("../../features/planner/wizard/PlannerWizardPage"));
-const PlannerSettingsPage = lazy(() => import("../../features/planner/settings/PlannerSettingsPage"));
-const BodyMeasurementsSettingsPage = lazy(() => import("../../features/planner/settings/BodyMeasurementsSettingsPage"));
-const AccountSettingsPage = lazy(() => import("../../features/auth/pages/AccountSettingsPage"));
-const SecuritySettingsPage = lazy(() => import("../../features/auth/pages/SecuritySettingsPage"));
+const PlannerSettingsPage = lazy(() => import("../../features/settings/planner/PlannerSettingsPage"));
+const BodyMeasurementsSettingsPage = lazy(() => import("../../features/settings/body/BodyMeasurementsSettingsPage"));
+const AccountSettingsPage = lazy(() => import("../../features/settings/account/AccountSettingsPage"));
+const SecuritySettingsPage = lazy(() => import("../../features/settings/security/SecuritySettingsPage"));
 const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
 const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));

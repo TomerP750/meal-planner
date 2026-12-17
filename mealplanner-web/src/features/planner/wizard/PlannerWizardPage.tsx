@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
+import type { SignUpDto } from "@mealplanner/shared";
+import authService from "../../auth/api/authService";
 import { AuthLogo } from "../../auth/components/AuthLogo";
 import { OnboardingPanel } from "../components/OnboardingPanel";
 import { OnboardingStepper } from "../components/OnboardingStepper";
 import { ONBOARDING_STEPS, onboardingStepIndex, onboardingStepUrl } from "../constants/onboardingSteps";
-import type { SignUpFormStepsValues } from "../shared/models/SignUpFormStepsValues";
+import { toSignUpDto, type SignUpFormStepsValues } from "../shared/models/SignUpFormStepsValues";
 
 /**
  * Sign-up wizard layout: one form around every step route (/auth/sign-up/account ... /auth/sign-up/budget).
@@ -24,6 +27,12 @@ export default function PlannerWizardPage() {
         },
     });
 
+    // The last step sends the account, body measurements and planner settings together.
+    const { mutate: signUp, isError: isSignUpError } = useMutation<unknown, Error, SignUpDto>({
+        mutationFn: authService.signUp,
+        onSuccess: () => navigate("/dashboard"),
+    });
+
     const step = onboardingStepIndex(params.step);
 
     // The URL is user input: no step, or one not reached yet (e.g. after a refresh, which resets
@@ -32,10 +41,10 @@ export default function PlannerWizardPage() {
         return <Navigate to={onboardingStepUrl(furthestStep)} replace />;
     }
 
-    const onSubmit = () => {
+    const onSubmit = (values: SignUpFormStepsValues) => {
         const next = step + 1;
         if (next === ONBOARDING_STEPS.length) {
-            // Sending to the API is wired up with the budget step.
+            signUp(toSignUpDto(values));
             return;
         }
         setFurthestStep((current) => Math.max(current, next));
@@ -52,7 +61,12 @@ export default function PlannerWizardPage() {
                     <AuthLogo />
                     <OnboardingStepper />
                 </div>
-                <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+                <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-3">
+                    {isSignUpError && (
+                        <p role="alert" className="rounded-xl bg-danger-surface p-3 text-sm font-medium text-danger">
+                            Your account couldn't be created. Please try again.
+                        </p>
+                    )}
                     <OnboardingPanel />
                 </form>
             </div>

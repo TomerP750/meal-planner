@@ -1,40 +1,44 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 import { bodyMeasurementsSchema, type BodyMeasurementsDto, type UpdateBodyMeasurementsDto } from "@mealplanner/shared";
 import { zodResolver } from "../../../shared/utils/zodResolver";
-import { BodyMeasurementsFields } from "../shared/components/BodyMeasurementsFields";
-import { SettingsSaveBar } from "./SettingsSaveBar";
-
-const BODY_MEASUREMENTS_QUERY_KEY = ["body-measurements"];
+import plannerService from "../../planner/api/plannerService";
+import { BODY_MEASUREMENTS_QUERY_KEY } from "../../planner/constants/queryKeys";
+import { BodyMeasurementsFields } from "../../planner/shared/components/BodyMeasurementsFields";
+import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
+import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
 
 // The shared field group reads its values at `bodyMeasurements`.
 const bodyMeasurementsFormSchema = z.object({ bodyMeasurements: bodyMeasurementsSchema });
 type BodyMeasurementsFormValues = { bodyMeasurements: BodyMeasurementsDto };
 
-// TEMPORARY: stands in for GET api/body-measurements until the web app has a signed-in session.
-const SAMPLE_BODY_MEASUREMENTS: BodyMeasurementsFormValues = {
-    bodyMeasurements: { heightCm: 178, weightKg: 80, age: 30, activityLevel: "MODERATE", equationOption: "MALE" },
-};
-
 /** /settings/body: the details calorie estimates are worked out from. Saved apart from the planner settings. */
 export default function BodyMeasurementsSettingsPage() {
     const queryClient = useQueryClient();
 
+    const bodyQuery = useQuery({
+        queryKey: BODY_MEASUREMENTS_QUERY_KEY,
+        queryFn: plannerService.getBodyMeasurements,
+    });
+
     const form = useForm<BodyMeasurementsFormValues>({
-        defaultValues: SAMPLE_BODY_MEASUREMENTS,
+        // Fills the form once the measurements arrive, and again after each save.
+        values: bodyQuery.data ? { bodyMeasurements: bodyQuery.data } : undefined,
         resolver: zodResolver(bodyMeasurementsFormSchema),
     });
-    const { handleSubmit, reset, getValues, formState: { isDirty } } = form;
+    const { handleSubmit, reset, formState: { isDirty } } = form;
 
-    // PATCH api/body-measurements, wired up once the web app has a session.
-    const { mutate: sendData, isPending, isError } = useMutation<void, Error, UpdateBodyMeasurementsDto>({
-        mutationFn: async () => { },
-        onSuccess: () => {
-            reset(getValues());
+    const { mutate: sendData, isPending, isError } = useMutation<BodyMeasurementsDto, Error, UpdateBodyMeasurementsDto>({
+        mutationFn: plannerService.updateBodyMeasurements,
+        onSuccess: (savedMeasurements) => {
+            reset({ bodyMeasurements: savedMeasurements });
             queryClient.invalidateQueries({ queryKey: BODY_MEASUREMENTS_QUERY_KEY });
         },
     });
+
+    if (bodyQuery.isPending) return <SettingsPageSkeleton />;
+    if (bodyQuery.isError) return <SettingsLoadError />;
 
     return (
         <FormProvider {...form}>

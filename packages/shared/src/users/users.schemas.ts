@@ -17,6 +17,18 @@ export const updateAccountSchema = accountSchema
 
 export type UpdateAccountDto = z.infer<typeof updateAccountSchema>;
 
+/** What GET and PATCH /api/users/me return: the account without its password hash. Dates are ISO strings. */
+export type UserResponse = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl: string | null;
+  role: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export const NEW_PASSWORD_MAX_LENGTH = 16;
 
 const CONTAINS_LETTER = /[A-Za-z]/;

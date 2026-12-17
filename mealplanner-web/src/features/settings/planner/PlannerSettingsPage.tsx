@@ -1,39 +1,52 @@
 import { BanIcon, RefreshCwIcon, TargetIcon, UtensilsIcon, WalletIcon } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
-import { updatePlannerSettingsSchema, type UpdatePlannerSettingsDto } from "@mealplanner/shared";
+import { updatePlannerSettingsSchema, type PlannerSettingsDto, type UpdatePlannerSettingsDto } from "@mealplanner/shared";
 import { zodResolver } from "../../../shared/utils/zodResolver";
-import { DailyTargetsFields } from "../shared/components/DailyTargetsFields";
-import { EatingStyleFields } from "../shared/components/EatingStyleFields";
-import { EstimateTargetsOption } from "../shared/components/EstimateTargetsOption";
-import { FoodsToAvoidFields } from "../shared/components/FoodsToAvoidFields";
-import { GoalTypeField } from "../shared/components/GoalTypeField";
-import { WeeklyBudgetField } from "../shared/components/WeeklyBudgetField";
+import plannerService from "../../planner/api/plannerService";
+import { BODY_MEASUREMENTS_QUERY_KEY, PLANNER_SETTINGS_QUERY_KEY } from "../../planner/constants/queryKeys";
+import { DailyTargetsFields } from "../../planner/shared/components/DailyTargetsFields";
+import { EatingStyleFields } from "../../planner/shared/components/EatingStyleFields";
+import { EstimateTargetsOption } from "../../planner/shared/components/EstimateTargetsOption";
+import { FoodsToAvoidFields } from "../../planner/shared/components/FoodsToAvoidFields";
+import { GoalTypeField } from "../../planner/shared/components/GoalTypeField";
+import { WeeklyBudgetField } from "../../planner/shared/components/WeeklyBudgetField";
+import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
+import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
+import { SettingsSection } from "../shared/components/SettingsSection";
 import { AutoGenerateToggle } from "./AutoGenerateToggle";
-import { SettingsSaveBar } from "./SettingsSaveBar";
-import { SettingsSection } from "./SettingsSection";
-import { SAMPLE_PLANNER_SETTINGS } from "./plannerSettingsForm";
-
-const PLANNER_SETTINGS_QUERY_KEY = ["planner-settings"];
 
 /** /settings/planner: edit what every weekly plan is built from. A save bar appears once something changed. */
 export default function PlannerSettingsPage() {
     const queryClient = useQueryClient();
 
+    const settingsQuery = useQuery({
+        queryKey: PLANNER_SETTINGS_QUERY_KEY,
+        queryFn: plannerService.getPlannerSettings,
+    });
+    // The estimate is worked out from the saved body measurements (their own tab).
+    const { data: bodyMeasurements } = useQuery({
+        queryKey: BODY_MEASUREMENTS_QUERY_KEY,
+        queryFn: plannerService.getBodyMeasurements,
+    });
+
     const form = useForm<UpdatePlannerSettingsDto>({
-        defaultValues: SAMPLE_PLANNER_SETTINGS,
+        values: settingsQuery.data,
         resolver: zodResolver(updatePlannerSettingsSchema),
     });
+    
     const { handleSubmit, reset, formState: { isDirty } } = form;
 
-    // PATCH api/planner/settings, wired up once the web app has a session.
-    const { mutate: sendData, isPending, isError } = useMutation<void, Error, UpdatePlannerSettingsDto>({
-        mutationFn: async () => { },
-        onSuccess: (_data, savedSettings) => {
+    const { mutate: sendData, isPending, isError } = useMutation<PlannerSettingsDto, Error, UpdatePlannerSettingsDto>({
+        mutationFn: plannerService.updatePlannerSettings,
+        onSuccess: (savedSettings) => {
             reset(savedSettings);
             queryClient.invalidateQueries({ queryKey: PLANNER_SETTINGS_QUERY_KEY });
         },
     });
+
+    if (settingsQuery.isPending) return <SettingsPageSkeleton />;
+    if (settingsQuery.isError) return <SettingsLoadError />;
 
     return (
         <FormProvider {...form}>
@@ -52,7 +65,7 @@ export default function PlannerSettingsPage() {
                 >
                     <div className="flex flex-col gap-8">
                         <GoalTypeField />
-                        <EstimateTargetsOption />
+                        <EstimateTargetsOption bodyMeasurements={bodyMeasurements} />
                         <DailyTargetsFields />
                     </div>
                 </SettingsSection>

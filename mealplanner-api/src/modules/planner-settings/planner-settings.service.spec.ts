@@ -5,7 +5,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from './dto/planner-settings.dto';
 import { PlannerSettingsRepository } from './planner-settings.repository';
-import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
+import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -33,18 +33,10 @@ const storedPlannerSettings: PlannerSettingsWithAvoidedFoods = {
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
 };
 
-const expectedPlannerSettings: PlannerSettingsResponse = {
-  goalType: 'MAINTAIN',
-  targetKcal: 2400,
-  proteinG: 150,
-  carbsG: 250,
-  fatG: 89,
-  mealsPerDay: 4,
-  includeSnack: false,
-  dietType: 'OMNIVORE',
-  varietyStyle: 'VARIETY',
-  avoidedAllergens: ['GLUTEN'],
-  avoidedCatalogFoodIds: [APPLE_ID],
+const expectedPlannerSettings: PlannerSettingsDto = {
+  nutritionTargets: { goalType: 'MAINTAIN', targetKcal: 2400, proteinG: 150, carbsG: 250, fatG: 89 },
+  eatingStyle: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
+  foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [APPLE_ID] },
   weeklyBudget: '350.5',
   isAutoGenerateEnabled: false,
 };
@@ -74,21 +66,31 @@ describe('PlannerSettingsService', () => {
     service = module.get(PlannerSettingsService);
   });
 
-  /** Makes the mocked update return the stored settings with the changes applied. */
-  function mockUpdateApplying(changes: UpdatePlannerSettingsDto): void {
-    const { weeklyBudget, avoidedCatalogFoodIds, ...otherChanges } = changes;
+  /** Makes the mocked update return the stored row with the sent sections written to its columns. */
+  function mockUpdateApplying({
+    nutritionTargets,
+    eatingStyle,
+    foodsToAvoid,
+    weeklyBudget,
+    isAutoGenerateEnabled,
+  }: UpdatePlannerSettingsDto): void {
     plannerSettingsRepository.updateByUserId.mockResolvedValue({
       ...storedPlannerSettings,
-      ...otherChanges,
+      ...nutritionTargets,
+      ...eatingStyle,
+      ...(isAutoGenerateEnabled === undefined ? {} : { isAutoGenerateEnabled }),
       ...(weeklyBudget === undefined ? {} : { weeklyBudget: new Prisma.Decimal(weeklyBudget) }),
-      ...(avoidedCatalogFoodIds === undefined
+      ...(foodsToAvoid === undefined
         ? {}
-        : { avoidedCatalogFoods: avoidedCatalogFoodIds.map((id) => ({ id })) }),
+        : {
+            avoidedAllergens: foodsToAvoid.allergens,
+            avoidedCatalogFoods: foodsToAvoid.catalogFoodIds.map((id) => ({ id })),
+          }),
     });
   }
 
   describe('getByUserId', () => {
-    it('returns the targets and eating style, without foods to avoid, ids or timestamps', async () => {
+    it('returns the settings grouped into sections, without ids or timestamps', async () => {
       await expect(service.getByUserId(USER_ID)).resolves.toEqual(expectedPlannerSettings);
       expect(plannerSettingsRepository.findByUserId).toHaveBeenCalledWith(USER_ID);
     });
@@ -101,16 +103,18 @@ describe('PlannerSettingsService', () => {
   });
 
   describe('update', () => {
-    it('saves only the sent eating-style fields and returns the updated settings', async () => {
-      const changes: UpdatePlannerSettingsDto = { mealsPerDay: 5, includeSnack: true };
+    it('saves the sent eating style section and returns the updated settings', async () => {
+      const changes: UpdatePlannerSettingsDto = {
+        eatingStyle: { mealsPerDay: 5, includeSnack: true, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
+      };
       mockUpdateApplying(changes);
 
       await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedPlannerSettings, ...changes });
       expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('replaces the avoided foods with the sent list after checking they are in the catalog', async () => {
-      const changes: UpdatePlannerSettingsDto = { avoidedAllergens: [], avoidedCatalogFoodIds: [ORANGE_ID] };
+    it('replaces the foods to avoid with the sent section after checking the foods are in the catalog', async () => {
+      const changes: UpdatePlannerSettingsDto = { foodsToAvoid: { allergens: [], catalogFoodIds: [ORANGE_ID] } };
       mockUpdateApplying(changes);
 
       await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedPlannerSettings, ...changes });
@@ -121,9 +125,9 @@ describe('PlannerSettingsService', () => {
     it('rejects avoided foods that are not in the catalog, and writes nothing', async () => {
       foodsService.assertCatalogFoodsExist.mockRejectedValue(new BadRequestException());
 
-      await expect(service.update(USER_ID, { avoidedCatalogFoodIds: [ORANGE_ID] })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.update(USER_ID, { foodsToAvoid: { allergens: [], catalogFoodIds: [ORANGE_ID] } }),
+      ).rejects.toThrow(BadRequestException);
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
 
@@ -135,30 +139,29 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('saves a calorie change that still matches the stored macros within 10%', async () => {
-      const changes: UpdatePlannerSettingsDto = { targetKcal: 2500 };
-      mockUpdateApplying(changes);
-
-      await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedPlannerSettings, ...changes });
-    });
-
-    it('accepts calories and macros changed together when they add up', async () => {
+    it('saves new targets whose macros add up to the calories', async () => {
       // 4 × 180 + 4 × 300 + 9 × 100 = 2820 kcal.
-      const changes: UpdatePlannerSettingsDto = { targetKcal: 2800, proteinG: 180, carbsG: 300, fatG: 100 };
+      const changes: UpdatePlannerSettingsDto = {
+        nutritionTargets: { goalType: 'GAIN_MUSCLE', targetKcal: 2800, proteinG: 180, carbsG: 300, fatG: 100 },
+      };
       mockUpdateApplying(changes);
 
       await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedPlannerSettings, ...changes });
     });
 
-    it('rejects a calorie change that no longer matches the stored macros, and writes nothing', async () => {
-      await expect(service.update(USER_ID, { targetKcal: 3000 })).rejects.toThrow(BadRequestException);
+    it('rejects targets whose macros do not add up to the calories, and writes nothing', async () => {
+      const changes: UpdatePlannerSettingsDto = {
+        nutritionTargets: { ...expectedPlannerSettings.nutritionTargets, targetKcal: 3000 },
+      };
+
+      await expect(service.update(USER_ID, changes)).rejects.toThrow(BadRequestException);
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
 
     it('rejects with not found and writes nothing when the user has no settings', async () => {
       plannerSettingsRepository.findByUserId.mockResolvedValue(null);
 
-      await expect(service.update(USER_ID, { mealsPerDay: 5 })).rejects.toThrow(NotFoundException);
+      await expect(service.update(USER_ID, { isAutoGenerateEnabled: true })).rejects.toThrow(NotFoundException);
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
   });

@@ -5,7 +5,7 @@ import {
   bodyMeasurementsSchema,
   updatePlannerSettingsSchema,
   type BodyMeasurementsDto,
-  type PlannerSettingsResponse,
+  type PlannerSettingsDto,
   type TargetsEstimateResponse,
   type UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
@@ -17,19 +17,19 @@ export class PlannerSettingsController {
   constructor(private readonly plannerSettingsService: PlannerSettingsService) {}
 
   @Get()
-  getMine(@CurrentUserId() userId: string): Promise<PlannerSettingsResponse> {
+  getMine(@CurrentUserId() userId: string): Promise<PlannerSettingsDto> {
     return this.plannerSettingsService.getByUserId(userId);
   }
 
   @Patch()
-  update(
+  updateMine(
     @CurrentUserId() userId: string,
     @Body({ schema: updatePlannerSettingsSchema }) body: UpdatePlannerSettingsDto,
-  ): Promise<PlannerSettingsResponse> {
+  ): Promise<PlannerSettingsDto> {
     return this.plannerSettingsService.update(userId, body);
   }
 
-  // Public: onboarding step 3 asks for an estimate before the account exists. Saves nothing.
+  // Public: the sign-up wizard (goal step) asks for an estimate before the account exists. Saves nothing.
   @Public()
   @Post('estimate-targets')
   @HttpCode(200)

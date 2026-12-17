@@ -1,6 +1,6 @@
 export {
   updatePlannerSettingsSchema,
-  type PlannerSettingsResponse,
+  type PlannerSettingsDto,
   type UpdatePlannerSettingsDto,
   // The estimate takes body measurements in the request, so onboarding can call it before sign-up.
   bodyMeasurementsSchema,

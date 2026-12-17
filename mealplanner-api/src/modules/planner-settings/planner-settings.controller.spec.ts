@@ -1,23 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlannerSettingsController } from './planner-settings.controller';
-import type { PlannerSettingsResponse, UpdatePlannerSettingsDto } from './planner-settings.schemas';
+import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 
-const plannerSettings: PlannerSettingsResponse = {
-  goalType: 'MAINTAIN',
-  targetKcal: 2400,
-  proteinG: 150,
-  carbsG: 250,
-  fatG: 89,
-  mealsPerDay: 4,
-  includeSnack: false,
-  dietType: 'OMNIVORE',
-  varietyStyle: 'VARIETY',
-  avoidedAllergens: [],
-  avoidedCatalogFoodIds: [],
+const plannerSettings: PlannerSettingsDto = {
+  nutritionTargets: { goalType: 'MAINTAIN', targetKcal: 2400, proteinG: 150, carbsG: 250, fatG: 89 },
+  eatingStyle: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
+  foodsToAvoid: { allergens: [], catalogFoodIds: [] },
   weeklyBudget: '500',
   isAutoGenerateEnabled: false,
 };
@@ -48,9 +40,11 @@ describe('PlannerSettingsController', () => {
   });
 
   it('updates the signed-in user’s settings with the sent body', async () => {
-    const changes: UpdatePlannerSettingsDto = { varietyStyle: 'MEAL_PREP' };
+    const changes: UpdatePlannerSettingsDto = {
+      eatingStyle: { ...plannerSettings.eatingStyle, varietyStyle: 'MEAL_PREP' },
+    };
 
-    await expect(controller.update(USER_ID, changes)).resolves.toEqual(plannerSettings);
+    await expect(controller.updateMine(USER_ID, changes)).resolves.toEqual(plannerSettings);
     expect(plannerSettingsService.update).toHaveBeenCalledWith(USER_ID, changes);
   });
 });

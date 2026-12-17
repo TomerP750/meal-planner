@@ -4,6 +4,7 @@ import { changePasswordSchema, NEW_PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, typ
 import { Button } from "../../../shared/ui/Button/Button";
 import { PasswordInput } from "../../../shared/ui/PasswordInput/PasswordInput";
 import { zodResolver } from "../../../shared/utils/zodResolver";
+import authService from "../../auth/api/authService";
 
 // The confirmation must match before the request is sent.
 const changePasswordFormSchema = changePasswordSchema.refine(
@@ -25,9 +26,8 @@ export default function SecuritySettingsPage() {
         resolver: zodResolver(changePasswordFormSchema),
     });
 
-    // POST api/users/me/password, wired up once the web app has a session.
     const { mutate: sendData, isPending, isError, isSuccess } = useMutation<void, Error, ChangePasswordDto>({
-        mutationFn: async () => { },
+        mutationFn: authService.changeMyPassword,
         onSuccess: () => reset(EMPTY_PASSWORDS),
     });
 

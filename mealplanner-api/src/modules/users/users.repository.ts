@@ -32,7 +32,8 @@ export class UsersRepository {
    * is stored. Returns null when the email is already taken.
    */
   async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<UserDto | null> {
-    const { account, bodyMeasurements, nutritionTargets, plannerSettings, foodsToAvoid } = signUp;
+    const { account, bodyMeasurements, plannerSettings } = signUp;
+    const { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget } = plannerSettings;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...accountFields } = account;
     try {
@@ -41,11 +42,12 @@ export class UsersRepository {
           ...accountFields,
           passwordHash,
           bodyMeasurements: { create: bodyMeasurements },
-          // Targets and foods to avoid are separate sign-up steps but are stored on planner settings.
+          // The settings sections are stored as columns of one planner settings row.
           plannerSettings: {
             create: {
               ...nutritionTargets,
-              ...plannerSettings,
+              ...eatingStyle,
+              weeklyBudget,
               avoidedAllergens: foodsToAvoid.allergens,
               avoidedCatalogFoods: { connect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
             },
