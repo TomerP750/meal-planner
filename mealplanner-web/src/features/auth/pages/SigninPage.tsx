@@ -1,23 +1,49 @@
 import { MailIcon } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import type { SubmitHandler } from "react-hook-form";
-import type { SignInRequestDto } from "../models/SignInRequestDto";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { signInSchema, type SignInDto } from "@mealplanner/shared";
+import { useAuth } from "../context/AuthContext";
 import { AuthLogo } from "../components/AuthLogo";
 import { AuthHeading } from "../components/AuthHeading";
 import { AuthSwitchLink } from "../components/AuthSwitchLink";
 import { Input } from "../../../shared/ui/Input/Input";
 import { PasswordInput } from "../../../shared/ui/PasswordInput/PasswordInput";
 import { Button } from "../../../shared/ui/Button/Button";
+import { zodResolver } from "../../../shared/utils/zodResolver";
+
+const UNAUTHORIZED_STATUS = 401;
+const TOO_MANY_REQUESTS_STATUS = 429;
+
+/** What to tell the user when sign-in fails, by the API's status code. */
+function toSignInErrorMessage(error: Error): string {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if (status === UNAUTHORIZED_STATUS) {
+        return "Wrong email or password.";
+    }
+    if (status === TOO_MANY_REQUESTS_STATUS) {
+        return "Too many attempts. Please wait a few minutes and try again.";
+    }
+    return "You couldn't be signed in. Please try again.";
+}
 
 export default function SigninPage() {
+    const navigate = useNavigate();
+    const { signIn } = useAuth();
     const {
         register,
         handleSubmit,
-        formState: { errors, isSubmitting },
-    } = useForm<SignInRequestDto>();
+        formState: { errors },
+    } = useForm<SignInDto>({
+        defaultValues: { email: "", password: "" },
+        resolver: zodResolver(signInSchema),
+    });
 
-    // UI only: submission is not implemented yet.
-    const onSubmit: SubmitHandler<SignInRequestDto> = () => {};
+    const { mutate: sendSignIn, isPending, error } = useMutation<void, Error, SignInDto>({
+        mutationFn: signIn,
+        onSuccess: () => navigate("/dashboard"),
+    });
 
     return (
         <section aria-labelledby="signin-title" className="flex w-full max-w-sm flex-col gap-8">
@@ -31,7 +57,13 @@ export default function SigninPage() {
                 />
             </header>
 
-            <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+            <form noValidate onSubmit={handleSubmit((values) => sendSignIn(values))} className="flex flex-col gap-5">
+                {error && (
+                    <p role="alert" className="rounded-xl bg-danger-surface p-3 text-sm font-medium text-danger">
+                        {toSignInErrorMessage(error)}
+                    </p>
+                )}
+
                 <Input
                     label="Email"
                     type="email"
@@ -44,12 +76,13 @@ export default function SigninPage() {
 
                 <PasswordInput
                     label="Password"
+                    autoComplete="current-password"
                     placeholder="Enter your password"
                     error={errors.password?.message}
                     {...register("password")}
                 />
 
-                <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
+                <Button type="submit" isLoading={isPending} className="mt-2 w-full">
                     Sign in
                 </Button>
             </form>

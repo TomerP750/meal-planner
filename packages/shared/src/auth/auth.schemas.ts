@@ -19,8 +19,8 @@ export type SignUpDto = z.infer<typeof signUpSchema>;
 
 // No minimum here: a password set under an older rule still signs in.
 export const signInSchema = z.strictObject({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  email: z.string().trim().toLowerCase().pipe(z.email({ error: 'Enter a valid email' })),
+  password: z.string().min(1, { error: 'Enter your password' }).max(PASSWORD_MAX_LENGTH),
 });
 
 export type SignInDto = z.infer<typeof signInSchema>;

@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import type { SignUpDto } from "@mealplanner/shared";
-import authService from "../../auth/api/authService";
+import { useAuth } from "../../auth/context/AuthContext";
 import { AuthLogo } from "../../auth/components/AuthLogo";
 import { OnboardingPanel } from "../components/OnboardingPanel";
 import { OnboardingStepper } from "../components/OnboardingStepper";
@@ -17,6 +17,7 @@ import { toSignUpDto, type SignUpFormStepsValues } from "../shared/models/SignUp
 export default function PlannerWizardPage() {
     const navigate = useNavigate();
     const params = useParams();
+    const { signUp } = useAuth();
     const [furthestStep, setFurthestStep] = useState(0);
     const { handleSubmit, ...form } = useForm<SignUpFormStepsValues>({
         defaultValues: {
@@ -27,9 +28,10 @@ export default function PlannerWizardPage() {
         },
     });
 
-    // The last step sends the account, body measurements and planner settings together.
-    const { mutate: signUp, isError: isSignUpError } = useMutation<unknown, Error, SignUpDto>({
-        mutationFn: authService.signUp,
+    // The last step sends the account, body measurements and planner settings together,
+    // and signs the new user in (useAuth stores the token and the user).
+    const { mutateAsync: sendSignUp, isError: isSignUpError } = useMutation<void, Error, SignUpDto>({
+        mutationFn: signUp,
         onSuccess: () => navigate("/dashboard"),
     });
 
@@ -41,10 +43,12 @@ export default function PlannerWizardPage() {
         return <Navigate to={onboardingStepUrl(furthestStep)} replace />;
     }
 
-    const onSubmit = (values: SignUpFormStepsValues) => {
+    const onSubmit = async (values: SignUpFormStepsValues) => {
         const next = step + 1;
         if (next === ONBOARDING_STEPS.length) {
-            signUp(toSignUpDto(values));
+            // Awaited so the form's isSubmitting (the panel's button spinner) covers the request.
+            // A failure is shown through isSignUpError above, so it isn't rethrown here.
+            await sendSignUp(toSignUpDto(values)).catch(() => undefined);
             return;
         }
         setFurthestStep((current) => Math.max(current, next));
