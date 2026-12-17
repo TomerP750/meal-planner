@@ -2,14 +2,12 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AuthenticationModule } from '@nestjs/authentication';
 import { envSchema } from './config/env.schemas';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { accountEmail, llmThrottler } from './common/throttling';
 import { PrismaModule } from './infrastructure/database/prisma.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
-import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './modules/auth/auth.constants';
 import { UsersModule } from './modules/users/users.module';
 import { FoodsModule } from './modules/foods/foods.module';
 import { PlannerSettingsModule } from './modules/planner-settings/planner-settings.module';
@@ -19,21 +17,11 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
 @Module({
   imports: [
     // Loads .env.<NODE_ENV> (set by the npm scripts) and refuses to start if it doesn't
-    // match envSchema. Must stay first: AuthenticationModule below reads JWT_SECRET from process.env.
+    // match envSchema.
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env.${process.env.NODE_ENV}`,
       validationSchema: envSchema,
-    }),
-    // Its global guard protects every route; open ones opt out with @Public().
-    AuthenticationModule.forRoot({
-      accessToken: {
-        key: process.env.JWT_SECRET!,
-        issuer: 'mealplanner-api',
-        audience: 'mealplanner-web',
-        ttl: '15m',
-      },
-      refreshToken: { ttl: REFRESH_TOKEN_LIFETIME_MS, absoluteTtl: REFRESH_TOKEN_FAMILY_LIFETIME_MS },
     }),
     ThrottlerModule.forRoot([
       // Per IP address, on every route.

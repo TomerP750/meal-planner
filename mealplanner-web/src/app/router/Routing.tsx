@@ -1,10 +1,12 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
+import { LoadingPage } from "../../pages/LoadingPage/LoadingPage";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
 import { SettingsLayout } from "../../features/settings/SettingsLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
 import { ProtectedRoute } from "../../features/auth/components/ProtectedRoute";
+import { GuestRoute } from "../../features/auth/components/GuestRoute";
 // Loads with the app, not lazily: a suspending step would unmount PlannerWizardPage and reset its form.
 import { OnboardingStepRoute } from "../../features/planner/components/OnboardingStepRoute";
 
@@ -17,6 +19,7 @@ const SecuritySettingsPage = lazy(() => import("../../features/settings/security
 const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
 const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));
+const LandingPage = lazy(() => import("../../pages/LandingPage/LandingPage"));
 
 // Loading fallbacks live in each layout (MainLayout, AuthLayout) so the surrounding UI stays visible.
 export function Routing() {
@@ -25,7 +28,6 @@ export function Routing() {
             {/* Routes with the navbar, for signed-in users only */}
             <Route element={<ProtectedRoute />}>
                 <Route element={<MainLayout />}>
-                    <Route path="/" element={<DashboardPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/settings" element={<SettingsLayout />}>
                         <Route index element={<Navigate to="planner" replace />} />
@@ -40,12 +42,22 @@ export function Routing() {
                 </Route>
             </Route>
 
-            {/* Routes without the navbar */}
-            <Route path="/auth" element={<AuthLayout />}>
-                <Route path="sign-in" element={<SigninPage />} />
-                {/* Sign-up wizard: PlannerWizardPage holds the form; :step is a path from ONBOARDING_STEPS, rendered in its Outlet. */}
-                <Route path="sign-up" element={<PlannerWizardPage />}>
-                    <Route path=":step" element={<OnboardingStepRoute />} />
+            {/* Routes without the navbar, for signed-out visitors only (signed-in users go to the app) */}
+            <Route element={<GuestRoute />}>
+                <Route
+                    path="/"
+                    element={
+                        <Suspense fallback={<LoadingPage />}>
+                            <LandingPage />
+                        </Suspense>
+                    }
+                />
+                <Route path="/auth" element={<AuthLayout />}>
+                    <Route path="sign-in" element={<SigninPage />} />
+                    {/* Sign-up wizard: PlannerWizardPage holds the form; :step is a path from ONBOARDING_STEPS, rendered in its Outlet. */}
+                    <Route path="sign-up" element={<PlannerWizardPage />}>
+                        <Route path=":step" element={<OnboardingStepRoute />} />
+                    </Route>
                 </Route>
             </Route>
         </Routes>
