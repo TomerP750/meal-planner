@@ -4,6 +4,7 @@ import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
 import { SettingsLayout } from "../../features/settings/SettingsLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
+import { ProtectedRoute } from "../../features/auth/components/ProtectedRoute";
 // Loads with the app, not lazily: a suspending step would unmount PlannerWizardPage and reset its form.
 import { OnboardingStepRoute } from "../../features/planner/components/OnboardingStepRoute";
 
@@ -21,20 +22,22 @@ const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));
 export function Routing() {
     return (
         <Routes>
-            {/* Routes with the navbar */}
-            <Route element={<MainLayout />}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/settings" element={<SettingsLayout />}>
-                    <Route index element={<Navigate to="planner" replace />} />
-                    <Route path="planner" element={<PlannerSettingsPage />} />
-                    <Route path="body" element={<BodyMeasurementsSettingsPage />} />
-                    <Route path="account" element={<AccountSettingsPage />} />
-                    <Route path="security" element={<SecuritySettingsPage />} />
+            {/* Routes with the navbar, for signed-in users only */}
+            <Route element={<ProtectedRoute />}>
+                <Route element={<MainLayout />}>
+                    <Route path="/" element={<DashboardPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/settings" element={<SettingsLayout />}>
+                        <Route index element={<Navigate to="planner" replace />} />
+                        <Route path="planner" element={<PlannerSettingsPage />} />
+                        <Route path="body" element={<BodyMeasurementsSettingsPage />} />
+                        <Route path="account" element={<AccountSettingsPage />} />
+                        <Route path="security" element={<SecuritySettingsPage />} />
+                    </Route>
+                    <Route path="/recipes" element={<RecipesPage />} />
+                    <Route path="/grocery-list" element={<GroceryListPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
                 </Route>
-                <Route path="/recipes" element={<RecipesPage />} />
-                <Route path="/grocery-list" element={<GroceryListPage />} />
-                <Route path="*" element={<NotFoundPage />} />
             </Route>
 
             {/* Routes without the navbar */}
