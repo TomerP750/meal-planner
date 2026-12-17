@@ -107,13 +107,29 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Swap a meal by LLM | 🟡 Route, ownership and rate limit in place; generation not built |
 | Automatic weekly generation | ⬜ After generation |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
-| Docker, CI, deployment | ⬜ Not started |
+| Docker Compose for a one-command local run | ✅ |
+| CI, deployment | ⬜ Not started |
 
 ### Next up
 
 1. Fetch a plan by week, and connect the dashboard to it.
 2. Plan generation by LLM, validated and priced by the server, with a bounded number of retries.
 3. Swap a meal, then automatic weekly generation.
+
+## Run with Docker
+
+The quickest way to try it. Requires only Docker.
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:5173** and sign in with the demo account **`userOne@example.com`** / **`12345678`**, which comes with a sample week plan. Or create your own account.
+
+- Starts Postgres, Redis, the API (port 3000) and the web app (port 5173). Postgres and Redis are reachable only by the API, so nothing clashes with databases you already run.
+- On every start the API applies migrations and seeds the food catalog and the demo account (both safe to rerun).
+- No `.env` needed: the compose file has demo-only defaults. A root `.env` can override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SECRET`.
+- `docker compose down` stops it; `docker compose down -v` also deletes the data.
 
 ## Running locally
 

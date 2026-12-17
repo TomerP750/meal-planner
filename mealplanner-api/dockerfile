@@ -1,11 +1,28 @@
-
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
-COPY . .
+
+COPY package.json package-lock.json ./
+COPY mealplanner-api/package.json mealplanner-api/
+COPY mealplanner-web/package.json mealplanner-web/
+COPY packages/shared/package.json packages/shared/
+RUN npm ci
+
+# Only what this image runs, so edits elsewhere in the repo don't invalidate the cache.
+COPY packages/shared/ packages/shared/
+COPY mealplanner-api/ mealplanner-api/
+
+# The API imports @mealplanner/shared from its compiled dist/, which .dockerignore leaves out.
+RUN npm run build -w @mealplanner/shared
+
+WORKDIR /app/mealplanner-api
+
+# prisma.config.ts requires DATABASE_URL, but generate never connects, so a placeholder is enough.
+RUN DATABASE_URL=postgresql://placeholder@localhost:5432/placeholder npx prisma generate
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start:dev"]
-
+# At start, not at build: the database only exists once the container runs.
+# migrate deploy applies pending migrations; the seed upserts, so both are safe on every start.
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run seed && npm run start:dev"]

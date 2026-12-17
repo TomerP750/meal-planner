@@ -1,16 +1,69 @@
-version: '3'
-
 services:
   backend:
-    
+    build:
+      context: .
+      dockerfile: mealplanner-api/Dockerfile
     ports:
       - 3000:3000
-    
-  frontend: 
+    # Inside the Compose network, other services are reached by service name, not localhost.
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mealplanner}:${POSTGRES_PASSWORD:-mealplanner}@postgres:5432/${POSTGRES_DB:-mealplanner}
+      REDIS_URL: redis://redis:6379
+      # Demo-only default so a fresh clone runs with no setup; it protects no real data.
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-me-0123456789}
+      # The browser on the host calls the API, so this stays localhost.
+      WEB_ORIGIN: http://localhost:5173
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: mealplanner-web/Dockerfile
+    ports:
+      - 5173:5173
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000/api}
+    depends_on:
+      - backend
 
 
-  postgreSQL: 
-    image: 
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    # Defaults let `docker compose up` work without a .env; a root .env overrides them.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mealplanner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mealplanner}
+      POSTGRES_DB: ${POSTGRES_DB:-mealplanner}
+    # No published port: only the backend reaches it, over the Compose network.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Runs only on the first start (empty volume): creates the e2e test database.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-mealplanner} -d ${POSTGRES_DB:-mealplanner}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  
+  redis:
+    image: redis:8.8.3-alpine
+    restart: unless-stopped
+    # Append-only file: refresh tokens survive a restart, so users stay signed in.
+    command: ['redis-server', '--appendonly', 'yes']
+    # No published port: only the backend reaches it, over the Compose network.
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
+  postgres-data:
+  redis-data:
