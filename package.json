@@ -1,5 +1,5 @@
 {
-  "name": "meal-planner",
+  "name": "fitplan",
   "private": true,
   "workspaces": [
     "mealplanner-api",

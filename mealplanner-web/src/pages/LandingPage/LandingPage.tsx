@@ -1,7 +1,8 @@
 import { ArrowRightIcon, CalendarDaysIcon, TargetIcon, WalletIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
-import logo from "../../assets/logo.webp";
+import logo from "../../assets/FitPlan-logo.webp";
+import { Footer } from "../../layouts/components/Footer/Footer";
 import { HeroBackground } from "./HeroBackground";
 import { HeroCards } from "./HeroCards";
 
@@ -104,9 +105,7 @@ export default function LandingPage() {
                 </section>
             </main>
 
-            <footer className="border-t border-divider px-4 py-6 text-center text-sm text-muted-foreground sm:px-8">
-                Nutrition targets, prices and calories are estimates, not medical advice.
-            </footer>
+            <Footer />
         </div>
     );
 }

@@ -1,7 +1,7 @@
 import { ChevronDownIcon, LogOutIcon, MenuIcon, SlidersHorizontalIcon } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { navLinks } from "./navLinks";
-import logo from "../../../assets/logo.webp";
+import logo from "../../../assets/FitPlan-logo.webp";
 import { Menu } from "../../../shared/ui/Menu/Menu";
 import { Avatar } from "../../../shared/ui/Avatar/Avatar";
 import { useAuth } from "../../../features/auth/context/AuthContext";

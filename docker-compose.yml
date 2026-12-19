@@ -33,7 +33,6 @@ services:
 
   postgres:
     image: postgres:17
-    restart: unless-stopped
     # Defaults let `docker compose up` work without a .env; a root .env overrides them.
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mealplanner}
@@ -52,7 +51,6 @@ services:
 
   redis:
     image: redis:8.8.3-alpine
-    restart: unless-stopped
     # Append-only file: refresh tokens survive a restart, so users stay signed in.
     command: ['redis-server', '--appendonly', 'yes']
     # No published port: only the backend reaches it, over the Compose network.
