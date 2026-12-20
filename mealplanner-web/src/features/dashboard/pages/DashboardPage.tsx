@@ -84,6 +84,7 @@ export default function DashboardPage() {
                             <TodayMenuCard
                                 today={todayPlannedDay}
                                 meals={weekPlan.todayMeals}
+                                mealPlanId={weekPlan.mealPlanId}
                                 weekStartDate={weekStartDate}
                             />
                             <MealBudgetCard meals={weekPlan.todayMeals} dayCostInShekels={todayPlannedDay.costInShekels} />

@@ -1,6 +1,6 @@
 # Meal Planner
 
-> **Status: 🚧 In progress.** The API (auth, account, planner settings, calorie estimate, food catalog, saved plans) and the sign-up and settings screens work end to end. Weekly plan generation by an LLM is the next big piece. See [Where it stands](#where-it-stands).
+> **Status: 🚧 In progress.** The API (auth, account, planner settings, calorie estimate, food catalog, saved plans) and the sign-up, settings and dashboard screens work end to end. Weekly plan generation by an LLM is the next big piece. See [Where it stands](#where-it-stands).
 
 A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
@@ -43,7 +43,9 @@ The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM gener
 **Architecture**
 - npm workspaces monorepo: `mealplanner-api` (NestJS), `mealplanner-web` (React), and **`@mealplanner/shared`**, one set of Zod schemas and types that both the API boundary and the web forms validate with.
 - NestJS modules per feature, with controller → service → repository layers and dependency injection.
+- One global validation pipe checks every request body, query and route param against its shared Zod schema, so invalid input answers 400 before it reaches a service.
 - A global exception filter turns known Prisma errors into 404 / 409 without leaking database details.
+- The dashboard makes one request per week. A mapper turns the shared `MealPlanDto` into the dashboard's view types once, and each component gets only its slice. Weeks are keyed by their Sunday, worked out from the user's local date with shared helpers, so the browser and the server never disagree on which week it is.
 - Environment variables are validated with Zod at startup, so the API refuses to start with a missing or weak config.
 
 **Domain logic**
@@ -51,8 +53,9 @@ The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM gener
 - Plan totals per item, meal, day and week calculated from the snapshots, with exact decimal cost.
 
 **Testing**
-- End-to-end tests (Jest + Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
+- End-to-end tests (Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
 - Unit tests for services and the calorie formula, checked against the reference values in the spec.
+- Moving from Jest to Vitest, the runner Nest 12 projects start with, since Nest 12 ships only as ES modules. The meal plan specs run on Vitest; the rest are being moved.
 
 ## Tech stack
 
@@ -62,9 +65,15 @@ The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM gener
 | Backend | NestJS, TypeScript, Zod validation, JWT auth, `@nestjs/throttler` |
 | Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
-| Testing | Jest, Supertest |
+| Testing | Vitest, Supertest (moving from Jest) |
 
 The architecture diagram is in [`docs/mealplanner-architecture.drawio.png`](docs/mealplanner-architecture.drawio.png).
+
+### Dashboard data flow
+
+One request per week; `toDashboardData` maps the shared `MealPlanDto` to the web's view types, and each component gets only its slice.
+
+![Dashboard data flow: the week's MealPlanDto, mapped by toDashboardData, feeds each dashboard component](docs/dashboard-data-flow.png)
 
 ```
 meal-planner/
@@ -89,7 +98,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Body measurements | `GET` / `PATCH body-measurements` |
 | Planner settings | `GET` / `PATCH planner/settings`, `POST planner/settings/estimate-targets` (public) |
 | Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
-| Meal plans | `GET planner/meal-plans`, `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/swap` (not built yet: answers 501) |
+| Meal plans | `GET planner/meal-plans`, `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/swap` (not built yet: answers 501) |
 
 ## Where it stands
 
@@ -102,7 +111,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Calorie and macro estimate | ✅ API and wizard |
 | Food catalog (40 seeded foods with allergens, diet types, prices) | ✅ |
 | Saved plans: list, reopen with totals, save, delete, "eaten" checkbox | ✅ API |
-| Dashboard (today's menu, week strip, copy a meal as text) | 🟡 UI built on sample data |
+| Dashboard (week by week, today's menu, meal budget, eaten checkbox, copy as text) | ✅ Connected to the API |
 | Plan generation by LLM, regenerate | ⬜ Next |
 | Swap a meal by LLM | 🟡 Route, ownership and rate limit in place; generation not built |
 | Automatic weekly generation | ⬜ After generation |
@@ -112,7 +121,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 
 ### Next up
 
-1. Fetch a plan by week, and connect the dashboard to it.
+1. Finish moving the API tests to Vitest, so the whole suite runs again.
 2. Plan generation by LLM, validated and priced by the server, with a bounded number of retries.
 3. Swap a meal, then automatic weekly generation.
 

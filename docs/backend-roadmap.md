@@ -3,7 +3,7 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-16
+Last updated: 2026-12-20
 
 ## Done
 
@@ -39,6 +39,19 @@ Last updated: 2026-12-16
   (`prisma/seed-users.ts`); a sample draft plan for the dev admin's current week
   (`prisma/seed-sample-plan.ts`). The seed runs with ts-node's
   `experimentalResolver` (set in `tsconfig.json`) so it can load the generated client.
+- [x] Plan by week, for the dashboard (decided 2026-12-16, built 2026-12-20).
+  `GET api/planner/meal-plans/week/:weekStartDate` returns `{ mealPlan: MealPlanDto | null }`:
+  `null` is the dashboard's empty week, not a 404. The param must be a real date that falls
+  on a Sunday (400 otherwise). Shared week-date helpers in `@mealplanner/shared`
+  (`meal-plans/week-dates.ts`) work on `YYYY-MM-DD` in UTC, so both apps agree weeks run
+  Sunday to Saturday; the web app decides "today" from the user's local date and keys the
+  query by the week's Sunday. The dashboard's eaten checkbox calls the toggle route.
+- [x] Request validation (2026-12-20): `StandardSchemaValidationPipe` is registered
+  globally (`APP_PIPE` in `app.module.ts`). Before this, `@Body({ schema })` and
+  `@Query({ schema })` only attached the schema and nothing checked it.
+- [x] Unit tests on Vitest (2026-12-20): Nest 12 ships only as ES modules, which the
+  CommonJS Jest setup cannot load. `npm test` runs Vitest (`vitest.config.mts`, no SWC
+  plugin needed); the meal plans service and the week param schema are covered.
 
 ## Next
 
@@ -67,20 +80,6 @@ Last updated: 2026-12-16
    like generation; replace the meal and its item snapshots.
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
-5. [ ] **Plan by week, for the dashboard week strip (decided 2026-12-16).** The web app
-   decides which week is shown; the API returns what is in it.
-   - Shared: a pure helper in `@mealplanner/shared` that returns the Sunday (YYYY-MM-DD)
-     of a given date, so both apps agree that weeks run Sunday to Saturday.
-   - Web: keeps the shown week as its Sunday date (the arrows add or subtract 7 days),
-     takes "today" from the user's local date (never the server's time zone), and
-     shows the date range at once, even before the plan loads or when there is none.
-   - API: fetch a plan by its week, such as `GET api/planner/meal-plans?weekStartDate=2026-12-20`
-     (query validated as a Sunday date). Returns the plan with each day's `date` (the
-     mapper already derives them), or a clear "no plan for this week" answer so the
-     web app shows an empty state with a generate action. Scoped to the owner like the
-     other routes.
-   - Web: replace the dashboard's sample data (`features/dashboard/data/`) with a
-     TanStack Query call keyed by the week's Sunday.
 
 ## Postponed
 
@@ -115,7 +114,7 @@ Last updated: 2026-12-16
 ## Small leftovers
 
 - [ ] Update `PRD.md`: My Foods replaced by My Recipes and postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), no plan status or day tolerances (FR-6, acceptance criteria 1–2), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
-- [ ] Tests: body measurements controller spec, `FoodsService.listCatalog`, auth service, meal plans service and totals helpers, and running the existing suites.
+- [ ] Tests: move the remaining 10 unit specs and the auth e2e test from Jest to Vitest (they import `@jest/globals` and do not run until moved), then remove `jest`, `ts-jest` and `@types/jest` and update the `@jest/globals` rule in `backend.md`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
 
