@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
-import { MEAL_PLAN_QUERY_KEY } from "../../planner/constants/queryKeys";
+import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
 import { DashboardCard } from "../components/DashboardCard";
 import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
 import { EmptyWeekPlanCard } from "../components/EmptyWeekPlanCard";
+import { MealBudgetCard } from "../components/MealBudgetCard";
 import { SummaryTiles } from "../components/SummaryTiles";
 import { TodayMenuCard } from "../components/TodayMenuCard";
-import { TodayPrepCard } from "../components/TodayPrepCard";
 import { WeekStrip } from "../components/WeekStrip";
 import type { DashboardData, WeekSlideDirection } from "../types/dashboard";
 import { formatDateRange, toIsoDate } from "../utils/formatters";
@@ -33,7 +33,7 @@ export default function DashboardPage() {
     // Placeholder: the key and queryFn change to the week's Sunday date and the
     // plan-by-week request once that API route exists. Until then every week has no plan.
     const weekPlanQuery = useQuery({
-        queryKey: [...MEAL_PLAN_QUERY_KEY, weekOffset],
+        queryKey: getWeekPlanQueryKey(weekOffset),
         queryFn: async (): Promise<DashboardData | null> => null,
     });
 
@@ -77,8 +77,12 @@ export default function DashboardPage() {
 
                     {todayPlannedDay && (
                         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-                            <TodayMenuCard today={todayPlannedDay} meals={weekPlan.todayMeals} />
-                            <TodayPrepCard meals={weekPlan.todayMeals} />
+                            <TodayMenuCard
+                                today={todayPlannedDay}
+                                meals={weekPlan.todayMeals}
+                                weekOffset={weekOffset}
+                            />
+                            <MealBudgetCard meals={weekPlan.todayMeals} dayCostInShekels={todayPlannedDay.costInShekels} />
                         </div>
                     )}
                 </>

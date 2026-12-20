@@ -21,14 +21,9 @@ export function Navbar() {
         onSelect: () => navigate(to),
     }));
 
-    const signOut = async () => {
-        await logout();
-        navigate("/auth/sign-in", { replace: true });
-    };
-
     const accountMenuItems = [
         { id: "planner-settings", label: "Planner settings", icon: SlidersHorizontalIcon, onSelect: () => navigate("/settings/planner") },
-        { id: "sign-out", label: "Sign out", icon: LogOutIcon, onSelect: signOut },
+        { id: "sign-out", label: "Sign out", icon: LogOutIcon, onSelect: logout },
     ];
 
     return (

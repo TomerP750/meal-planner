@@ -1,23 +1,39 @@
+import { useToggleMealConsumed } from "../hooks/useToggleMealConsumed";
 import type { DashboardDay, DashboardMeal } from "../types/dashboard";
 import { formatLongWeekday, formatShekels, formatWholeNumber } from "../utils/formatters";
+import { buildDayCopyText } from "../utils/mealText";
+import { CopyTextButton } from "./CopyTextButton";
 import { DashboardCard } from "./DashboardCard";
 import { MealRow } from "./MealRow";
 
 type TodayMenuCardProps = {
     today: DashboardDay;
     meals: DashboardMeal[];
-    onToggleMealConsumed?: (mealId: string) => void;
+    /** The week on screen, so marking a meal eaten refreshes that week. */
+    weekOffset: number;
 };
 
-export function TodayMenuCard({ today, meals, onToggleMealConsumed }: TodayMenuCardProps) {
+export function TodayMenuCard({ today, meals, weekOffset }: TodayMenuCardProps) {
+    const { toggleMealConsumed } = useToggleMealConsumed(weekOffset);
+
     return (
         <DashboardCard
             title={`Today's menu · ${formatLongWeekday(today.date)}`}
-            meta={`${formatWholeNumber(today.totals.kcal)} kcal · ${formatShekels(today.costInShekels)}`}
+            meta={
+                <span className="flex items-center gap-3">
+                    {formatWholeNumber(today.totals.kcal)} kcal · {formatShekels(today.costInShekels)}
+                    <CopyTextButton
+                        getText={() => buildDayCopyText(meals)}
+                        accessibleLabel="Copy all of today's meals as text"
+                        copiedAnnouncement="Today's meals copied"
+                        visibleLabel="Copy all"
+                    />
+                </span>
+            }
         >
             <ul>
                 {meals.map((meal) => (
-                    <MealRow key={meal.id} meal={meal} onToggleConsumed={onToggleMealConsumed} />
+                    <MealRow key={meal.id} meal={meal} onToggleConsumed={toggleMealConsumed} />
                 ))}
             </ul>
         </DashboardCard>

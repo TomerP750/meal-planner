@@ -50,7 +50,7 @@ export function Menu({ items, trigger, triggerLabel, align = "end", header }: Me
                 aria-expanded={isOpen}
                 aria-controls={menuId}
                 onClick={() => setIsOpen((open) => !open)}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-foreground transition-colors duration-150 hover:bg-divider/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none ${isOpen ? "bg-divider/60" : ""}`}
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 cursor-pointer rounded-xl px-3 text-foreground transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none ${isOpen ? "bg-surface" : ""}`}
             >
                 {trigger}
             </button>

@@ -8,14 +8,14 @@ export type DashboardMealItem = {
     /** Grams for PER_100G foods, whole units for PER_UNIT foods. */
     quantity: number;
     measuredPer: NutritionBasis;
+    /** What this amount of the food costs, worked out by the server. */
+    costInShekels: number;
 };
 
 export type DashboardMeal = {
     id: string;
     slot: MealSlot;
     name: string;
-    /** How to make the meal, in order. Written with the plan, not on the dashboard. */
-    preparationSteps: string[];
     /** The "eaten" checkbox. An eaten meal can't be swapped. */
     isConsumed: boolean;
     items: DashboardMealItem[];

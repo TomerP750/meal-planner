@@ -9,6 +9,7 @@ import { sessionHintStore } from "../utils/sessionHintStore";
 
 const USER_QUERY_KEY = ["auth", "user"] as const;
 const UNAUTHORIZED_STATUS = 401;
+const SIGN_IN_PATH = "/auth/sign-in";
 
 type AuthState = {
     user: UserDto | null;
@@ -74,9 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             } finally {
                 accessTokenStore.remove();
                 sessionHintStore.clear();
-                queryClient.clear();
-                // Signed out, not unknown: without this the cleared user query would refetch (a refresh call).
-                queryClient.setQueryData(USER_QUERY_KEY, null);
+                // A full reload, not navigate(): it wipes the query cache and all other in-memory state at once.
+                window.location.assign(SIGN_IN_PATH);
             }
         },
     };

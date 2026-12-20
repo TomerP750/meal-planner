@@ -27,3 +27,8 @@ export function buildMealCopyText(meal: DashboardMeal): string {
     const itemLines = meal.items.map((item) => `- ${item.name}, ${formatItemAmountForCopy(item)}`);
     return [headerLine, ...itemLines].join("\n");
 }
+
+/** All of the day's meals as plain text, in the same format as buildMealCopyText, separated by a blank line. */
+export function buildDayCopyText(meals: DashboardMeal[]): string {
+    return meals.map(buildMealCopyText).join("\n\n");
+}
