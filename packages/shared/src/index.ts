@@ -16,3 +16,4 @@ export * from './users/users.schemas';
 // Meal plans.
 export * from './meal-plans/meal-plans.schemas';
 export * from './meal-plans/meal-plans.responses';
+export * from './meal-plans/week-dates';

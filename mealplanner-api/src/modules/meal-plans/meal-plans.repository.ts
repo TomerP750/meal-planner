@@ -19,6 +19,14 @@ export class MealPlansRepository {
     return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanDetailsInclude });
   }
 
+  /** The user's plan for the week starting on that Sunday (midnight UTC); at most one exists. */
+  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanWithMeals | null> {
+    return this.prisma.mealPlan.findUnique({
+      where: { userId_weekStartDate: { userId, weekStartDate } },
+      include: mealPlanDetailsInclude,
+    });
+  }
+
   markSaved(id: string): Promise<MealPlanWithMeals> {
     return this.prisma.mealPlan.update({
       where: { id },

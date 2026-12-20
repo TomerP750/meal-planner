@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { envSchema } from './config/env.schemas';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
@@ -49,6 +49,9 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    // Validates every @Body/@Query/@Param that names a schema ({ schema: ... }), answering
+    // 400 when it fails. Registered here, not in main.ts, so e2e tests get it too.
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
   ],
 })
 export class AppModule {}

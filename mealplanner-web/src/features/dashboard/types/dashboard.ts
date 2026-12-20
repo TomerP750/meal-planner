@@ -28,7 +28,6 @@ export type DashboardDay = {
     date: string;
     totals: NutritionTotals;
     costInShekels: number;
-    isWithinTargets: boolean;
 };
 
 /** Which way the week strip last moved. */

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Flame, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Flame, type LucideIcon } from "lucide-react";
 import type { DashboardDay, WeekSlideDirection } from "../types/dashboard";
 import { formatDateRange, formatShekels, formatShortWeekday, formatWholeNumber, parseIsoDate } from "../utils/formatters";
 import { DashboardCard } from "./DashboardCard";
@@ -17,21 +17,13 @@ type DayCellProps = {
     isPast: boolean;
 };
 
-function TargetStatusIcon({ isWithinTargets }: { isWithinTargets: boolean }) {
-    if (isWithinTargets) {
-        return <CircleCheck aria-label="Within targets" size={18} />;
-    }
-    return <CircleAlert aria-label="Outside targets" size={18} />;
-}
-
 type DayPlanSummaryProps = {
     plannedDay: DashboardDay;
     flameClassName: string;
     costClassName: string;
-    statusClassName: string;
 };
 
-function DayPlanSummary({ plannedDay, flameClassName, costClassName, statusClassName }: DayPlanSummaryProps) {
+function DayPlanSummary({ plannedDay, flameClassName, costClassName }: DayPlanSummaryProps) {
     return (
         <>
             <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
@@ -39,9 +31,6 @@ function DayPlanSummary({ plannedDay, flameClassName, costClassName, statusClass
                 {formatWholeNumber(plannedDay.totals.kcal)}
             </span>
             <span className={`text-xs ${costClassName}`}>{formatShekels(plannedDay.costInShekels)}</span>
-            <span className={`mt-1 ${statusClassName}`}>
-                <TargetStatusIcon isWithinTargets={plannedDay.isWithinTargets} />
-            </span>
         </>
     );
 }
@@ -55,7 +44,7 @@ function TodayCell({ date, plannedDay }: Pick<DayCellProps, "date" | "plannedDay
             <span className="text-xs font-semibold text-primary-foreground/80">{formatShortWeekday(date)}</span>
             <span className="text-3xl leading-none font-bold">{parseIsoDate(date).getDate()}</span>
             {plannedDay && (
-                <DayPlanSummary plannedDay={plannedDay} flameClassName="" costClassName="text-primary-foreground/80" statusClassName="" />
+                <DayPlanSummary plannedDay={plannedDay} flameClassName="" costClassName="text-primary-foreground/80" />
             )}
         </li>
     );
@@ -67,14 +56,13 @@ function DayCell({ date, plannedDay, isToday, isPast }: DayCellProps) {
     }
 
     const toneClassName = isPast ? "bg-surface-soft text-muted-foreground" : "bg-surface";
-    const statusClassName = plannedDay?.isWithinTargets ? "text-primary" : "text-warning";
 
     return (
         <li className={`flex flex-col items-center gap-1 rounded-2xl border border-divider px-2 pt-5 pb-4 transition-colors hover:border-primary/40 hover:bg-surface-hover motion-reduce:transition-none ${toneClassName}`}>
             <span className="text-xs font-semibold text-muted-foreground">{formatShortWeekday(date)}</span>
             <span className="text-3xl leading-none font-bold">{parseIsoDate(date).getDate()}</span>
             {plannedDay && (
-                <DayPlanSummary plannedDay={plannedDay} flameClassName="text-kcal" costClassName="text-muted-foreground" statusClassName={statusClassName} />
+                <DayPlanSummary plannedDay={plannedDay} flameClassName="text-kcal" costClassName="text-muted-foreground" />
             )}
         </li>
     );

@@ -1,7 +1,12 @@
 import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { LlmRateLimit } from '../../common/throttling';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
-import type { MealPlanDto, MealPlanSummaryDto } from './meal-plans.schemas';
+import {
+  weekStartDateParamSchema,
+  type MealPlanDto,
+  type MealPlanSummaryDto,
+  type WeeklyMealPlanDto,
+} from './meal-plans.schemas';
 import { MealPlansService } from './meal-plans.service';
 
 @Controller('api/planner/meal-plans')
@@ -11,6 +16,15 @@ export class MealPlansController {
   @Get()
   list(@CurrentUserId() userId: string): Promise<MealPlanSummaryDto[]> {
     return this.mealPlansService.listSaved(userId);
+  }
+
+  // Declared before ':id' so "week" is never read as a plan id.
+  @Get('week/:weekStartDate')
+  getByWeek(
+    @CurrentUserId() userId: string,
+    @Param('weekStartDate', { schema: weekStartDateParamSchema }) weekStartDate: string,
+  ): Promise<WeeklyMealPlanDto> {
+    return this.mealPlansService.getByWeek(userId, weekStartDate);
   }
 
   @Get(':id')
