@@ -37,6 +37,7 @@ paths:
 - Use `useMemo`, `useCallback`, and `React.memo` when there is a concrete performance benefit or a required stable reference. Do not add memoization routinely; keep correctness independent of it.
 - Use the project's existing libraries and conventions: TanStack Query for server state, React Hook Form for forms, and the shared API client when available. Avoid duplicating fetching, caching, or form infrastructure.
 - Put a `useMutation` in a custom hook (`features/<feature>/hooks/use<Action>.ts`, such as `useToggleMealConsumed`) when a component other than the page uses it, when it has its own logic (cache invalidation, guards against double submits, optimistic updates), or when more than one place needs it. Call the hook from the nearest component that has what the mutation needs; components below it, such as a row, only get a callback and render. Keep a mutation inline when the one page that owns its form is the only user and it only sends the form and shows the result.
+- Never put an API key or other secret in the web app. Every `VITE_` variable ships to the browser and is public. Call external APIs only through `mealplanner-api`, never from the browser.
 - Build query keys with one shared constant or helper in the feature's `constants/queryKeys.ts` (such as `getWeekPlanQueryKey`), so the query that reads data and the mutation that invalidates it use the same key.
 
 ## Accessibility and user experience

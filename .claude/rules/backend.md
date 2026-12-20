@@ -82,10 +82,18 @@ Rules for all of them:
 - Use the Mifflin–St Jeor specification in `PRD.md` (FR-3a) for calorie estimation. Keep the resting-energy calculation in a pure helper, separate activity adjustment from it, and never treat resting expenditure as the full-day target. Do not invent missing inputs, activity factors, or macro splits. Verify both equation options against the documented reference calculations when implementing the estimator.
 - Keep generation bounded and distinguish a failed search from proof that a plan is impossible. Never silently relax nutrition targets or increase the user's budget.
 - Save the input, nutrition, portion, and price snapshots needed to keep saved plans stable when profiles or catalog data change.
-- Read configuration through the project's configuration approach. Never hardcode secrets or commit credentials.
+
+## External services and secrets
+
+- Keep API keys and other secrets only in `mealplanner-api/.env`. Declare and validate each one in `src/config/env.schemas.ts` and read it through the project's configuration, never through `process.env` scattered in feature code. Never hardcode secrets or commit credentials.
+- Keep `.env` git-ignored. `.env.example` lists every variable name with a placeholder value only.
+- Never log, return, or put in error messages a secret, an `Authorization` header, or a raw provider error that might contain one.
+- Wrap each external API (such as the LLM provider) in its own module under `src/infrastructure/`, injected into the features that need it, so tests can replace it with a mock.
+- Treat external responses as untrusted input: parse them with a Zod schema before use, and verify any numbers the plan depends on on the server.
+- Give every external call a timeout. Map provider failures (timeouts, rate limits, invalid responses) to the project's own exceptions instead of passing them through to the client.
 
 ## Execution and verification
 
 - Use existing permitted checks appropriate to the change. Focus tests on business rules, authorization boundaries, calculations, and failure cases rather than mirroring implementation details.
-- In every test file (`*.spec.ts`, `*.e2e-spec.ts`), import the Jest functions it uses from `@jest/globals` (`describe`, `it`, `expect`, `beforeEach`, `afterEach`, `jest`, ...) instead of relying on globals. Type each mock with the function it replaces (`jest.fn<UsersRepository['findById']>()`), since an untyped `jest.fn()` from `@jest/globals` does not accept `mockResolvedValue`.
+- Tests run on Vitest. In every test file (`*.spec.ts`, `*.e2e-spec.ts`), import the functions it uses from `vitest` (`describe`, `it`, `expect`, `beforeEach`, `afterEach`, `vi`, ...) instead of relying on globals. Type each mock with the function it replaces (`vi.fn<MealPlansRepository['findByWeekForUser']>()`) so `mockResolvedValue` is type-checked.
 - Inspect check scripts before running them. The current backend lint script includes `--fix` and modifies files; treat it as a modifying action rather than a read-only check.
