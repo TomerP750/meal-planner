@@ -26,6 +26,8 @@ export default function PlannerWizardPage() {
             eatingStyle: { mealsPerDay: 3, includeSnack: false },
             // Nothing is avoided until the user says so (step 5).
             foodsToAvoid: { allergens: [], catalogFoodIds: [] },
+            // Off unless the user turns it on (step 6).
+            isAutoGenerateEnabled: false,
         },
     });
 

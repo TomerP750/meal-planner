@@ -34,7 +34,7 @@ export class UsersRepository {
    */
   async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<Omit<User, 'passwordHash'> | null> {
     const { account, bodyMeasurements, plannerSettings } = signUp;
-    const { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget } = plannerSettings;
+    const { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget, isAutoGenerateEnabled } = plannerSettings;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...accountFields } = account;
     try {
@@ -49,6 +49,7 @@ export class UsersRepository {
               ...nutritionTargets,
               ...eatingStyle,
               weeklyBudget,
+              isAutoGenerateEnabled,
               avoidedAllergens: foodsToAvoid.allergens,
               avoidedCatalogFoods: { connect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
             },

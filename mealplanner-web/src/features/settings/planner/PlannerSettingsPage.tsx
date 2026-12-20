@@ -10,11 +10,11 @@ import { EatingStyleFields } from "../../planner/shared/components/EatingStyleFi
 import { EstimateTargetsOption } from "../../planner/shared/components/EstimateTargetsOption";
 import { FoodsToAvoidFields } from "../../planner/shared/components/FoodsToAvoidFields";
 import { GoalTypeField } from "../../planner/shared/components/GoalTypeField";
+import { AutoGenerateToggle } from "../../planner/shared/components/AutoGenerateToggle";
 import { WeeklyBudgetField } from "../../planner/shared/components/WeeklyBudgetField";
 import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
 import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
 import { SettingsSection } from "../shared/components/SettingsSection";
-import { AutoGenerateToggle } from "./AutoGenerateToggle";
 
 /** /settings/planner: edit what every weekly plan is built from. A save bar appears once something changed. */
 export default function PlannerSettingsPage() {

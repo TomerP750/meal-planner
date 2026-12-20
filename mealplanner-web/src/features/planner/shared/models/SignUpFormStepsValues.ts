@@ -1,11 +1,11 @@
-import type { AccountDto, BodyMeasurementsDto, CreatePlannerSettingsDto, SignUpDto } from "@mealplanner/shared";
+import type { AccountDto, BodyMeasurementsDto, PlannerSettingsDto, SignUpDto } from "@mealplanner/shared";
 
 /**
  * The sign-up wizard's form. The planner settings sections sit at the top, not inside
  * `plannerSettings`, so the shared field groups use the same paths here and on the settings page.
  * `toSignUpDto` builds the request from it.
  */
-export type SignUpFormStepsValues = CreatePlannerSettingsDto & {
+export type SignUpFormStepsValues = PlannerSettingsDto & {
     // Password confirmation is checked in the form only; it is never sent.
     account: AccountDto & { confirmPassword: string };
     bodyMeasurements: BodyMeasurementsDto;

@@ -49,22 +49,17 @@ export const eatingStyleSchema = z.strictObject({
 
 export type EatingStyleDto = z.infer<typeof eatingStyleSchema>;
 
-// What sign-up sets up: what a weekly plan is built from, as sections. Body
-// measurements are kept apart (their own resource).
-export const createPlannerSettingsSchema = z.strictObject({
+// What a weekly plan is built from, as sections: sent whole at sign-up, and returned
+// by GET and PATCH api/planner/settings. Body measurements are kept apart (their own
+// resource).
+export const plannerSettingsSchema = z.strictObject({
   nutritionTargets: nutritionTargetsSchema,
   eatingStyle: eatingStyleSchema,
   foodsToAvoid: foodsToAvoidSchema,
   // ILS for one person for the whole week, a decimal string (PRD FR-4).
   weeklyBudget: moneySchema,
-});
-
-export type CreatePlannerSettingsDto = z.infer<typeof createPlannerSettingsSchema>;
-
-// The full planner settings, as GET and PATCH api/planner/settings return them: what
-// sign-up sets up plus the settings-only fields, which start with a default.
-export const plannerSettingsSchema = createPlannerSettingsSchema.extend({
-  // Generate the coming week's plan automatically (PRD FR-12). Off after sign-up.
+  // Generate the coming week's plan automatically (PRD FR-12). Never the first plan:
+  // the user generates that one, so turning it on at sign-up applies from the next week.
   isAutoGenerateEnabled: z.boolean(),
 });
 

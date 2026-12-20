@@ -19,6 +19,7 @@ export function buildSignUpBody(email: string): SignUpDto {
       eatingStyle: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
       foodsToAvoid: { allergens: [], catalogFoodIds: [] },
       weeklyBudget: '350',
+      isAutoGenerateEnabled: false,
     },
   };
 }
