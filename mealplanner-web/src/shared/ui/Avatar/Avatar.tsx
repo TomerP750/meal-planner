@@ -19,7 +19,7 @@ export function Avatar({ imageUrl, firstName, lastName }: AvatarProps) {
     return (
         <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
         >
             {toInitials(firstName, lastName)}
         </span>

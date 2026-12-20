@@ -1,6 +1,7 @@
 import { ChevronDownIcon, LogOutIcon, MenuIcon, SlidersHorizontalIcon } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { navLinks } from "./navLinks";
+import { AccountMenuHeader } from "./AccountMenuHeader";
 import logo from "../../../assets/FitPlan-logo.webp";
 import { Menu } from "../../../shared/ui/Menu/Menu";
 import { Avatar } from "../../../shared/ui/Avatar/Avatar";
@@ -67,6 +68,7 @@ export function Navbar() {
                                 </>
                             }
                             triggerLabel={`Account menu for ${user.firstName} ${user.lastName}`}
+                            header={<AccountMenuHeader firstName={user.firstName} lastName={user.lastName} />}
                             items={accountMenuItems}
                         />
                     )}

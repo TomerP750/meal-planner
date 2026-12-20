@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import type { SignUpDto } from "@mealplanner/shared";
 import { useAuth } from "../../auth/context/AuthContext";
 import { AuthLogo } from "../../auth/components/AuthLogo";
+import { LoadingPage } from "../../../pages/LoadingPage/LoadingPage";
 import { OnboardingPanel } from "../components/OnboardingPanel";
 import { OnboardingStepper } from "../components/OnboardingStepper";
 import { ONBOARDING_STEPS, onboardingStepIndex, onboardingStepUrl } from "../constants/onboardingSteps";
@@ -31,7 +32,11 @@ export default function PlannerWizardPage() {
     // The last step sends the account, body measurements and planner settings together,
     // and signs the new user in (useAuth stores the token and the user). No navigation here:
     // once signed in, GuestRoute sends the user to the dashboard.
-    const { mutateAsync: sendSignUp, isError: isSignUpError } = useMutation<void, Error, SignUpDto>({
+    const {
+        mutateAsync: sendSignUp,
+        isPending: isCreatingAccount,
+        isError: isSignUpError,
+    } = useMutation<void, Error, SignUpDto>({
         mutationFn: signUp,
     });
 
@@ -57,6 +62,9 @@ export default function PlannerWizardPage() {
 
     return (
         <FormProvider handleSubmit={handleSubmit} {...form}>
+            {/* Covers the wizard while the account is created. The form stays mounted underneath,
+                so a failed sign-up keeps everything the user typed. */}
+            {isCreatingAccount && <LoadingPage message="Creating your account…" />}
             {/* Fixed height (the viewport minus AuthLayout's padding, capped on tall screens): the page never
                 scrolls; the step's fields scroll inside the panel. */}
             <div className="flex h-[min(52rem,calc(100dvh-6rem))] w-full max-w-5xl flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-12">

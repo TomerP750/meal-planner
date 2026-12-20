@@ -1,6 +1,15 @@
 import { LeafIcon } from "lucide-react";
 
-export function LoadingPage() {
+type LoadingPageProps = {
+    /** What the app is doing, such as "Creating your account…". */
+    message?: string;
+};
+
+/**
+ * Full-screen overlay for long actions the user started and must wait for (signing up,
+ * generating a plan). Pages and data loading use skeletons instead.
+ */
+export function LoadingPage({ message = "Loading..." }: LoadingPageProps) {
     return (
         <div
             role="status"
@@ -12,7 +21,7 @@ export function LoadingPage() {
                 className="size-14 animate-spin text-primary motion-reduce:animate-none sm:size-16"
                 strokeWidth={1.5}
             />
-            <p className="text-lg font-medium tracking-wide text-foreground">Loading...</p>
+            <p className="text-lg font-medium tracking-wide text-foreground">{message}</p>
         </div>
     );
 }

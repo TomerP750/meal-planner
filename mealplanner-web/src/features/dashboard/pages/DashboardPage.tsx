@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
 import { MEAL_PLAN_QUERY_KEY } from "../../planner/constants/queryKeys";
 import { DashboardCard } from "../components/DashboardCard";
-import { DashboardHeader } from "../components/DashboardHeader";
+import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
+import { EmptyWeekPlanCard } from "../components/EmptyWeekPlanCard";
 import { SummaryTiles } from "../components/SummaryTiles";
 import { TodayMenuCard } from "../components/TodayMenuCard";
 import { TodayPrepCard } from "../components/TodayPrepCard";
@@ -57,6 +58,7 @@ export default function DashboardPage() {
             <DashboardHeader
                 weekRangeLabel={formatDateRange(weekDates[0], weekDates[weekDates.length - 1])}
                 title={weekPlan ? PLANNED_WEEK_TITLE : UNPLANNED_WEEK_TITLE}
+                actions={weekPlan ? <WeekPlanActions /> : undefined}
             />
 
             {weekPlanQuery.isPending && <WeekPlanSkeleton />}
@@ -67,11 +69,7 @@ export default function DashboardPage() {
                 </DashboardCard>
             )}
 
-            {weekPlanQuery.isSuccess && !weekPlan && (
-                <DashboardCard title={UNPLANNED_WEEK_TITLE}>
-                    <p className="text-muted-foreground">There's no meal plan for this week yet.</p>
-                </DashboardCard>
-            )}
+            {weekPlanQuery.isSuccess && !weekPlan && <EmptyWeekPlanCard />}
 
             {weekPlan && (
                 <>
@@ -86,6 +84,7 @@ export default function DashboardPage() {
                 </>
             )}
 
+            {/* Always shown: its arrows are the only way to move between weeks. */}
             <WeekStrip
                 weekDates={weekDates}
                 plannedDays={weekPlan?.days ?? []}
