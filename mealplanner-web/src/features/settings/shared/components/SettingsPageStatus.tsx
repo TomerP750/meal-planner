@@ -1,16 +1,8 @@
-/** Loading placeholder for a settings page while its data loads: a title and two section cards. */
+import { PageSkeleton } from "../../../../shared/ui/Skeleton/PageSkeleton";
+
+/** Loading placeholder for a settings page while its code or data loads. */
 export function SettingsPageSkeleton() {
-    return (
-        <div role="status" aria-busy="true" className="flex w-full flex-col gap-6">
-            <span className="sr-only">Loading your settings…</span>
-            <div aria-hidden="true" className="flex flex-col gap-2">
-                <div className="h-9 w-56 animate-pulse rounded-lg bg-divider motion-reduce:animate-none" />
-                <div className="h-5 w-80 max-w-full animate-pulse rounded-lg bg-divider motion-reduce:animate-none" />
-            </div>
-            <div aria-hidden="true" className="h-56 animate-pulse rounded-2xl bg-surface shadow-card motion-reduce:animate-none" />
-            <div aria-hidden="true" className="h-40 animate-pulse rounded-2xl bg-surface shadow-card motion-reduce:animate-none" />
-        </div>
-    );
+    return <PageSkeleton label="Loading your settings…" />;
 }
 
 /** Shown when a settings page couldn't load its data. */

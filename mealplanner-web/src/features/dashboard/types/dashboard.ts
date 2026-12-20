@@ -34,15 +34,15 @@ export type DashboardDay = {
 /** Which way the week strip last moved. */
 export type WeekSlideDirection = "previous" | "next";
 
-/** Everything the dashboard shows about the current week's plan. */
+/** Everything the dashboard shows about the shown week's plan. */
 export type DashboardData = {
     weeklyBudgetInShekels: number;
     weeklyCostInShekels: number;
     dailyTargets: NutritionTotals;
     mealsPerDay: number;
+    /** A snack on top of mealsPerDay. */
+    includeSnack: boolean;
     varietyLabel: string;
-    /** 0 = Sunday … 6 = Saturday; index into days. */
-    todayIndex: number;
     todayMeals: DashboardMeal[];
     days: DashboardDay[];
 };

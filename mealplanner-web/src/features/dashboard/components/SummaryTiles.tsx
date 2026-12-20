@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-import { CircleCheck, UtensilsCrossed, Wallet, type LucideIcon } from "lucide-react";
+import { UtensilsCrossed, Wallet, type LucideIcon } from "lucide-react";
+import { DAYS_PER_WEEK } from "@mealplanner/shared";
 import type { DashboardData } from "../types/dashboard";
 import { CALORIES_DISPLAY, MACRO_DISPLAYS } from "../constants/nutritionDisplay";
 import { formatShekels, formatWholeNumber } from "../utils/formatters";
 import { NutritionChip } from "./NutritionChip";
-
-const DAYS_PER_WEEK = 7;
 
 type SummaryTileProps = {
     icon: LucideIcon;
@@ -27,11 +26,15 @@ export function SummaryTile({ icon: Icon, iconClassName = "text-primary", label,
 }
 
 type BudgetUsedBarProps = {
-    /** 0–100. */
+    /** 0–100; a plan over budget shows a full bar. */
     usedPercent: number;
+    /** Fills the bar in the danger color. */
+    isOverBudget?: boolean;
 };
 
-export function BudgetUsedBar({ usedPercent }: BudgetUsedBarProps) {
+export function BudgetUsedBar({ usedPercent, isOverBudget = false }: BudgetUsedBarProps) {
+    const fillClassName = isOverBudget ? "bg-danger" : "bg-linear-to-r from-primary to-primary-strong";
+
     return (
         <div
             role="progressbar"
@@ -41,9 +44,24 @@ export function BudgetUsedBar({ usedPercent }: BudgetUsedBarProps) {
             aria-valuemax={100}
             className="mt-3 h-2 overflow-hidden rounded-full bg-accent"
         >
-            <div className="h-full rounded-full bg-linear-to-r from-primary to-primary-strong" style={{ width: `${usedPercent}%` }} />
+            <div className={`h-full rounded-full ${fillClassName}`} style={{ width: `${usedPercent}%` }} />
         </div>
     );
+}
+
+type BudgetBalanceProps = {
+    weeklyBudgetInShekels: number;
+    weeklyCostInShekels: number;
+};
+
+/** "₪88 left", or "₪20 over budget" in the danger color, so the words say it, not only the color. */
+function BudgetBalance({ weeklyBudgetInShekels, weeklyCostInShekels }: BudgetBalanceProps) {
+    const balanceInShekels = weeklyBudgetInShekels - weeklyCostInShekels;
+
+    if (balanceInShekels < 0) {
+        return <span className="font-semibold text-danger">{formatShekels(-balanceInShekels)} over budget</span>;
+    }
+    return <span>{formatShekels(balanceInShekels)} left</span>;
 }
 
 type SummaryTilesProps = {
@@ -51,28 +69,22 @@ type SummaryTilesProps = {
 };
 
 export function SummaryTiles({ data }: SummaryTilesProps) {
-    const daysWithinTargets = data.days.filter((day) => day.isWithinTargets).length;
-    const remainingBudgetInShekels = data.weeklyBudgetInShekels - data.weeklyCostInShekels;
+    const isOverBudget = data.weeklyCostInShekels > data.weeklyBudgetInShekels;
     const budgetUsedPercent = Math.min(100, (data.weeklyCostInShekels / data.weeklyBudgetInShekels) * 100);
     const dailyAverageCostInShekels = data.weeklyCostInShekels / DAYS_PER_WEEK;
+    const mealsPerDayLabel = data.includeSnack ? " meals + snack / day" : " meals / day";
 
     return (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryTile icon={CircleCheck} iconClassName="text-success" label="Plan status">
-                <p className="text-2xl font-bold text-success">On target</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                    {daysWithinTargets} of {data.days.length} days within your targets
-                </p>
-            </SummaryTile>
-
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <SummaryTile icon={Wallet} label="Weekly cost (estimate)">
                 <p className="text-2xl font-bold">
                     {formatShekels(data.weeklyCostInShekels)}
                     <span className="text-base font-medium text-muted-foreground"> / {formatShekels(data.weeklyBudgetInShekels)}</span>
                 </p>
-                <BudgetUsedBar usedPercent={budgetUsedPercent} />
+                <BudgetUsedBar usedPercent={budgetUsedPercent} isOverBudget={isOverBudget} />
                 <p className="mt-2 text-sm text-muted-foreground">
-                    {formatShekels(remainingBudgetInShekels)} left · avg {formatShekels(dailyAverageCostInShekels)}/day
+                    <BudgetBalance weeklyBudgetInShekels={data.weeklyBudgetInShekels} weeklyCostInShekels={data.weeklyCostInShekels} />
+                    {` · avg ${formatShekels(dailyAverageCostInShekels)}/day`}
                 </p>
             </SummaryTile>
 
@@ -91,7 +103,7 @@ export function SummaryTiles({ data }: SummaryTilesProps) {
             <SummaryTile icon={UtensilsCrossed} label="Day structure">
                 <p className="text-2xl font-bold">
                     {data.mealsPerDay}
-                    <span className="text-base font-medium text-muted-foreground"> meals / day</span>
+                    <span className="text-base font-medium text-muted-foreground">{mealsPerDayLabel}</span>
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">{data.varietyLabel}</p>
             </SummaryTile>

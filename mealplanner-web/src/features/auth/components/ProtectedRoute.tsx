@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import type { Location } from "react-router-dom";
-import { LoadingPage } from "../../../pages/LoadingPage/LoadingPage";
+import { MainLayoutSkeleton } from "../../../layouts/MainLayout/MainLayoutSkeleton";
 import { useAuth } from "../context/AuthContext";
 
 const SIGN_IN_PATH = "/auth/sign-in";
@@ -20,7 +20,7 @@ export function ProtectedRoute() {
     const location = useLocation();
 
     if (isLoading) {
-        return <LoadingPage />;
+        return <MainLayoutSkeleton />;
     }
 
     if (!user) {

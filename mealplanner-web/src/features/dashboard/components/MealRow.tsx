@@ -34,7 +34,8 @@ function EatenToggle({ slotLabel, isConsumed, onToggle }: EatenToggleProps) {
 
 type MealRowProps = {
     meal: DashboardMeal;
-    onToggleConsumed: (mealId: string) => void;
+    /** Omitted until the "eaten" request is connected; the toggle is then hidden. */
+    onToggleConsumed?: (mealId: string) => void;
 };
 
 export function MealRow({ meal, onToggleConsumed }: MealRowProps) {
@@ -73,7 +74,9 @@ export function MealRow({ meal, onToggleConsumed }: MealRowProps) {
                     Swap
                 </button>
                 <CopyMealButton meal={meal} slotLabel={slotLabel} />
-                <EatenToggle slotLabel={slotLabel} isConsumed={meal.isConsumed} onToggle={() => onToggleConsumed(meal.id)} />
+                {onToggleConsumed && (
+                    <EatenToggle slotLabel={slotLabel} isConsumed={meal.isConsumed} onToggle={() => onToggleConsumed(meal.id)} />
+                )}
             </div>
         </li>
     );

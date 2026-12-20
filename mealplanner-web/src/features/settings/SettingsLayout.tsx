@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { PersonStandingIcon, ShieldIcon, SlidersHorizontalIcon, UserIcon, type LucideIcon } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
-import { LoadingPage } from "../../pages/LoadingPage/LoadingPage";
+import { SettingsPageSkeleton } from "./shared/components/SettingsPageStatus";
 
 type SettingsTab = { to: string; label: string; icon: LucideIcon };
 
@@ -42,7 +42,7 @@ export function SettingsLayout() {
             </nav>
 
             <div className="min-w-0">
-                <Suspense fallback={<LoadingPage />}>
+                <Suspense fallback={<SettingsPageSkeleton />}>
                     <Outlet />
                 </Suspense>
             </div>

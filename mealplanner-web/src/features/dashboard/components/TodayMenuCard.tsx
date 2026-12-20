@@ -6,7 +6,7 @@ import { MealRow } from "./MealRow";
 type TodayMenuCardProps = {
     today: DashboardDay;
     meals: DashboardMeal[];
-    onToggleMealConsumed: (mealId: string) => void;
+    onToggleMealConsumed?: (mealId: string) => void;
 };
 
 export function TodayMenuCard({ today, meals, onToggleMealConsumed }: TodayMenuCardProps) {

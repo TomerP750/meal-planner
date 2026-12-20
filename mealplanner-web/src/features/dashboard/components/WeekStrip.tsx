@@ -9,7 +9,10 @@ const SLIDE_CLASS_NAME_BY_DIRECTION: Record<WeekSlideDirection, string> = {
 };
 
 type DayCellProps = {
-    day: DashboardDay;
+    /** YYYY-MM-DD. */
+    date: string;
+    /** The planned day, or undefined when the week has no plan. */
+    plannedDay: DashboardDay | undefined;
     isToday: boolean;
     isPast: boolean;
 };
@@ -21,46 +24,58 @@ function TargetStatusIcon({ isWithinTargets }: { isWithinTargets: boolean }) {
     return <CircleAlert aria-label="Outside targets" size={18} />;
 }
 
-function TodayCell({ day }: { day: DashboardDay }) {
+type DayPlanSummaryProps = {
+    plannedDay: DashboardDay;
+    flameClassName: string;
+    costClassName: string;
+    statusClassName: string;
+};
+
+function DayPlanSummary({ plannedDay, flameClassName, costClassName, statusClassName }: DayPlanSummaryProps) {
+    return (
+        <>
+            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
+                <Flame aria-hidden="true" size={13} className={flameClassName} />
+                {formatWholeNumber(plannedDay.totals.kcal)}
+            </span>
+            <span className={`text-xs ${costClassName}`}>{formatShekels(plannedDay.costInShekels)}</span>
+            <span className={`mt-1 ${statusClassName}`}>
+                <TargetStatusIcon isWithinTargets={plannedDay.isWithinTargets} />
+            </span>
+        </>
+    );
+}
+
+function TodayCell({ date, plannedDay }: Pick<DayCellProps, "date" | "plannedDay">) {
     return (
         <li className="relative flex flex-col items-center gap-1 rounded-2xl bg-linear-to-br from-primary to-primary-strong px-2 pt-5 pb-4 text-primary-foreground shadow-card ring-4 ring-primary/15 lg:-translate-y-1">
             <span className="absolute -top-2.5 rounded-full bg-lime-300 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-emerald-950 uppercase">
                 Today
             </span>
-            <span className="text-xs font-semibold text-primary-foreground/80">{formatShortWeekday(day.date)}</span>
-            <span className="text-3xl leading-none font-bold">{parseIsoDate(day.date).getDate()}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
-                <Flame aria-hidden="true" size={13} />
-                {formatWholeNumber(day.totals.kcal)}
-            </span>
-            <span className="text-xs text-primary-foreground/80">{formatShekels(day.costInShekels)}</span>
-            <span className="mt-1">
-                <TargetStatusIcon isWithinTargets={day.isWithinTargets} />
-            </span>
+            <span className="text-xs font-semibold text-primary-foreground/80">{formatShortWeekday(date)}</span>
+            <span className="text-3xl leading-none font-bold">{parseIsoDate(date).getDate()}</span>
+            {plannedDay && (
+                <DayPlanSummary plannedDay={plannedDay} flameClassName="" costClassName="text-primary-foreground/80" statusClassName="" />
+            )}
         </li>
     );
 }
 
-function DayCell({ day, isToday, isPast }: DayCellProps) {
+function DayCell({ date, plannedDay, isToday, isPast }: DayCellProps) {
     if (isToday) {
-        return <TodayCell day={day} />;
+        return <TodayCell date={date} plannedDay={plannedDay} />;
     }
 
     const toneClassName = isPast ? "bg-surface-soft text-muted-foreground" : "bg-surface";
-    const statusClassName = day.isWithinTargets ? "text-primary" : "text-warning";
+    const statusClassName = plannedDay?.isWithinTargets ? "text-primary" : "text-warning";
 
     return (
         <li className={`flex flex-col items-center gap-1 rounded-2xl border border-divider px-2 pt-5 pb-4 transition-colors hover:border-primary/40 hover:bg-surface-hover motion-reduce:transition-none ${toneClassName}`}>
-            <span className="text-xs font-semibold text-muted-foreground">{formatShortWeekday(day.date)}</span>
-            <span className="text-3xl leading-none font-bold">{parseIsoDate(day.date).getDate()}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
-                <Flame aria-hidden="true" size={13} className="text-kcal" />
-                {formatWholeNumber(day.totals.kcal)}
-            </span>
-            <span className="text-xs text-muted-foreground">{formatShekels(day.costInShekels)}</span>
-            <span className={`mt-1 ${statusClassName}`}>
-                <TargetStatusIcon isWithinTargets={day.isWithinTargets} />
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">{formatShortWeekday(date)}</span>
+            <span className="text-3xl leading-none font-bold">{parseIsoDate(date).getDate()}</span>
+            {plannedDay && (
+                <DayPlanSummary plannedDay={plannedDay} flameClassName="text-kcal" costClassName="text-muted-foreground" statusClassName={statusClassName} />
+            )}
         </li>
     );
 }
@@ -93,7 +108,10 @@ const WEEK_TITLES_BY_OFFSET: Record<number, string> = {
 };
 
 type WeekStripProps = {
-    days: DashboardDay[];
+    /** The week's seven YYYY-MM-DD dates, Sunday first. Shown even when the week has no plan. */
+    weekDates: string[];
+    /** The week's planned days; empty when the week has no plan. */
+    plannedDays: DashboardDay[];
     /** 0 is this week, -1 last week, 1 next week. */
     weekOffset: number;
     /** YYYY-MM-DD; marks today and the days before it. */
@@ -104,10 +122,9 @@ type WeekStripProps = {
     onShowNextWeek: () => void;
 };
 
-export function WeekStrip({ days, weekOffset, todayIsoDate, slideDirection, onShowPreviousWeek, onShowNextWeek }: WeekStripProps) {
-    const firstDay = days[0];
-    const lastDay = days[days.length - 1];
-    const weekRangeLabel = formatDateRange(firstDay.date, lastDay.date);
+export function WeekStrip({ weekDates, plannedDays, weekOffset, todayIsoDate, slideDirection, onShowPreviousWeek, onShowNextWeek }: WeekStripProps) {
+    const weekRangeLabel = formatDateRange(weekDates[0], weekDates[weekDates.length - 1]);
+    const plannedDaysByDate = new Map(plannedDays.map((plannedDay) => [plannedDay.date, plannedDay]));
     const title = WEEK_TITLES_BY_OFFSET[weekOffset] ?? `Week of ${weekRangeLabel}`;
     const slideClassName = slideDirection ? SLIDE_CLASS_NAME_BY_DIRECTION[slideDirection] : "";
 
@@ -128,8 +145,14 @@ export function WeekStrip({ days, weekOffset, todayIsoDate, slideDirection, onSh
                     aria-live="polite"
                     className={`grid auto-cols-[minmax(5.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto px-1 pt-4 pb-2 ${slideClassName}`}
                 >
-                    {days.map((day) => (
-                        <DayCell key={day.date} day={day} isToday={day.date === todayIsoDate} isPast={day.date < todayIsoDate} />
+                    {weekDates.map((date) => (
+                        <DayCell
+                            key={date}
+                            date={date}
+                            plannedDay={plannedDaysByDate.get(date)}
+                            isToday={date === todayIsoDate}
+                            isPast={date < todayIsoDate}
+                        />
                     ))}
                 </ol>
             </div>

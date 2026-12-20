@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { LoadingPage } from "../../../pages/LoadingPage/LoadingPage";
+import { GuestPageSkeleton } from "../../../layouts/GuestPageSkeleton/GuestPageSkeleton";
 import { useAuth } from "../context/AuthContext";
 import type { SignInRedirectState } from "./ProtectedRoute";
 
@@ -15,7 +15,7 @@ export function GuestRoute() {
     const location = useLocation();
 
     if (isLoading) {
-        return <LoadingPage />;
+        return <GuestPageSkeleton />;
     }
 
     if (user) {

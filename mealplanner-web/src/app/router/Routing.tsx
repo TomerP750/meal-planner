@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { NotFoundPage } from "../../pages/NotFoundPage/NotFoundPage";
-import { LoadingPage } from "../../pages/LoadingPage/LoadingPage";
+import { GuestPageSkeleton } from "../../layouts/GuestPageSkeleton/GuestPageSkeleton";
 import { MainLayout } from "../../layouts/MainLayout/MainLayout";
 import { SettingsLayout } from "../../features/settings/SettingsLayout";
 import { AuthLayout } from "../../features/auth/pages/AuthLayout";
@@ -47,7 +47,7 @@ export function Routing() {
                 <Route
                     path="/"
                     element={
-                        <Suspense fallback={<LoadingPage />}>
+                        <Suspense fallback={<GuestPageSkeleton />}>
                             <LandingPage />
                         </Suspense>
                     }
