@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { getWeekIsoDates } from "@mealplanner/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
+import plannerService from "../../planner/api/plannerService";
 import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
 import { DashboardCard } from "../components/DashboardCard";
 import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
@@ -9,9 +11,10 @@ import { MealBudgetCard } from "../components/MealBudgetCard";
 import { SummaryTiles } from "../components/SummaryTiles";
 import { TodayMenuCard } from "../components/TodayMenuCard";
 import { WeekStrip } from "../components/WeekStrip";
-import type { DashboardData, WeekSlideDirection } from "../types/dashboard";
+import type { WeekSlideDirection } from "../types/dashboard";
+import { toDashboardData } from "../utils/toDashboardData";
 import { formatDateRange, toIsoDate } from "../utils/formatters";
-import { getWeekDates } from "../utils/weekDates";
+import { getWeekStartDateForOffset } from "../utils/weekDates";
 
 const PLANNED_WEEK_TITLE = "Your week is planned";
 const UNPLANNED_WEEK_TITLE = "No plan for this week";
@@ -30,11 +33,15 @@ export default function DashboardPage() {
     const [weekOffset, setWeekOffset] = useState(0);
     const [slideDirection, setSlideDirection] = useState<WeekSlideDirection | null>(null);
 
-    // Placeholder: the key and queryFn change to the week's Sunday date and the
-    // plan-by-week request once that API route exists. Until then every week has no plan.
+    // "Today" is the user's local date, so the week flips at their midnight, not the server's.
+    const todayIsoDate = toIsoDate(new Date());
+    const weekStartDate = getWeekStartDateForOffset(todayIsoDate, weekOffset);
+    const weekDates = getWeekIsoDates(weekStartDate);
+
     const weekPlanQuery = useQuery({
-        queryKey: getWeekPlanQueryKey(weekOffset),
-        queryFn: async (): Promise<DashboardData | null> => null,
+        queryKey: getWeekPlanQueryKey(weekStartDate),
+        queryFn: () => plannerService.getMealPlanByWeek(weekStartDate),
+        select: ({ mealPlan }) => (mealPlan ? toDashboardData(mealPlan, todayIsoDate) : null),
     });
 
     function showPreviousWeek() {
@@ -47,9 +54,6 @@ export default function DashboardPage() {
         setWeekOffset((offset) => offset + 1);
     }
 
-    const today = new Date();
-    const todayIsoDate = toIsoDate(today);
-    const weekDates = getWeekDates(weekOffset, today);
     const weekPlan = weekPlanQuery.data ?? null;
     const todayPlannedDay = weekPlan?.days.find((day) => day.date === todayIsoDate);
 
@@ -80,7 +84,7 @@ export default function DashboardPage() {
                             <TodayMenuCard
                                 today={todayPlannedDay}
                                 meals={weekPlan.todayMeals}
-                                weekOffset={weekOffset}
+                                weekStartDate={weekStartDate}
                             />
                             <MealBudgetCard meals={weekPlan.todayMeals} dayCostInShekels={todayPlannedDay.costInShekels} />
                         </div>

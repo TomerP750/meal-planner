@@ -9,12 +9,12 @@ import { MealRow } from "./MealRow";
 type TodayMenuCardProps = {
     today: DashboardDay;
     meals: DashboardMeal[];
-    /** The week on screen, so marking a meal eaten refreshes that week. */
-    weekOffset: number;
+    /** The Sunday (YYYY-MM-DD) of the week on screen, so marking a meal eaten refreshes that week. */
+    weekStartDate: string;
 };
 
-export function TodayMenuCard({ today, meals, weekOffset }: TodayMenuCardProps) {
-    const { toggleMealConsumed } = useToggleMealConsumed(weekOffset);
+export function TodayMenuCard({ today, meals, weekStartDate }: TodayMenuCardProps) {
+    const { toggleMealConsumed } = useToggleMealConsumed(weekStartDate);
 
     return (
         <DashboardCard

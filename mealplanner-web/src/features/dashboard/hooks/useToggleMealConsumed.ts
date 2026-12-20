@@ -8,12 +8,12 @@ import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
  * Placeholder: mutationFn becomes plannerService.toggleMealConsumed(mealPlanId, mealId)
  * once the web service method exists; the hook will then take the plan id too.
  */
-export function useToggleMealConsumed(weekOffset: number) {
+export function useToggleMealConsumed(weekStartDate: string) {
     const queryClient = useQueryClient();
 
     const mutation = useMutation({
         mutationFn: async (_mealId: string): Promise<void> => {},
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekOffset) }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekStartDate) }),
     });
 
     function toggleMealConsumed(mealId: string) {

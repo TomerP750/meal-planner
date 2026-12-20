@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
+import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma } from '../../generated/prisma/client';
 import type { MealPlanWithMeals } from './dto/meal-plans.dto';
 import { MealPlansRepository } from './meal-plans.repository';
@@ -32,11 +32,11 @@ const storedMealPlan: MealPlanWithMeals = {
 
 describe('MealPlansService', () => {
   let service: MealPlansService;
-  let mealPlansRepository: jest.Mocked<Pick<MealPlansRepository, 'findByWeekForUser'>>;
+  let mealPlansRepository: Mocked<Pick<MealPlansRepository, 'findByWeekForUser'>>;
 
   beforeEach(async () => {
     mealPlansRepository = {
-      findByWeekForUser: jest.fn<MealPlansRepository['findByWeekForUser']>(),
+      findByWeekForUser: vi.fn<MealPlansRepository['findByWeekForUser']>(),
     };
 
     const module: TestingModule = await Test.createTestingModule({

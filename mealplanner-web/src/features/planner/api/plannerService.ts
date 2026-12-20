@@ -6,6 +6,7 @@ import type {
     TargetsEstimateDto,
     UpdateBodyMeasurementsDto,
     UpdatePlannerSettingsDto,
+    WeeklyMealPlanDto,
 } from "@mealplanner/shared";
 
 
@@ -29,6 +30,14 @@ class PlannerService {
 
     async updateBodyMeasurements(bodyMeasurements: UpdateBodyMeasurementsDto): Promise<BodyMeasurementsDto> {
         return (await axios.patch(`${baseUrl}/body-measurements`, bodyMeasurements)).data
+    }
+
+    async getMealPlanByWeek(weekStartDate: string): Promise<WeeklyMealPlanDto> {
+        return (await axios.get(`${baseUrl}/planner/meal-plans/week/${weekStartDate}`)).data
+    }
+
+    async toggleMealConsumed(mealPlanId: string, mealId: string): Promise<boolean> {
+        return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/toggle-consumed`)).data
     }
 
 }

@@ -35,6 +35,8 @@ export type WeekSlideDirection = "previous" | "next";
 
 /** Everything the dashboard shows about the shown week's plan. */
 export type DashboardData = {
+    /** Needed by actions on the plan's meals, such as the eaten toggle. */
+    mealPlanId: string;
     weeklyBudgetInShekels: number;
     weeklyCostInShekels: number;
     dailyTargets: NutritionTotals;
