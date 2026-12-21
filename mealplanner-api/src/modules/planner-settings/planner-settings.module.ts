@@ -9,5 +9,7 @@ import { PlannerSettingsService } from './planner-settings.service';
   imports: [FoodsModule],
   controllers: [PlannerSettingsController],
   providers: [PlannerSettingsService, PlannerSettingsRepository],
+  // Meal plan generation reads the settings through the service; the repository stays private.
+  exports: [PlannerSettingsService],
 })
 export class PlannerSettingsModule {}

@@ -6,7 +6,8 @@ import { FoodsService } from './foods.service';
 @Module({
   controllers: [FoodsController],
   providers: [FoodsService, CatalogFoodsRepository],
-  // Sign-up checks avoided foods through the service; the repository stays private.
+  // Sign-up checks avoided foods, and meal plan generation reads the allowed foods, through
+  // the service; the repository stays private.
   exports: [FoodsService],
 })
 export class FoodsModule {}

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CatalogFood } from '../../generated/prisma/client';
-import { CatalogFoodsRepository } from './catalog-foods.repository';
+import { CatalogFoodsRepository, type AllowedFoodsFilter } from './catalog-foods.repository';
 import type { CatalogFoodDto, CatalogFoodsQueryDto } from './foods.schemas';
 
 @Injectable()
@@ -11,6 +11,14 @@ export class FoodsService {
   async listCatalog({ dietType }: CatalogFoodsQueryDto): Promise<CatalogFoodDto[]> {
     const catalogFoods = await this.catalogFoodsRepository.findMany(dietType);
     return catalogFoods.map(toCatalogFoodDto);
+  }
+
+  /**
+   * The catalog foods a plan may use (PRD FR-5): they fit the diet, contain no avoided
+   * allergen and are not avoided by name. Full rows, for server-side planning.
+   */
+  listAllowedForPlanning(filter: AllowedFoodsFilter): Promise<CatalogFood[]> {
+    return this.catalogFoodsRepository.findAllowed(filter);
   }
 
   /**

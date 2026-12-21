@@ -31,6 +31,15 @@ export class PlannerSettingsService {
   }
 
   /**
+   * The settings row as stored, for server-side use such as meal plan generation, which
+   * needs the exact Decimal budget and the avoided food ids. Never return it from a route.
+   * @throws NotFoundException when the user has no settings.
+   */
+  findForPlanning(userId: string): Promise<PlannerSettingsWithAvoidedFoods> {
+    return this.findByUserIdOrThrow(userId);
+  }
+
+  /**
    * Updates the sections sent, each as a whole, and returns the full settings. Sent
    * targets must add up (kcal ≈ 4P + 4C + 9F within 10%, PRD FR-2); user values are
    * never adjusted to make them fit. A sent foodsToAvoid replaces the stored one.
