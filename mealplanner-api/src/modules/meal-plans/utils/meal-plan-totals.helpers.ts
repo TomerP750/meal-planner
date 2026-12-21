@@ -5,17 +5,20 @@ const GRAMS_PER_NUTRITION_BASE = 100;
 
 const ZERO_NUTRITION: NutritionTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
-/** The item fields the totals need: its snapshot and quantity. */
-type ItemAmounts = Pick<
+/** The fields nutrition needs: how the food is measured, its nutrition per basis, and the quantity. */
+export type NutritionAmounts = Pick<
   PlannedMealItem,
-  'measuredPer' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'price' | 'priceQuantity' | 'quantity'
+  'measuredPer' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'quantity'
 >;
+
+/** The item fields the totals need: its snapshot and quantity. */
+type ItemAmounts = NutritionAmounts & Pick<PlannedMealItem, 'price' | 'priceQuantity'>;
 
 /**
  * Calories and macros eaten for one item. Nutrition is stored per 100 g for
  * PER_100G foods (quantity in grams) and per unit for PER_UNIT foods (quantity in units).
  */
-export function calculateItemNutrition(item: ItemAmounts): NutritionTotals {
+export function calculateItemNutrition(item: NutritionAmounts): NutritionTotals {
   const servings = item.measuredPer === 'PER_100G' ? item.quantity / GRAMS_PER_NUTRITION_BASE : item.quantity;
   return {
     kcal: item.kcal * servings,

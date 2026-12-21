@@ -58,9 +58,9 @@ export type SwapPromptInput = {
 // express, such as meals per slot) and throws AiOutputError when it does not match.
 // The .describe() texts reach the model as field descriptions.
 //
-// The LLM writes meal templates per slot, not 7 full days: the server fits the portions
+// The LLM writes meal templates per slot, not 7 full days: the server calculates the portions
 // to the targets and lays the templates out across the week. Quantities are only
-// checked to be positive: portion fitting clamps them to each food's own min and max.
+// checked to be positive: calculatePortions clamps them to each food's own min and max.
 
 /** What the LLM was offered, which its answer may only use. */
 export type MealTemplateChoices = {
