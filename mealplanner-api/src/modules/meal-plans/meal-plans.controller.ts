@@ -1,17 +1,23 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { LlmRateLimit } from '../../common/throttling';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
+  generateMealPlanSchema,
   weekStartDateParamSchema,
+  type GenerateMealPlanDto,
   type MealPlanDto,
   type MealPlanSummaryDto,
   type WeeklyMealPlanDto,
 } from './meal-plans.schemas';
+import { AiMealPlansService } from './ai-meal-plans.service';
 import { MealPlansService } from './meal-plans.service';
 
 @Controller('api/planner/meal-plans')
 export class MealPlansController {
-  constructor(private readonly mealPlansService: MealPlansService) {}
+  constructor(
+    private readonly mealPlansService: MealPlansService,
+    private readonly aiMealPlansService: AiMealPlansService,
+  ) {}
 
   @Get()
   list(@CurrentUserId() userId: string): Promise<MealPlanSummaryDto[]> {
@@ -33,6 +39,24 @@ export class MealPlansController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<MealPlanDto> {
     return this.mealPlansService.getById(userId, id);
+  }
+
+  // The planner's "Generate weekly meal plan" button: builds and stores a draft for the week.
+  @LlmRateLimit()
+  @Post()
+  create(
+    @CurrentUserId() userId: string,
+    @Body({ schema: generateMealPlanSchema }) body: GenerateMealPlanDto,
+  ): Promise<MealPlanDto> {
+    return this.aiMealPlansService.generate(userId, body.weekStartDate);
+  }
+
+  // Replaces the plan's meals with new ones from the current settings. No body.
+  @LlmRateLimit()
+  @Post(':id/regenerate')
+  @HttpCode(200)
+  regenerate(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<MealPlanDto> {
+    return this.aiMealPlansService.regenerate(userId, id);
   }
 
   @Post(':id/save')
@@ -62,7 +86,7 @@ export class MealPlansController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mealId', ParseUUIDPipe) mealId: string,
   ): Promise<MealPlanDto> {
-    return this.mealPlansService.swapMeal({ userId, mealPlanId: id, mealId });
+    return this.aiMealPlansService.swapMeal({ userId, mealPlanId: id, mealId });
   }
 
   @Delete(':id')
