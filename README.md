@@ -1,6 +1,6 @@
 # Meal Planner
 
-> **Status: 🚧 In progress.** The API (auth, account, planner settings, calorie estimate, food catalog, saved plans) and the sign-up, settings and dashboard screens work end to end. Weekly plan generation by an LLM is the next big piece. See [Where it stands](#where-it-stands).
+> **Status: 🚧 In progress.** The whole API is built, including weekly plan generation by an LLM, regenerate, swap and the budget check. The sign-up, settings and dashboard screens work end to end; connecting the generate, regenerate and swap buttons is next. See [Where it stands](#where-it-stands).
 
 A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
@@ -21,14 +21,25 @@ So the problem isn't "I need recipes." It is:
 | Decision | Reasoning |
 | --- | --- |
 | **Targets are an input, not something the app owns** | My tracking app already handles adaptive targets well. You enter this week's numbers, or estimate them (Mifflin–St Jeor × activity factor) if you don't have any yet. |
-| **The LLM writes the meals, the server owns the numbers** | An LLM is good at proposing meals people would actually eat, and bad at arithmetic. It will return only catalog food ids and quantities; the server rejects unknown foods, snaps portions to sensible steps, and calculates every calorie, macro and price itself. |
+| **The LLM writes the meals, the server owns the numbers** | An LLM is good at proposing meals people would actually eat, and bad at arithmetic. It returns only catalog food ids and rough quantities; the server rejects foods it didn't offer, scales each meal to its calorie share, rounds portions to sensible steps, and calculates every calorie, macro and price itself. |
+| **The budget is a promise, checked by code** | If a generated week costs more than the weekly budget, the LLM is asked again and told what the last week cost, at most twice. If it's still over, nothing is saved and the user is told why. The budget is never raised for them. |
+| **Swap one meal, keep the rest** | Swap writes one new meal for that slot, sized to what the day still needs. Regenerate replaces the week but keeps every meal already ticked as eaten. |
 | **Saved plans are snapshots** | Each planned item copies the food's nutrition and price, so last week's plan keeps its totals even after the catalog or prices change. Totals are calculated from the items, never stored twice. |
 | **Money is never a float** | Prices are `Decimal` in Postgres and travel as decimal strings (`"350.50"`), so costs add up exactly. |
 | **Your entries are never changed for you** | If your calories and macros don't line up (`4P + 4C + 9F` is off by more than 10%), the API rejects them with a clear message. It doesn't "correct" your numbers. |
 | **Onboarding is all or nothing** | Sign-up creates the account, body measurements and planner settings in one transaction. A failed sign-up leaves no half-made account. |
 | **Clear about limits** | Estimates are labelled as estimates, with the method version saved. No medical claims. |
 
-The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM generation, no plan status, postponed features) are tracked in [`docs/backend-roadmap.md`](docs/backend-roadmap.md).
+The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in [`docs/backend-roadmap.md`](docs/backend-roadmap.md).
+
+## How a week is generated
+
+1. The server loads the user's planner settings and the catalog foods they can eat (their diet, minus avoided allergens and foods).
+2. It builds a Zod answer schema **for this request**: food ids and meal slots become enums, so the LLM (Claude Haiku 5.5 through `@nestjs/ai`, with structured output) can only name foods it was offered, and must write exactly 2 or 4 meals per slot.
+3. The LLM writes a few meal templates per slot: a dish name, food ids and rough quantities. No nutrition, no prices.
+4. The server scales each meal by one factor to its share of the daily calories, rounds every quantity to the food's portion step, and keeps it between the food's minimum and maximum.
+5. It rotates the templates over the 7 days, copies each food's nutrition and price into the plan (a snapshot), and adds up the week's cost as an exact decimal.
+6. Over budget? It asks again with the last week's cost in the prompt, at most twice, then answers 422. Within budget, it stores the plan as a draft.
 
 ## Engineering highlights
 
@@ -37,25 +48,28 @@ The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM gener
 - Refresh tokens live in **Redis** through a custom store. An atomic **Lua script** marks a token as used, so if a stolen token is replayed, only one request wins and the whole sign-in family is revoked. Redis `MULTI` transactions keep multi-key writes all-or-nothing. Only a SHA-256 hash of each token is stored.
 - Sign-out ends one device; other devices stay signed in.
 - No account enumeration: wrong password and unknown email answer the same 401 (with a dummy hash check, so timing matches too), sign-out always answers 204, and another user's plan answers 404, not 403.
-- Three rate limiters: per IP, per email + IP on sign-in and sign-up, and per user on routes that will call the paid LLM (`@LlmRateLimit()`).
+- Three rate limiters: per IP, per email + IP on sign-in and sign-up, and per user on the routes that call the paid LLM (`@LlmRateLimit()`, 2 requests per hour per route).
 - Passwords are hashed; repository reads omit `passwordHash` by default.
 
 **Architecture**
 - npm workspaces monorepo: `mealplanner-api` (NestJS), `mealplanner-web` (React), and **`@mealplanner/shared`**, one set of Zod schemas and types that both the API boundary and the web forms validate with.
 - NestJS modules per feature, with controller → service → repository layers and dependency injection.
 - One global validation pipe checks every request body, query and route param against its shared Zod schema, so invalid input answers 400 before it reaches a service.
-- A global exception filter turns known Prisma errors into 404 / 409 without leaking database details.
+- A global exception filter turns known Prisma errors into 404 / 409 without leaking database details, and another turns LLM failures into 503 / 502 without leaking the provider's error or the API key.
 - The dashboard makes one request per week. A mapper turns the shared `MealPlanDto` into the dashboard's view types once, and each component gets only its slice. Weeks are keyed by their Sunday, worked out from the user's local date with shared helpers, so the browser and the server never disagree on which week it is.
 - Environment variables are validated with Zod at startup, so the API refuses to start with a missing or weak config.
 
 **Domain logic**
 - Calorie estimate as pure, unit-tested functions: Mifflin–St Jeor resting energy × a versioned activity factor table, with default macros that add up to the target exactly.
 - Plan totals per item, meal, day and week calculated from the snapshots, with exact decimal cost.
+- Portion sizing and the week layout as pure functions: one scale factor per meal, round to the portion step, clamp to the food's limits, rotate templates over the week.
+- A swap can't overwrite a meal the user ticks as eaten while the LLM is answering: the write only replaces a meal that is still not eaten, in one statement, and answers 409 otherwise.
 
 **Testing**
 - End-to-end tests (Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
-- Unit tests for services and the calorie formula, checked against the reference values in the spec.
-- Moving from Jest to Vitest, the runner Nest 12 projects start with, since Nest 12 ships only as ES modules. The meal plan specs run on Vitest; the rest are being moved.
+- 56 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
+- The LLM is tested with `@nestjs/ai`'s fake model: no network, no API key. The tests queue its answers and check the prompts it received, so they cover rounding, portion limits, the week rotation, the budget retry and the 422, regenerate keeping eaten meals, and swap sizing.
+- The auth end-to-end tests still run on Jest; moving them is on the list.
 
 ## Tech stack
 
@@ -63,9 +77,10 @@ The original spec is in [`PRD.md`](PRD.md). Decisions made since then (LLM gener
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form, React Router, Axios |
 | Backend | NestJS, TypeScript, Zod validation, JWT auth, `@nestjs/throttler` |
+| LLM | Claude Haiku 5.5 through `@nestjs/ai`, structured output with per-request Zod schemas |
 | Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
-| Testing | Vitest, Supertest (moving from Jest) |
+| Testing | Vitest, `@nestjs/ai` fake model, Supertest (e2e still on Jest) |
 
 The architecture diagram is in [`docs/mealplanner-architecture.drawio.png`](docs/mealplanner-architecture.drawio.png).
 
@@ -84,7 +99,7 @@ meal-planner/
 ├── mealplanner-web/     # React app, organised by feature (auth, planner, settings, dashboard, …)
 ├── packages/shared/     # @mealplanner/shared: the API contract both apps use
 ├── docs/                # architecture diagram, roadmap, onboarding flow
-└── PRD.md               # original product requirements
+└── PRD.md               # product requirements
 ```
 
 ## API
@@ -98,7 +113,8 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Body measurements | `GET` / `PATCH body-measurements` |
 | Planner settings | `GET` / `PATCH planner/settings`, `POST planner/settings/estimate-targets` (public) |
 | Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
-| Meal plans | `GET planner/meal-plans`, `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/swap` (not built yet: answers 501) |
+| Meal plans | `GET planner/meal-plans` (saved plans), `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed` |
+| Meal plans, by LLM (rate limited) | `POST planner/meal-plans` (generate a draft for a week; 409 if it has a plan), `POST :id/regenerate` (keeps eaten meals), `POST :id/meals/:mealId/swap` (409 for an eaten meal); 422 when no plan within budget is found |
 
 ## Where it stands
 
@@ -112,18 +128,18 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Food catalog (40 seeded foods with allergens, diet types, prices) | ✅ |
 | Saved plans: list, reopen with totals, save, delete, "eaten" checkbox | ✅ API |
 | Dashboard (week by week, today's menu, meal budget, eaten checkbox, copy as text) | ✅ Connected to the API |
-| Plan generation by LLM, regenerate | ⬜ Next |
-| Swap a meal by LLM | 🟡 Route, ownership and rate limit in place; generation not built |
-| Automatic weekly generation | ⬜ After generation |
+| Plan generation by LLM, regenerate, weekly budget check | ✅ API and unit tests; buttons not connected yet |
+| Swap a meal by LLM | ✅ API and unit tests; button not connected yet |
+| Automatic weekly generation | ⬜ After the MVP |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
-| Docker Compose for a one-command local run | ✅ |
+| Docker Compose for a one-command local run | ✅ (generation needs an API key, see below) |
 | CI, deployment | ⬜ Not started |
 
 ### Next up
 
-1. Finish moving the API tests to Vitest, so the whole suite runs again.
-2. Plan generation by LLM, validated and priced by the server, with a bounded number of retries.
-3. Swap a meal, then automatic weekly generation.
+1. Connect generate, regenerate and swap in the web app, with loading and error states.
+2. Try generation against the real model and tune the prompt.
+3. Deploy, then automatic weekly generation.
 
 ## Run with Docker
 
@@ -137,7 +153,8 @@ Then open **http://localhost:5173** and sign in with the demo account **`userOne
 
 - Starts Postgres, Redis, the API (port 3000) and the web app (port 5173). Postgres and Redis are reachable only by the API, so nothing clashes with databases you already run.
 - On every start the API applies migrations and seeds the food catalog and the demo account (both safe to rerun).
-- No `.env` needed: the compose file has demo-only defaults. A root `.env` can override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SECRET`.
+- The compose file has demo-only defaults. A root `.env` can override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SECRET`.
+- ⚠️ The API now requires `ANTHROPIC_API_KEY` at startup, and the compose file doesn't pass it yet, so the API container won't start until it does.
 - `docker compose down` stops it; `docker compose down -v` also deletes the data.
 
 ## Running locally
@@ -161,9 +178,10 @@ The API reads `mealplanner-api/.env.development` (and `.env.test` for tests), va
 | `REDIS_URL` | `redis://localhost:6379` |
 | `JWT_SECRET` | at least 32 characters (`openssl rand -base64 32`) |
 | `WEB_ORIGIN` | `http://localhost:5173` (default) |
+| `ANTHROPIC_API_KEY` | your Anthropic API key, for generate, regenerate and swap (required at startup; never logged) |
 | `PORT` | `3000` (default) |
 
-Tests: `npm run test -w mealplanner-api` (unit) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis).
+Tests: `npm run test -w mealplanner-api` (unit, Vitest, no database or API key needed) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis).
 
 ## Later, maybe
 

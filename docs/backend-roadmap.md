@@ -127,8 +127,9 @@ Last updated: 2026-12-21
 
 ## Small leftovers
 
-- [ ] Update `PRD.md`: My Foods replaced by My Recipes and postponed, targets and budget stored on planner settings, LLM generates the plan (FR-6, FR-7, §12, "works without an API key"), no plan status or day tolerances (FR-6, acceptance criteria 1–2), per-meal "eaten" checkbox (a plan checkmark, not food logging), swap = the LLM writes one new meal with no rebalancing (FR-8, §4 flow D), per-meal and grocery-list text export built in the web app.
-- [ ] Tests: move the remaining 10 unit specs and the auth e2e test from Jest to Vitest (they import `@jest/globals` and do not run until moved), then remove `jest`, `ts-jest` and `@types/jest` and update the `@jest/globals` rule in `backend.md`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
+- [x] Update `PRD.md` (2026-12-21): LLM generation, budget check, swap, regenerate keeping eaten meals, eaten checkbox, copy as text, planner settings, postponed My Foods / My Recipes / grocery list, no tolerances or plan status.
+- [ ] Tests: all unit specs run on Vitest (2026-12-21). Still to move: the auth e2e test, then remove `jest`, `ts-jest` and `@types/jest`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
+- [ ] Docker Compose: pass `ANTHROPIC_API_KEY` to the API container (the API requires it at startup since generation was built), and update the README's Docker section.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
 

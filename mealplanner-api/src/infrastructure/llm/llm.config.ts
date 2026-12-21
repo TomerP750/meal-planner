@@ -1,10 +1,10 @@
-import { createAnthropic } from '@ai-sdk/anthropic';
+import { createOpenAI } from '@ai-sdk/openai';
 import type { AiModelPricing, AiModuleOptions, AiOptionsFactory, AiUsageEvent } from '@nestjs/ai';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.schemas';
 
-const MODEL_ID = 'claude-haiku-5-5';
+const MODEL_ID = 'gpt-6-luna';
 
 // USD per million tokens, used only to report each call's cost in the usage log.
 const MODEL_PRICING: AiModelPricing = { input: 0.1, output: 0.5 };
@@ -29,11 +29,11 @@ export class LlmConfig implements AiOptionsFactory {
   constructor(private readonly config: ConfigService<Env, true>) {}
 
   createAiOptions(): AiModuleOptions {
-    const anthropic = createAnthropic({ apiKey: this.config.get('ANTHROPIC_API_KEY', { infer: true }) });
+    const openai = createOpenAI({ apiKey: this.config.get('OPENAI_API_KEY', { infer: true }) });
 
     return {
       models: {
-        default: { model: anthropic(MODEL_ID), pricing: MODEL_PRICING },
+        default: { model: openai(MODEL_ID), pricing: MODEL_PRICING },
       },
       defaults: {
         timeout: CALL_TIMEOUT,
