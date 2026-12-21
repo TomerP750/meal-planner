@@ -11,6 +11,9 @@ type NutritionAmounts = Pick<
   'measuredPer' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'quantity'
 >;
 
+/** The fields cost needs. A new item has them before it has an id. */
+export type CostAmounts = Pick<PlannedMealItem, 'price' | 'priceQuantity' | 'quantity'>;
+
 /**
  * Calories and macros eaten for one item. Nutrition is stored per 100 g for
  * PER_100G foods (quantity in grams) and per unit for PER_UNIT foods (quantity in units).
@@ -26,7 +29,7 @@ export function calculateItemNutrition(item: NutritionAmounts): NutritionTotals 
 }
 
 /** Cost of the quantity eaten: price × quantity / priceQuantity, kept as an exact Decimal. */
-export function calculateItemCost(item: PlannedMealItem): Prisma.Decimal {
+export function calculateItemCost(item: CostAmounts): Prisma.Decimal {
   return item.price.mul(item.quantity).div(item.priceQuantity);
 }
 

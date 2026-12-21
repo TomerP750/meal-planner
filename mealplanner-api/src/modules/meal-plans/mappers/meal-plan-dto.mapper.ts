@@ -9,6 +9,7 @@ import {
   type PlannedMealDto,
 } from '../meal-plans.schemas';
 import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } from '../calculations/calculate-totals';
+import { calculateWeeklyCost } from '../calculations/calculate-weekly-totals';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -45,7 +46,7 @@ export function toMealPlanDto(plan: MealPlanRow): MealPlanDto {
     varietyStyle: plan.varietyStyle,
     days,
     weeklyTotals: sumNutrition(days.map((day) => day.totals)),
-    weeklyCost: sumCosts(plan.plannedMeals.flatMap((meal) => meal.items.map(calculateItemCost))).toString(),
+    weeklyCost: calculateWeeklyCost(plan.plannedMeals).toString(),
   };
 }
 

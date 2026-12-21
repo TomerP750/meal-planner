@@ -1,11 +1,11 @@
 import { isoDateToUtcDate, mealSlotCount, mealSlotsForDay } from '@mealplanner/shared';
 import { AiService } from '@nestjs/ai';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import type { CatalogFood } from '../../generated/prisma/client';
+import type { CatalogFood, Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
-import type { MealRef } from './dto/meal-item.dto';
+import type { MealRef, NewMeal } from './dto/meal-item.dto';
 import type { NewMealPlan } from './dto/meal-plan.dto';
 import {
   buildMealTemplatesSchema,
@@ -20,6 +20,7 @@ import {
 import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './llm/meal-plan.prompts';
 import { calculatePortions } from './calculations/calculate-portions';
 import { calculateItemNutrition, sumNutrition } from './calculations/calculate-totals';
+import { calculateWeeklyCost, isWithinBudget } from './calculations/calculate-weekly-totals';
 import { buildMealPlanData, toItemSnapshot } from './mappers/meal-plan-builder';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 import { MealPlansRepository, type MealPlanRow, type MealRow } from './meal-plans.repository';
@@ -29,7 +30,11 @@ const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
 const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regenerate it instead';
+const OVER_BUDGET_MESSAGE =
+  'We could not find a plan within your weekly budget. Try a higher budget or fewer foods to avoid.';
 const SWAPPED_MEAL_MIN_SHARE = 0.5;
+// Decided 2026-12-21: at most 3 LLM calls per request.
+const MAX_BUDGET_RETRIES = 2;
 const NOT_ENOUGH_FOODS_MESSAGE =
   'Your foods to avoid leave no protein or no carbohydrate food to plan with. Avoid fewer foods and try again.';
 
@@ -44,9 +49,9 @@ export class AiMealPlansService {
   ) {}
 
   /**
-   * Generates a week's plan and stores it as a draft. TODO: the weekly budget check and retry.
+   * Generates a week's plan within the weekly budget and stores it as a draft.
    * @throws ConflictException when the week already has a plan.
-   * @throws UnprocessableEntityException when the allowed foods cannot make meals.
+   * @throws UnprocessableEntityException when the week stays over budget or the foods cannot make meals.
    */
   async generate(userId: string, weekStartDate: string): Promise<MealPlanDto> {
     const weekStart = isoDateToUtcDate(weekStartDate);
@@ -64,7 +69,7 @@ export class AiMealPlansService {
    * Replaces every meal not eaten yet with meals different from the old ones. Eaten meals
    * stay, and their day and slot get no new meal.
    * @throws NotFoundException when the plan is not the user's.
-   * @throws UnprocessableEntityException when the allowed foods cannot make meals.
+   * @throws UnprocessableEntityException when the week stays over budget or the foods cannot make meals.
    */
   async regenerate(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
@@ -76,15 +81,9 @@ export class AiMealPlansService {
       userId,
       weekStartDate: plan.weekStartDate,
       mealNamesToAvoid: plan.plannedMeals.flatMap(({ name }) => (name ? [name] : [])),
+      eatenMeals: plan.plannedMeals.filter(({ isConsumed }) => isConsumed),
     });
-    const eatenMeals = plan.plannedMeals.filter(({ isConsumed }) => isConsumed);
-    const mealsToCreate = planData.plannedMeals.filter(
-      (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
-    );
-    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, {
-      ...planData,
-      plannedMeals: mealsToCreate,
-    });
+    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, planData);
     return toMealPlanDto(regeneratedPlan);
   }
 
@@ -132,21 +131,44 @@ export class AiMealPlansService {
     return toMealPlanDto(swappedPlan);
   }
 
-  // Shared by generate and regenerate; mealNamesToAvoid is regenerate's old meal names.
+  /**
+   * Shared by generate and regenerate. Asks the LLM again, told the last week's cost, while
+   * the week is over budget, at most MAX_BUDGET_RETRIES times. Regenerate passes the old meal
+   * names to avoid and the eaten meals, which stay and count toward the cost.
+   * @throws UnprocessableEntityException when the week stays over budget or the foods cannot make meals.
+   */
   private async buildWeekPlan({
     userId,
     weekStartDate,
     mealNamesToAvoid,
+    eatenMeals = [],
   }: {
     userId: string;
     weekStartDate: Date;
     mealNamesToAvoid?: string[];
+    eatenMeals?: MealRow[];
   }): Promise<NewMealPlan> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
-    const { meals: templates } = await this.requestMealTemplates({ settings, foods, mealNamesToAvoid });
-    const mealsWithPortions = calculatePortions(templates, { foods, mealKcalTarget: calculateMealKcalTarget(settings) });
-    return buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
+    let overBudgetWeeklyCost: Prisma.Decimal | undefined;
+
+    for (let attempt = 0; attempt <= MAX_BUDGET_RETRIES; attempt++) {
+      const { meals: templates } = await this.requestMealTemplates({
+        settings,
+        foods,
+        mealNamesToAvoid,
+        overBudgetWeeklyCost,
+      });
+      const mealsWithPortions = calculatePortions(templates, { foods, mealKcalTarget: calculateMealKcalTarget(settings) });
+      const planData = buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
+      const plannedMeals = withoutEatenSlots(planData.plannedMeals, eatenMeals);
+      const weeklyCost = calculateWeeklyCost([...plannedMeals, ...eatenMeals]);
+      if (isWithinBudget(weeklyCost, settings.weeklyBudget)) {
+        return { ...planData, plannedMeals };
+      }
+      overBudgetWeeklyCost = weeklyCost;
+    }
+    throw new UnprocessableEntityException(OVER_BUDGET_MESSAGE);
   }
 
   private async findAllowedFoods(settings: PlannerSettingsWithAvoidedFoods): Promise<CatalogFood[]> {
@@ -200,6 +222,13 @@ function calculateMealKcalTarget(settings: GenerationSettings): number {
 function calculateSwappedMealKcalTarget(settings: GenerationSettings, restOfDayKcal: number): number {
   const minimumKcal = calculateMealKcalTarget(settings) * SWAPPED_MEAL_MIN_SHARE;
   return Math.max(settings.targetKcal - restOfDayKcal, minimumKcal);
+}
+
+// An eaten meal keeps its day and slot, so no new meal goes there.
+function withoutEatenSlots(newMeals: NewMeal[], eatenMeals: MealRow[]): NewMeal[] {
+  return newMeals.filter(
+    (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
+  );
 }
 
 function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {

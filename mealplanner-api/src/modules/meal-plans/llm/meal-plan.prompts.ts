@@ -28,7 +28,12 @@ Rules:
 - Cheaper foods help the week stay within budget; prefer them when the budget is tight.`;
 
 /** The user message: this week's slots, each meal's share of the targets and budget, and the foods. */
-export function buildUserPrompt({ settings, foods, mealNamesToAvoid = [] }: MealPlanPromptInput): string {
+export function buildUserPrompt({
+  settings,
+  foods,
+  mealNamesToAvoid = [],
+  overBudgetWeeklyCost,
+}: MealPlanPromptInput): string {
   const slots = mealSlotsForDay(settings.mealsPerDay, settings.includeSnack);
 
   const mealsPerDay = mealSlotCount(settings.mealsPerDay, settings.includeSnack);
@@ -41,6 +46,7 @@ export function buildUserPrompt({ settings, foods, mealNamesToAvoid = [] }: Meal
       `${Math.round(settings.proteinG / mealsPerDay)} g protein, ${Math.round(settings.carbsG / mealsPerDay)} g carbs, ` +
       `${Math.round(settings.fatG / mealsPerDay)} g fat, about ${mealBudget.toFixed(2)} ILS.`,
     ...describeMealsToAvoid(mealNamesToAvoid),
+    ...describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
     '',
     'Foods (JSON):',
     JSON.stringify(foods.map(toPromptFood)),
@@ -83,7 +89,18 @@ export function buildSwapUserPrompt({
   ].join('\n');
 }
 
-// Each meal's even share of the weekly budget (PRD FR-4: a guide, not a cap).
+// A retry: the server sizes portions by calories, so only cheaper foods lower the cost.
+function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string[] {
+  if (!weeklyCost) {
+    return [];
+  }
+  return [
+    `Your last plan cost ${weeklyCost.toFixed(2)} ILS for the week, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
+      'Write a cheaper week: use cheaper foods, and less of the expensive ones.',
+  ];
+}
+
+// Each meal's even share of the weekly budget, which the server enforces for the week.
 function calculateMealBudget(settings: GenerationSettings): Prisma.Decimal {
   const mealsPerDay = mealSlotCount(settings.mealsPerDay, settings.includeSnack);
   return settings.weeklyBudget.div(DAYS_PER_WEEK * mealsPerDay);

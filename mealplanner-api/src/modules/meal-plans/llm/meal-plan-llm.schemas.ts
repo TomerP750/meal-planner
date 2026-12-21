@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CatalogFood, MealSlot, PlannerSettings, VarietyStyle } from '../../../generated/prisma/client';
+import type { CatalogFood, MealSlot, PlannerSettings, Prisma, VarietyStyle } from '../../../generated/prisma/client';
 import type { NutritionTotals } from '../meal-plans.schemas';
 
 // The contract of the meal plan LLM call: what the prompt is built from, and the shape
@@ -36,6 +36,8 @@ export type MealPlanPromptInput = {
   foods: CatalogFood[];
   /** Regenerate: the current plan's meal names, so the new plan does not repeat them. */
   mealNamesToAvoid?: string[];
+  /** A retry: what the last answer's week cost, which was over the budget. */
+  overBudgetWeeklyCost?: Prisma.Decimal;
 };
 
 /** What the swap prompt is built from: one slot of one day, and the rest of that day. */

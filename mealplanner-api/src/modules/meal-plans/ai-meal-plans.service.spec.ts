@@ -1,6 +1,6 @@
 import { AiModule } from '@nestjs/ai';
 import { FakeModel } from '@nestjs/ai/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type CatalogFood, type PlannedMealItem } from '../../generated/prisma/client';
@@ -243,6 +243,18 @@ const validMealTemplates: GeneratedMealTemplates = {
   ],
 };
 
+// A week of rice and oats only, far under a 100 ILS budget.
+const cheapMealTemplates: GeneratedMealTemplates = {
+  meals: [
+    { slot: 'BREAKFAST', name: 'Plain oatmeal', items: [{ foodId: OATS_ID, quantity: 80 }] },
+    { slot: 'BREAKFAST', name: 'Oat porridge', items: [{ foodId: OATS_ID, quantity: 90 }] },
+    { slot: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
+    { slot: 'LUNCH', name: 'Steamed rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
+    { slot: 'DINNER', name: 'Rice bowl', items: [{ foodId: RICE_ID, quantity: 150 }] },
+    { slot: 'DINNER', name: 'Boiled rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
+  ],
+};
+
 describe('AiMealPlansService', () => {
   let service: AiMealPlansService;
   // The LLM: answers with what each test queues (fakeModel.reply(...)) and records the calls.
@@ -402,6 +414,37 @@ describe('AiMealPlansService', () => {
       await expect(service.generate(USER_ID, WEEK_START_DATE)).rejects.toThrow(ConflictException);
 
       expect(fakeModel.calls).toHaveLength(0);
+    });
+
+    // With a 100 ILS budget, validMealTemplates' week costs about 183 ILS and cheapMealTemplates' about 27 ILS.
+    describe('weekly budget', () => {
+      beforeEach(() => {
+        plannerSettingsService.findForPlanning.mockResolvedValue({
+          ...storedPlannerSettings,
+          weeklyBudget: new Prisma.Decimal('100'),
+        });
+      });
+
+      it("should ask the LLM again with the last week's cost when the week is over budget", async () => {
+        fakeModel.reply({ object: validMealTemplates }, { object: cheapMealTemplates });
+
+        await service.generate(USER_ID, WEEK_START_DATE);
+
+        expect(fakeModel.calls).toHaveLength(2);
+        expect(fakeModel.calls[0].lastUserMessage).not.toContain('over the');
+        expect(fakeModel.lastCall?.lastUserMessage).toContain('over the 100.00 ILS budget');
+        const [planData] = mealPlansRepository.create.mock.calls[0];
+        expect(planData.plannedMeals[0].name).toBe('Plain oatmeal');
+      });
+
+      it('should throw UnprocessableEntityException after 2 retries when every week is over budget', async () => {
+        fakeModel.reply({ object: validMealTemplates }, { object: validMealTemplates }, { object: validMealTemplates });
+
+        await expect(service.generate(USER_ID, WEEK_START_DATE)).rejects.toThrow(UnprocessableEntityException);
+
+        expect(fakeModel.calls).toHaveLength(3);
+        expect(mealPlansRepository.create).not.toHaveBeenCalled();
+      });
     });
   });
 

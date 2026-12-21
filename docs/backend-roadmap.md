@@ -59,7 +59,7 @@ Last updated: 2026-12-21
    `- <food>, <quantity> g|unit(s)` line per item, for pasting into a food-logging AI
    reader such as MacroFactor). No export endpoint. A grocery list copy button waits
    for the grocery list (postponed).
-2. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
+2. [x] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
    2026-12-15).** Prompt = planner settings + the allowed catalog foods (diet-filtered,
    avoided foods and allergens removed). With structured output the LLM returns meal
    names and items as catalog food ids + quantities only (no preparation steps,
@@ -78,8 +78,10 @@ Last updated: 2026-12-21
    the daily calories, rounds to the portion step, clamps to each food's min and max,
    and rotates the templates over the 7 days. 422 when the avoided foods leave no protein
    or no carbohydrate food; LLM failures answer 503 / 502 (`AiExceptionFilter`).
-   **Still to build:** the weekly budget as a hard check (over budget → retry with
-   feedback, at most 2 retries, then 422).
+   The weekly budget is a hard check on generate and regenerate (built 2026-12-21): the
+   week's cost (eaten meals kept by regenerate included) must be at most the budget; when it
+   is not, the LLM is asked again, told the last week's cost, at most 2 times, then 422.
+   Swap is not checked against the budget.
 3. [x] **Swap a meal by LLM (FR-8, changed 2026-12-16, built 2026-12-21).** A "Swap" button
    on the meal: the LLM writes one new meal for that slot. No list of alternatives, no
    user-picked foods, and the day's other meals are not rebalanced.
