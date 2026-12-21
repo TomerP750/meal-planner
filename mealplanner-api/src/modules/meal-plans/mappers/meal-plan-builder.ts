@@ -1,16 +1,15 @@
 import { DAYS_PER_WEEK } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../../generated/prisma/client';
-import type { CreateMealPlanData, CreatePlannedMealData, CreatePlannedMealItemData } from '../dto/meal-plans.dto';
 import type { MealWithPortions, MealPortion } from '../calculations/calculate-portions';
-import type { GenerationSettings } from '../llm/meal-plan-llm.schemas';
+import type { NewMeal, NewMealItem } from '../dto/meal-item.dto';
+import type { NewMealPlan } from '../dto/meal-plan.dto';
 
 /** What a generated week is built from. */
 type BuildMealPlanInput = {
   userId: string;
   /** The week's Sunday at midnight UTC. */
   weekStartDate: Date;
-  /** The settings the LLM planned with, plus the goal, which the plan also keeps a copy of. */
-  settings: GenerationSettings & Pick<PlannerSettings, 'goalType'>;
+  settings: PlannerSettings;
   mealsWithPortions: MealWithPortions[];
 };
 
@@ -23,7 +22,7 @@ export function buildMealPlanData({
   weekStartDate,
   settings,
   mealsWithPortions,
-}: BuildMealPlanInput): CreateMealPlanData {
+}: BuildMealPlanInput): NewMealPlan {
   const { goalType, targetKcal, proteinG, carbsG, fatG, weeklyBudget, mealsPerDay, includeSnack, dietType, varietyStyle } =
     settings;
   return {
@@ -47,7 +46,7 @@ export function buildMealPlanData({
  * Lays the meals out over the week: for each slot, day d gets that slot's meal number
  * d mod n (n = the slot's meals), so the meals rotate in the order the LLM wrote them.
  */
-export function layOutWeek(mealsWithPortions: MealWithPortions[]): CreatePlannedMealData[] {
+export function layOutWeek(mealsWithPortions: MealWithPortions[]): NewMeal[] {
   const mealsBySlot = groupBySlot(mealsWithPortions);
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => dayIndex);
   return days.flatMap((dayIndex) =>
@@ -63,12 +62,12 @@ function groupBySlot(mealsWithPortions: MealWithPortions[]): Map<MealWithPortion
   return mealsBySlot;
 }
 
-function toPlannedMeal({ slot, name, items }: MealWithPortions, dayIndex: number): CreatePlannedMealData {
+function toPlannedMeal({ slot, name, items }: MealWithPortions, dayIndex: number): NewMeal {
   return { dayIndex, slot, name, items: items.map(toItemSnapshot) };
 }
 
 /** Copies the catalog food into the item, so later catalog changes never alter the plan. */
-export function toItemSnapshot({ food, quantity }: MealPortion): CreatePlannedMealItemData {
+export function toItemSnapshot({ food, quantity }: MealPortion): NewMealItem {
   return {
     catalogFoodId: food.id,
     name: food.name,

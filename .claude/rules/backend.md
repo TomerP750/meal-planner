@@ -66,8 +66,8 @@ The suffix says what a type is, so a reader knows it without opening it:
 | Suffix | What it is | Example |
 | --- | --- | --- |
 | `XDto` | What the API returns (shared package) | `MealPlanDto` |
-| `XWithY` | A Prisma row with its `include` | `MealPlanWithMeals` |
-| `CreateXData`, `ReplaceXData` | What a repository writes (`dto/`) | `CreateMealPlanData` |
+| `XRow` | What a repository reads: an entity with its `include`, defined in the repository next to it | `MealPlanRow` |
+| `NewX` | What a repository writes (`dto/`); older features still use `CreateXData` | `NewMealPlan` |
 | `XInput` | A function's parameter object | `MealPlanPromptInput` |
 | `GeneratedX`, `SwappedX` | What the LLM answers | `GeneratedMealTemplates` |
 

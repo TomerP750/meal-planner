@@ -1,8 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma } from '../../generated/prisma/client';
-import type { MealPlanWithMeals } from './dto/meal-plans.dto';
-import { MealPlansRepository } from './meal-plans.repository';
+import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
 import { MealPlansService } from './meal-plans.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -10,7 +9,7 @@ const MEAL_PLAN_ID = '00000000-0000-4000-8000-000000000201';
 // 2026-12-20 is a Sunday.
 const WEEK_START_DATE = '2026-12-20';
 
-const storedMealPlan: MealPlanWithMeals = {
+const storedMealPlan: MealPlanRow = {
   id: MEAL_PLAN_ID,
   userId: USER_ID,
   weekStartDate: new Date('2026-12-20T00:00:00.000Z'),

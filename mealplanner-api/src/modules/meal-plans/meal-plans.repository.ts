@@ -1,15 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import type { MealPlan } from '../../generated/prisma/client';
+import { Prisma, type MealPlan } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import {
-  mealPlanDetailsInclude,
-  type CreateMealPlanData,
-  type CreatePlannedMealData,
-  type MealPlanWithMeals,
-  type ReplacePlannedMealData,
-} from './dto/meal-plans.dto';
+import type { MealReplacement, NewMeal } from './dto/meal-item.dto';
+import type { NewMealPlan } from './dto/meal-plan.dto';
 
-// Every query is scoped to the owner, so another user's plan is never read or changed.
+// Meals by day, then slot (enum order: breakfast first); items by name.
+const mealPlanInclude = {
+  plannedMeals: {
+    orderBy: [{ dayIndex: 'asc' }, { slot: 'asc' }],
+    include: { items: { orderBy: { name: 'asc' } } },
+  },
+} satisfies Prisma.MealPlanInclude;
+
+/** A plan as the repository reads it: with its meals and their items. */
+export type MealPlanRow = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
+export type MealRow = MealPlanRow['plannedMeals'][number];
+
 @Injectable()
 export class MealPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -21,40 +27,31 @@ export class MealPlansRepository {
     });
   }
 
-  findByIdForUser(id: string, userId: string): Promise<MealPlanWithMeals | null> {
-    return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanDetailsInclude });
+  findByIdForUser(id: string, userId: string): Promise<MealPlanRow | null> {
+    return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
   }
 
-  /** The user's plan for the week starting on that Sunday (midnight UTC); at most one exists. */
-  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanWithMeals | null> {
+  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanRow | null> {
     return this.prisma.mealPlan.findUnique({
       where: { userId_weekStartDate: { userId, weekStartDate } },
-      include: mealPlanDetailsInclude,
+      include: mealPlanInclude,
     });
   }
 
-  /**
-   * Creates the plan as a draft (savedAt null), with its meals and their items, in one
-   * statement, so it is stored whole or not at all. A second plan for the same user and
-   * week fails on the unique index (P2002), which PrismaExceptionFilter answers with 409.
-   */
-  create({ plannedMeals, ...plan }: CreateMealPlanData): Promise<MealPlanWithMeals> {
+  /** Creates a draft in one statement. A second plan for the same week fails with P2002 (409). */
+  create({ plannedMeals, ...plan }: NewMealPlan): Promise<MealPlanRow> {
     return this.prisma.mealPlan.create({
       data: { ...plan, plannedMeals: { create: toNestedMealsCreate(plannedMeals) } },
-      include: mealPlanDetailsInclude,
+      include: mealPlanInclude,
     });
   }
 
-  /**
-   * Replaces the plan's settings snapshot and all its meals, and makes it a draft again
-   * (savedAt null), in one statement: the old meals are deleted and the new ones created
-   * together, so a failure leaves the old plan whole. The owner and week never change.
-   */
+  /** Replaces the settings and all meals in one statement and makes the plan a draft again. */
   replaceMeals(
     id: string,
-    // userId and weekStartDate are taken out so they are never written.
-    { plannedMeals, userId: _userId, weekStartDate: _weekStartDate, ...snapshot }: CreateMealPlanData,
-  ): Promise<MealPlanWithMeals> {
+    // The owner and week never change.
+    { plannedMeals, userId: _userId, weekStartDate: _weekStartDate, ...snapshot }: NewMealPlan,
+  ): Promise<MealPlanRow> {
     return this.prisma.mealPlan.update({
       where: { id },
       data: {
@@ -62,44 +59,52 @@ export class MealPlansRepository {
         savedAt: null,
         plannedMeals: { deleteMany: {}, create: toNestedMealsCreate(plannedMeals) },
       },
-      include: mealPlanDetailsInclude,
+      include: mealPlanInclude,
     });
   }
 
   /**
-   * Replaces one meal's name and items (a swap), in one statement: its old items are
-   * deleted and the new ones created together. Its day, slot and eaten flag stay.
-   * Returns the whole plan, as the swap route answers with it.
+   * Replaces one meal's name and items in one statement and returns the whole plan.
+   * Returns null when the meal was marked as eaten after the caller checked it.
    */
-  replaceMeal({
+  async replaceMeal({
     mealPlanId,
     mealId,
     meal: { name, items },
   }: {
     mealPlanId: string;
     mealId: string;
-    meal: ReplacePlannedMealData;
-  }): Promise<MealPlanWithMeals> {
-    return this.prisma.mealPlan.update({
-      where: { id: mealPlanId },
-      data: {
-        plannedMeals: {
-          update: { where: { id: mealId }, data: { name, items: { deleteMany: {}, create: items } } },
+    meal: MealReplacement;
+  }): Promise<MealPlanRow | null> {
+    try {
+      return await this.prisma.mealPlan.update({
+        where: { id: mealPlanId },
+        data: {
+          plannedMeals: {
+            update: {
+              where: { id: mealId, isConsumed: false },
+              data: { name, items: { deleteMany: {}, create: items } },
+            },
+          },
         },
-      },
-      include: mealPlanDetailsInclude,
-    });
+        include: mealPlanInclude,
+      });
+    } catch (error) {
+      if (isRecordNotFound(error)) {
+        return null;
+      }
+      throw error;
+    }
   }
 
-  markSaved(id: string): Promise<MealPlanWithMeals> {
+  markSaved(id: string): Promise<MealPlanRow> {
     return this.prisma.mealPlan.update({
       where: { id },
       data: { savedAt: new Date() },
-      include: mealPlanDetailsInclude,
+      include: mealPlanInclude,
     });
   }
 
-  /** A meal's checkbox, only when the meal is in that plan and the plan belongs to the user. */
   findMealIsConsumedForUser(
     mealId: string,
     mealPlanId: string,
@@ -120,14 +125,17 @@ export class MealPlansRepository {
     return meal.isConsumed;
   }
 
-  /** Deletes the plan with its meals and items (cascade). Returns how many plans were deleted: 0 or 1. */
+  /** Returns how many plans were deleted (0 or 1); meals and items go with it (cascade). */
   async deleteByIdForUser(id: string, userId: string): Promise<number> {
     const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
     return count;
   }
 }
 
-// Each new meal with its items, as a nested Prisma create.
-function toNestedMealsCreate(plannedMeals: CreatePlannedMealData[]) {
+function toNestedMealsCreate(plannedMeals: NewMeal[]) {
   return plannedMeals.map(({ items, ...meal }) => ({ ...meal, items: { create: items } }));
+}
+
+function isRecordNotFound(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
 }

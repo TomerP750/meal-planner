@@ -29,8 +29,7 @@ Last updated: 2026-12-21
   query is scoped to the owner; another user's plan answers 404.
 - [x] Meal "eaten" checkbox (not in the PRD, added 2026-12-16): `PlannedMeal.isConsumed`
   (default false) and its own toggle route `POST :id/meals/:mealId/toggle-consumed`
-  (no body, returns the new value, `true` or `false`). When swap is built, it should refuse a meal
-  already marked eaten.
+  (no body, returns the new value, `true` or `false`). Swap refuses a meal already marked eaten.
 - [x] Renamed the nutrition basis field `basis` → `measuredPer` (column `measured_per`) on
   catalog foods and planned meal items, renamed in place.
 - [x] Seed (`npm run seed -w mealplanner-api`, ran 2026-12-16): 40 catalog foods; dev
@@ -69,16 +68,27 @@ Last updated: 2026-12-21
    nutrition and cost, and retries a bounded number of times when the output is
    invalid. No day tolerances and no plan `status` (removed 2026-12-16): the plan
    shows each day's totals next to the targets. Adds regenerate (FR-11).
-   Needs: LLM provider and model, retry limit, whether the weekly budget stays a hard check.
-3. [ ] **Swap a meal by LLM (FR-8, changed 2026-12-16).** A "Swap" button on the meal:
-   the LLM writes one new meal for that slot. No list of alternatives, no user-picked
-   foods, and the day's other meals are not rebalanced. Skeleton in place:
-   `POST :id/meals/:mealId/swap` (no body, returns the whole plan) checks ownership
-   (404) and refuses an eaten meal (409), then answers 501. Rate limited with
-   `@LlmRateLimit()` (the `llm` throttler in `src/common/throttling.ts`): 2 requests per
-   user per hour, per route; use it on generate and regenerate too. Still to build with item 2:
-   prompt with the slot, the day's other meals and what the day still needs; validate
-   like generation; replace the meal and its item snapshots.
+   **Built (2026-12-21):** `POST api/planner/meal-plans` generates and stores a draft
+   (409 when the week already has a plan); `POST :id/regenerate` replaces all meals,
+   eaten ones included, with meals named differently, and makes the plan a draft again.
+   The LLM (Claude Haiku 5.5 via `@nestjs/ai`) writes 2 (meal prep) or 4 (variety)
+   meal templates per slot; the answer schema is built per request, so only offered food
+   ids and the user's slots are allowed. The server scales each meal to an even share of
+   the daily calories, rounds to the portion step, clamps to each food's min and max,
+   and rotates the templates over the 7 days. 422 when the avoided foods leave no protein
+   or no carbohydrate food; LLM failures answer 503 / 502 (`AiExceptionFilter`).
+   **Still to build:** the weekly budget as a hard check (over budget → retry with
+   feedback, at most 2 retries, then 422).
+3. [x] **Swap a meal by LLM (FR-8, changed 2026-12-16, built 2026-12-21).** A "Swap" button
+   on the meal: the LLM writes one new meal for that slot. No list of alternatives, no
+   user-picked foods, and the day's other meals are not rebalanced.
+   `POST :id/meals/:mealId/swap` (no body, returns the whole plan): 404 when the meal is
+   not in the user's plan, 409 when it is eaten, including when it is ticked while the LLM
+   answers (the write only replaces a meal that is still not eaten). The prompt has the
+   slot, the replaced meal's name and the day's other meals' totals; targets come from the
+   plan's snapshot, foods from the user's current settings. The meal is sized to what the
+   day still needs (target minus the other meals), never under half an even share. Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
+   (2 requests per user per hour, per route).
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
 

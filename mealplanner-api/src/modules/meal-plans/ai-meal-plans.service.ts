@@ -5,12 +5,8 @@ import type { CatalogFood } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
-import type {
-  CreateMealPlanData,
-  MealPlanWithMeals,
-  PlannedMealRef,
-  PlannedMealWithItems,
-} from './dto/meal-plans.dto';
+import type { MealRef } from './dto/meal-item.dto';
+import type { NewMealPlan } from './dto/meal-plan.dto';
 import {
   buildMealTemplatesSchema,
   buildSwappedMealSchema,
@@ -26,20 +22,18 @@ import { calculatePortions } from './calculations/calculate-portions';
 import { calculateItemNutrition, sumNutrition } from './calculations/calculate-totals';
 import { buildMealPlanData, toItemSnapshot } from './mappers/meal-plan-builder';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
-import { MealPlansRepository } from './meal-plans.repository';
+import { MealPlansRepository, type MealPlanRow, type MealRow } from './meal-plans.repository';
 import type { MealPlanDto, NutritionTotals } from './meal-plans.schemas';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
 const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regenerate it instead';
+const SWAPPED_MEAL_MIN_SHARE = 0.5;
 const NOT_ENOUGH_FOODS_MESSAGE =
   'Your foods to avoid leave no protein or no carbohydrate food to plan with. Avoid fewer foods and try again.';
 
-/**
- * The meal plan operations that ask the LLM for meals: generate a week, regenerate it,
- * swap one meal. Every route that uses it is rate limited with @LlmRateLimit().
- */
+// LLM failures (503 / 502) are answered by AiExceptionFilter.
 @Injectable()
 export class AiMealPlansService {
   constructor(
@@ -50,16 +44,9 @@ export class AiMealPlansService {
   ) {}
 
   /**
-   * Generates the user's plan for one week with the LLM, from their current planner
-   * settings, and stores it as a draft.
-   *
-   * The LLM writes meal templates per slot; the server calculates their portions for each meal's
-   * calorie share, rotates them over the 7 days and saves the plan with its snapshots in
-   * one write. Still to build: the weekly budget check, retrying with feedback.
-   * @param weekStartDate the week's Sunday as an ISO date (YYYY-MM-DD), already validated.
-   * @throws ConflictException when the week already has a plan (regenerate it instead).
+   * Generates a week's plan and stores it as a draft. TODO: the weekly budget check and retry.
+   * @throws ConflictException when the week already has a plan.
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
-   * LLM call failures (503 / 502) are answered by AiExceptionFilter.
    */
   async generate(userId: string, weekStartDate: string): Promise<MealPlanDto> {
     const weekStart = isoDateToUtcDate(weekStartDate);
@@ -74,13 +61,9 @@ export class AiMealPlansService {
   }
 
   /**
-   * Replaces a plan's meals with newly generated ones, from the user's current planner
-   * settings. The plan becomes a draft again. Works on drafts and saved plans. All meals
-   * are replaced, eaten ones included, and the LLM is told not to repeat the old meals.
-   *
-   * @throws NotFoundException when the plan does not exist or belongs to someone else.
+   * Replaces all of a plan's meals, eaten ones included, with meals different from the old ones.
+   * @throws NotFoundException when the plan is not the user's.
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
-   * LLM call failures (503 / 502) are answered by AiExceptionFilter.
    */
   async regenerate(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
@@ -98,21 +81,14 @@ export class AiMealPlansService {
   }
 
   /**
-   * Replaces one meal with a new one the LLM writes for the same slot (decided
-   * 2026-12-16: no list of alternatives, and the day's other meals stay as they are).
-   * Works on drafts and saved plans.
-   *
-   * The LLM writes one meal for the slot, told what the day's other meals already give
-   * and what the day still needs. Targets come from the plan's own settings snapshot, so
-   * the new meal fits the plan it is in; the foods come from the user's current settings,
-   * so a food they avoid now is never offered. The portions are calculated like a generated
-   * meal's, and the meal keeps its day, slot and place in the plan.
-   * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
-   * @throws ConflictException when the meal is already marked as eaten.
+   * Replaces one meal with a new one for the same slot, sized to the calories the day still
+   * needs. Targets come from the plan's snapshot; foods come from the user's current
+   * settings, so a food they avoid now is never offered.
+   * @throws NotFoundException when the meal is not in the user's plan.
+   * @throws ConflictException when the meal is already eaten.
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
-   * LLM call failures (503 / 502) are answered by AiExceptionFilter.
    */
-  async swapMeal({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<MealPlanDto> {
+  async swapMeal({ userId, mealPlanId, mealId }: MealRef): Promise<MealPlanDto> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
     const meal = plan?.plannedMeals.find(({ id }) => id === mealId);
     if (!plan || !meal) {
@@ -124,31 +100,31 @@ export class AiMealPlansService {
 
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
+    const restOfDayTotals = calculateRestOfDayTotals(plan, meal);
     const { meal: template } = await this.requestSwappedMeal({
       settings: plan,
       foods,
       slot: meal.slot,
       replacedMealName: meal.name,
-      restOfDayTotals: calculateRestOfDayTotals(plan, meal),
+      restOfDayTotals,
     });
-    const [mealWithPortions] = calculatePortions([template], { foods, mealKcalTarget: calculateMealKcalTarget(plan) });
+    const [mealWithPortions] = calculatePortions([template], {
+      foods,
+      mealKcalTarget: calculateSwappedMealKcalTarget(plan, restOfDayTotals.kcal),
+    });
     const swappedPlan = await this.mealPlansRepository.replaceMeal({
       mealPlanId: plan.id,
       mealId: meal.id,
       meal: { name: mealWithPortions.name, items: mealWithPortions.items.map(toItemSnapshot) },
     });
+    // The user can tick "eaten" while the LLM is answering.
+    if (!swappedPlan) {
+      throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
+    }
     return toMealPlanDto(swappedPlan);
   }
 
-  /**
-   * Builds a week's plan from the user's current planner settings, without storing it:
-   * loads their allowed foods, asks the LLM for meal templates, calculates the portions for each
-   * meal's calorie share and lays the meals out over the 7 days. Shared by generate and
-   * regenerate.
-   * @param weekStartDate the week's Sunday at midnight UTC.
-   * @param mealNamesToAvoid regenerate only: the current plan's meal names, so the LLM writes different ones.
-   * @throws UnprocessableEntityException when the allowed foods cannot make meals.
-   */
+  // Shared by generate and regenerate; mealNamesToAvoid is regenerate's old meal names.
   private async buildWeekPlan({
     userId,
     weekStartDate,
@@ -157,7 +133,7 @@ export class AiMealPlansService {
     userId: string;
     weekStartDate: Date;
     mealNamesToAvoid?: string[];
-  }): Promise<CreateMealPlanData> {
+  }): Promise<NewMealPlan> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
     const { meals: templates } = await this.requestMealTemplates({ settings, foods, mealNamesToAvoid });
@@ -165,10 +141,6 @@ export class AiMealPlansService {
     return buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
   }
 
-  /**
-   * The catalog foods the user's diet allows, minus their avoided allergens and foods.
-   * @throws UnprocessableEntityException when they cannot make meals.
-   */
   private async findAllowedFoods(settings: PlannerSettingsWithAvoidedFoods): Promise<CatalogFood[]> {
     const foods = await this.foodsService.listAllowedForPlanning({
       dietType: settings.dietType,
@@ -179,10 +151,6 @@ export class AiMealPlansService {
     return foods;
   }
 
-  /**
-   * Asks the LLM for one meal for the slot, with an answer schema that allows only the
-   * offered foods and that slot. Its failures are answered by AiExceptionFilter.
-   */
   private async requestSwappedMeal(input: SwapPromptInput): Promise<SwappedMeal> {
     const { object } = await this.ai.generateObject({
       schema: buildSwappedMealSchema(
@@ -197,10 +165,6 @@ export class AiMealPlansService {
     return object;
   }
 
-  /**
-   * Asks the LLM for the week's meal templates, with an answer schema that allows only the
-   * offered foods and the user's slots. Its failures are answered by AiExceptionFilter.
-   */
   private async requestMealTemplates(input: MealPlanPromptInput): Promise<GeneratedMealTemplates> {
     const { settings, foods } = input;
     const { object } = await this.ai.generateObject({
@@ -223,8 +187,14 @@ function calculateMealKcalTarget(settings: GenerationSettings): number {
   return settings.targetKcal / mealSlotCount(settings.mealsPerDay, settings.includeSnack);
 }
 
-// Calories and macros of the other meals on the swapped meal's day.
-function calculateRestOfDayTotals(plan: MealPlanWithMeals, swappedMeal: PlannedMealWithItems): NutritionTotals {
+// What the day still needs, but never under half an even share, so a day whose other
+// meals already reach the target still gets a real meal.
+function calculateSwappedMealKcalTarget(settings: GenerationSettings, restOfDayKcal: number): number {
+  const minimumKcal = calculateMealKcalTarget(settings) * SWAPPED_MEAL_MIN_SHARE;
+  return Math.max(settings.targetKcal - restOfDayKcal, minimumKcal);
+}
+
+function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {
   const otherItems = plan.plannedMeals
     .filter(({ id, dayIndex }) => dayIndex === swappedMeal.dayIndex && id !== swappedMeal.id)
     .flatMap(({ items }) => items);

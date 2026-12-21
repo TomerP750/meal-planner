@@ -1,7 +1,7 @@
 import { isoDateToUtcDate } from '@mealplanner/shared';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { MealPlanWithMeals, PlannedMealRef } from './dto/meal-plans.dto';
-import { MealPlansRepository } from './meal-plans.repository';
+import type { MealRef } from './dto/meal-item.dto';
+import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
 import type { MealPlanDto, MealPlanSummaryDto, WeeklyMealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto, toMealPlanSummaryDto } from './mappers/meal-plan-dto.mapper';
 
@@ -57,7 +57,7 @@ export class MealPlansService {
    * @returns the checkbox after the flip.
    * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
    */
-  async toggleMealConsumed({ userId, mealPlanId, mealId }: PlannedMealRef): Promise<boolean> {
+  async toggleMealConsumed({ userId, mealPlanId, mealId }: MealRef): Promise<boolean> {
     const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
     if (!meal) {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
@@ -77,7 +77,7 @@ export class MealPlansService {
   }
 
   // Another user's plan answers 404, not 403, so ids of other users' plans are not revealed.
-  private async findOwnedPlanOrThrow(userId: string, mealPlanId: string): Promise<MealPlanWithMeals> {
+  private async findOwnedPlanOrThrow(userId: string, mealPlanId: string): Promise<MealPlanRow> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
     if (!plan) {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);

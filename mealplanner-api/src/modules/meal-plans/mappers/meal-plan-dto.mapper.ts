@@ -1,5 +1,5 @@
-import type { MealPlan } from '../../../generated/prisma/client';
-import type { MealPlanWithMeals, PlannedMealItemRecord, PlannedMealWithItems } from '../dto/meal-plans.dto';
+import type { MealPlan, PlannedMealItem } from '../../../generated/prisma/client';
+import type { MealPlanRow, MealRow } from '../meal-plans.repository';
 import {
   DAYS_PER_WEEK,
   type MealPlanDayDto,
@@ -28,7 +28,7 @@ export function toMealPlanSummaryDto(plan: MealPlan): MealPlanSummaryDto {
 }
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
-export function toMealPlanDto(plan: MealPlanWithMeals): MealPlanDto {
+export function toMealPlanDto(plan: MealPlanRow): MealPlanDto {
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) =>
     toMealPlanDayDto(
       plan.weekStartDate,
@@ -52,7 +52,7 @@ export function toMealPlanDto(plan: MealPlanWithMeals): MealPlanDto {
 function toMealPlanDayDto(
   weekStartDate: Date,
   dayIndex: number,
-  meals: PlannedMealWithItems[],
+  meals: MealRow[],
 ): MealPlanDayDto {
   const mealDtos = meals.map(toPlannedMealDto);
   return {
@@ -64,7 +64,7 @@ function toMealPlanDayDto(
   };
 }
 
-function toPlannedMealDto(meal: PlannedMealWithItems): PlannedMealDto {
+function toPlannedMealDto(meal: MealRow): PlannedMealDto {
   const items = meal.items.map(toPlannedMealItemDto);
   return {
     id: meal.id,
@@ -77,7 +77,7 @@ function toPlannedMealDto(meal: PlannedMealWithItems): PlannedMealDto {
   };
 }
 
-function toPlannedMealItemDto(item: PlannedMealItemRecord): PlannedMealItemDto {
+function toPlannedMealItemDto(item: PlannedMealItem): PlannedMealItemDto {
   return {
     id: item.id,
     catalogFoodId: item.catalogFoodId,

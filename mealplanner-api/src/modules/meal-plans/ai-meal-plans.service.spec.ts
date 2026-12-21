@@ -3,15 +3,15 @@ import { FakeModel } from '@nestjs/ai/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
-import { Prisma, type CatalogFood } from '../../generated/prisma/client';
+import { Prisma, type CatalogFood, type PlannedMealItem } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
-import type { MealPlanWithMeals } from './dto/meal-plans.dto';
 import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
-import { MealPlansRepository } from './meal-plans.repository';
+import { toItemSnapshot } from './mappers/meal-plan-builder';
+import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 // 2026-12-20 is a Sunday.
@@ -122,7 +122,7 @@ const oats: CatalogFood = {
 
 const allowedFoods: CatalogFood[] = [chicken, rice, eggs, oats];
 
-const existingMealPlan: MealPlanWithMeals = {
+const existingMealPlan: MealPlanRow = {
   id: '00000000-0000-4000-8000-000000000201',
   userId: USER_ID,
   weekStartDate: new Date('2026-12-20T00:00:00.000Z'),
@@ -142,8 +142,13 @@ const existingMealPlan: MealPlanWithMeals = {
   updatedAt: new Date('2026-12-19T00:00:00.000Z'),
 };
 
+function plannedItem(plannedMealId: string, food: CatalogFood, quantity: number): PlannedMealItem {
+  return { id: `${plannedMealId}-${food.id}`, plannedMealId, ...toItemSnapshot({ food, quantity }) };
+}
+
 // A saved plan with two named meals (one already eaten) and one meal without a name.
-const savedMealPlanWithMeals: MealPlanWithMeals = {
+// Sunday's breakfast (677 kcal) and dinner (927 kcal) leave about 800 kcal for lunch.
+const savedMealPlanWithMeals: MealPlanRow = {
   ...existingMealPlan,
   savedAt: new Date('2026-12-19T12:00:00.000Z'),
   plannedMeals: [
@@ -154,7 +159,10 @@ const savedMealPlanWithMeals: MealPlanWithMeals = {
       slot: 'BREAKFAST',
       name: 'Old oatmeal bowl',
       isConsumed: true,
-      items: [],
+      items: [
+        plannedItem('00000000-0000-4000-8000-000000000402', oats, 100),
+        plannedItem('00000000-0000-4000-8000-000000000402', eggs, 4),
+      ],
     },
     {
       id: '00000000-0000-4000-8000-000000000403',
@@ -172,7 +180,10 @@ const savedMealPlanWithMeals: MealPlanWithMeals = {
       slot: 'DINNER',
       name: null,
       isConsumed: false,
-      items: [],
+      items: [
+        plannedItem('00000000-0000-4000-8000-000000000404', chicken, 300),
+        plannedItem('00000000-0000-4000-8000-000000000404', rice, 120),
+      ],
     },
   ],
 };
@@ -485,7 +496,7 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.calls).toHaveLength(1);
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Write 1 meal for the LUNCH slot.');
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Old chicken wrap');
-      // 2400 kcal / 3 meals = 800 kcal: 225 g chicken and 120 g rice, as in generate.
+      // 2400 kcal − 1604 kcal for the rest of the day ≈ 800 kcal: 225 g chicken and 120 g rice.
       expect(mealPlansRepository.replaceMeal).toHaveBeenCalledWith({
         mealPlanId: existingMealPlan.id,
         mealId: UNEATEN_LUNCH_ID,
@@ -497,6 +508,43 @@ describe('AiMealPlansService', () => {
           ],
         },
       });
+    });
+
+    it('should size the meal to half an even share when the rest of the day already reaches the target', async () => {
+      const [breakfast, lunch, dinner] = savedMealPlanWithMeals.plannedMeals;
+      // Dinner alone is 2070 kcal, so breakfast and dinner pass the 2400 kcal target.
+      const heavyDinner = {
+        ...dinner,
+        items: [plannedItem(dinner.id, chicken, 600), plannedItem(dinner.id, rice, 300)],
+      };
+      mealPlansRepository.findByIdForUser.mockResolvedValue({
+        ...savedMealPlanWithMeals,
+        plannedMeals: [breakfast, lunch, heavyDinner],
+      });
+      fakeModel.reply({ object: swappedLunch });
+
+      await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
+
+      // Floor: 800 kcal / 2 = 400 kcal, so 100 g chicken and 60 g rice.
+      expect(mealPlansRepository.replaceMeal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          meal: {
+            name: 'Chicken rice bowl',
+            items: [
+              expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 100 }),
+              expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 60 }),
+            ],
+          },
+        }),
+      );
+    });
+
+    it('should throw ConflictException when the meal is marked as eaten while the LLM answers', async () => {
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.replaceMeal.mockResolvedValue(null);
+      fakeModel.reply({ object: swappedLunch });
+
+      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(ConflictException);
     });
   });
 });
