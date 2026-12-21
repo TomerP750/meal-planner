@@ -1,14 +1,10 @@
 import { isoDateToUtcDate } from '@mealplanner/shared';
-import { AiOutputError, AiService } from '@nestjs/ai';
+import { AiService } from '@nestjs/ai';
 import {
-  BadGatewayException,
   ConflictException,
-  HttpException,
   Injectable,
-  Logger,
   NotFoundException,
   NotImplementedException,
-  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { CatalogFood } from '../../generated/prisma/client';
@@ -31,8 +27,6 @@ const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regener
 const LLM_GENERATION_NOT_BUILT_MESSAGE = 'Meal plan generation by LLM is not built yet';
 const NOT_ENOUGH_FOODS_MESSAGE =
   'Your foods to avoid leave no protein or no carbohydrate food to plan with. Avoid fewer foods and try again.';
-const LLM_UNAVAILABLE_MESSAGE = 'The meal plan generator is unavailable right now. Try again in a few minutes.';
-const LLM_INVALID_ANSWER_MESSAGE = 'The meal plan generator returned an invalid plan. Try again.';
 
 /**
  * The meal plan operations that ask the LLM for meals: generate a week, regenerate it,
@@ -40,8 +34,6 @@ const LLM_INVALID_ANSWER_MESSAGE = 'The meal plan generator returned an invalid 
  */
 @Injectable()
 export class AiMealPlansService {
-  private readonly logger = new Logger(AiMealPlansService.name);
-
   constructor(
     private readonly mealPlansRepository: MealPlansRepository,
     private readonly plannerSettingsService: PlannerSettingsService,
@@ -59,7 +51,7 @@ export class AiMealPlansService {
    * @param weekStartDate the week's Sunday as an ISO date (YYYY-MM-DD), already validated.
    * @throws ConflictException when the week already has a plan (regenerate it instead).
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
-   * @throws ServiceUnavailableException / BadGatewayException when the LLM call fails.
+   * LLM call failures (503 / 502) are answered by AiExceptionFilter.
    */
   async generate(userId: string, weekStartDate: string): Promise<MealPlanDto> {
     const existingPlan = await this.mealPlansRepository.findByWeekForUser(userId, isoDateToUtcDate(weekStartDate));
@@ -115,23 +107,16 @@ export class AiMealPlansService {
     throw new NotImplementedException(LLM_GENERATION_NOT_BUILT_MESSAGE);
   }
 
-  /**
-   * Asks the LLM for the week's meal templates. Provider failures become the API's own
-   * errors; the raw error is never returned or logged, since it may hold request details.
-   */
+  /** Asks the LLM for the week's meal templates. Its failures are answered by AiExceptionFilter. */
   private async requestMealTemplates(input: MealPlanPromptInput): Promise<GeneratedMealTemplates> {
-    try {
-      const { object } = await this.ai.generateObject({
-        schema: generatedMealTemplatesSchema,
-        schemaName: 'meal_templates',
-        instructions: SYSTEM_PROMPT,
-        prompt: buildUserPrompt(input),
-        label: 'generate-meal-plan',
-      });
-      return object;
-    } catch (error) {
-      throw toLlmHttpException(error, this.logger);
-    }
+    const { object } = await this.ai.generateObject({
+      schema: generatedMealTemplatesSchema,
+      schemaName: 'meal_templates',
+      instructions: SYSTEM_PROMPT,
+      prompt: buildUserPrompt(input),
+      label: 'generate-meal-plan',
+    });
+    return object;
   }
 }
 
@@ -141,12 +126,4 @@ function assertFoodsCanMakeMeals(foods: CatalogFood[]): void {
   if (!categories.has('PROTEIN') || !categories.has('CARBOHYDRATE')) {
     throw new UnprocessableEntityException(NOT_ENOUGH_FOODS_MESSAGE);
   }
-}
-
-function toLlmHttpException(error: unknown, logger: Logger): HttpException {
-  logger.warn(`Meal plan LLM call failed: ${error instanceof Error ? error.name : 'unknown error'}`);
-  if (error instanceof AiOutputError) {
-    return new BadGatewayException(LLM_INVALID_ANSWER_MESSAGE);
-  }
-  return new ServiceUnavailableException(LLM_UNAVAILABLE_MESSAGE);
 }
