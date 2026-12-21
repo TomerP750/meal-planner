@@ -70,7 +70,6 @@ function toPlannedMealDto(meal: PlannedMealWithItems): PlannedMealDto {
     id: meal.id,
     slot: meal.slot,
     name: meal.name,
-    preparationSteps: meal.preparationSteps,
     isConsumed: meal.isConsumed,
     items,
     totals: sumNutrition(items.map((item) => item.totals)),

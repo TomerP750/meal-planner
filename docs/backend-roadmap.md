@@ -20,8 +20,8 @@ Last updated: 2026-12-20
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
   week, week starts Sunday, `savedAt` null = draft, daily target and
-  weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `slot`, LLM `name`
-  and `preparationSteps`), `PlannedMealItem` (optional catalog link, food and price
+  weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `slot`, LLM `name`),
+  `PlannedMealItem` (optional catalog link, food and price
   snapshot, quantity). Totals are calculated from items, not stored.
 - [x] Saved plans (`api/planner/meal-plans`): list saved plans (`GET`), reopen one with
   per-item, per-meal, per-day and weekly totals and costs calculated from the
@@ -63,7 +63,8 @@ Last updated: 2026-12-20
 2. [ ] **Plan generation by LLM, built last (replaces the PRD's code heuristic, decided
    2026-12-15).** Prompt = planner settings + the allowed catalog foods (diet-filtered,
    avoided foods and allergens removed). With structured output the LLM returns meal
-   names, preparation steps and items as catalog food ids + quantities only. The
+   names and items as catalog food ids + quantities only (no preparation steps,
+   column dropped 2026-12-21). The
    server rejects unknown ids, snaps quantities to portion steps, computes all
    nutrition and cost, and retries a bounded number of times when the output is
    invalid. No day tolerances and no plan `status` (removed 2026-12-16): the plan

@@ -11,6 +11,8 @@ export const envSchema = z.object({
   // The web app's exact origin (scheme + host + port, no trailing slash): the only site
   // allowed to call the API from a browser with cookies. Defaults to Vite's dev server.
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  // Anthropic API key for meal plan generation (console.anthropic.com). Never logged.
+  ANTHROPIC_API_KEY: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;

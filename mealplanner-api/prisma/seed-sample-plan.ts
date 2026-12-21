@@ -133,7 +133,6 @@ function buildPlannedMeals(
         dayIndex,
         slot,
         name: template.name,
-        preparationSteps: [],
         items: { create: template.items.map((item) => snapshotItem(item, foodsByName)) },
       });
     });

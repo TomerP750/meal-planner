@@ -6,10 +6,9 @@ model PlannedMeal {
   dayIndex   Int      @map("day_index") // 0 = Sunday … 6 = Saturday, from the plan's weekStartDate
   slot       MealSlot
 
-  // Written by the LLM with the plan. Nullable so a meal without them (for example
+  // Written by the LLM with the plan. Nullable so a meal without one (for example
   // from the dev seed) shows its slot and ingredient list instead.
-  name             String?  @db.VarChar(100)
-  preparationSteps String[] @map("preparation_steps") // at most 3, checked with Zod
+  name String? @db.VarChar(100)
 
   // The meal card's "eaten" checkbox. A plan checkmark only: amounts are not
   // entered, so this is not food logging (PRD out of scope).

@@ -45,7 +45,6 @@ export type PlannedMealDto = {
   id: string;
   slot: MealSlot;
   name: string | null;
-  preparationSteps: string[];
   /** The "eaten" checkbox. */
   isConsumed: boolean;
   items: PlannedMealItemDto[];
