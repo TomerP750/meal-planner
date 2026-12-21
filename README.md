@@ -35,7 +35,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 ## How a week is generated
 
 1. The server loads the user's planner settings and the catalog foods they can eat (their diet, minus avoided allergens and foods).
-2. It builds a Zod answer schema **for this request**: food ids and meal slots become enums, so the LLM (Claude Haiku 5.5 through `@nestjs/ai`, with structured output) can only name foods it was offered, and must write exactly 2 or 4 meals per slot.
+2. It builds a Zod answer schema **for this request**: food ids and meal slots become enums, so the LLM (OpenAI GPT-6 Luna through `@nestjs/ai`, with structured output) can only name foods it was offered, and must write exactly 2 or 4 meals per slot.
 3. The LLM writes a few meal templates per slot: a dish name, food ids and rough quantities. No nutrition, no prices.
 4. The server scales each meal by one factor to its share of the daily calories, rounds every quantity to the food's portion step, and keeps it between the food's minimum and maximum.
 5. It rotates the templates over the 7 days, copies each food's nutrition and price into the plan (a snapshot), and adds up the week's cost as an exact decimal.
@@ -77,7 +77,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form, React Router, Axios |
 | Backend | NestJS, TypeScript, Zod validation, JWT auth, `@nestjs/throttler` |
-| LLM | Claude Haiku 5.5 through `@nestjs/ai`, structured output with per-request Zod schemas |
+| LLM | OpenAI GPT-6 Luna through `@nestjs/ai` and `@ai-sdk/openai`, structured output with per-request Zod schemas |
 | Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
 | Testing | Vitest, `@nestjs/ai` fake model, Supertest (e2e still on Jest) |
@@ -154,7 +154,7 @@ Then open **http://localhost:5173** and sign in with the demo account **`userOne
 - Starts Postgres, Redis, the API (port 3000) and the web app (port 5173). Postgres and Redis are reachable only by the API, so nothing clashes with databases you already run.
 - On every start the API applies migrations and seeds the food catalog and the demo account (both safe to rerun).
 - The compose file has demo-only defaults. A root `.env` can override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SECRET`.
-- ⚠️ The API now requires `ANTHROPIC_API_KEY` at startup, and the compose file doesn't pass it yet, so the API container won't start until it does.
+- ⚠️ The API now requires `OPENAI_API_KEY` at startup, and the compose file doesn't pass it yet, so the API container won't start until it does.
 - `docker compose down` stops it; `docker compose down -v` also deletes the data.
 
 ## Running locally
@@ -178,7 +178,7 @@ The API reads `mealplanner-api/.env.development` (and `.env.test` for tests), va
 | `REDIS_URL` | `redis://localhost:6379` |
 | `JWT_SECRET` | at least 32 characters (`openssl rand -base64 32`) |
 | `WEB_ORIGIN` | `http://localhost:5173` (default) |
-| `ANTHROPIC_API_KEY` | your Anthropic API key, for generate, regenerate and swap (required at startup; never logged) |
+| `OPENAI_API_KEY` | your OpenAI API key, for generate, regenerate and swap (required at startup; never logged) |
 | `PORT` | `3000` (default) |
 
 Tests: `npm run test -w mealplanner-api` (unit, Vitest, no database or API key needed) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis).

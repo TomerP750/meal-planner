@@ -304,7 +304,7 @@ Calculations use a consistent quantity basis. The food catalog is maintained as 
 | --- | --- | --- |
 | The LLM writes the meals, the server owns the numbers | A code heuristic picks foods; the LLM writes the whole plan with nutrition | An LLM proposes meals people would actually eat; a heuristic gives odd combinations. But LLMs are unreliable at arithmetic and prices, so the server sizes portions and calculates nutrition and cost from the catalog. |
 | LLM writes a few meal templates per slot; the server lays out the week | The LLM writes all 7 days | Fewer tokens, faster, cheaper, and the variety rule is enforced by code instead of hoped for. |
-| Cheapest suitable model (Claude Haiku 5.5), bounded retries, rate limits | A larger model; unlimited retries | Meal ideas don't need a frontier model; the server does the hard part. Bounds keep cost and wait time predictable. |
+| Cheapest suitable model (OpenAI GPT-6 Luna), bounded retries, rate limits | A larger model; unlimited retries | Meal ideas don't need a frontier model; the server does the hard part. Bounds keep cost and wait time predictable. |
 | Weekly budget as a hard check with retry | Budget as a guide only; a code optimizer | The budget is the product's main promise. Telling the LLM the last cost usually fixes an over-budget week; failing clearly is better than a plan the user can't afford. |
 | No day tolerances or plan status | Mark days as meeting or missing ±10% / ±20% tolerances | Showing totals next to targets is honest and simpler; a pass/fail label added little and failed plans for small rounding gaps. |
 | Per-meal budget share as a guide, weekly total as the hard limit | Hard cap per meal | Some meals cost more by nature (a chicken dinner against an oat breakfast). |
@@ -323,7 +323,7 @@ Calculations use a consistent quantity basis. The food catalog is maintained as 
 - What a user's own recipe holds, and how plans use it (postponed My Recipes).
 - Grocery list design when it returns: calculated on every read, or a stored snapshot.
 
-Decided since the first draft: the week starts on Sunday; the activity factors (`activity-v1`) and default macro split in FR-3a; the export format in FR-10; the LLM provider and model (Claude Haiku 5.5); 2 retries per request; tolerances and plan status dropped.
+Decided since the first draft: the week starts on Sunday; the activity factors (`activity-v1`) and default macro split in FR-3a; the export format in FR-10; the LLM provider and model (OpenAI GPT-6 Luna); 2 retries per request; tolerances and plan status dropped.
 
 ## 14. Out of scope for the MVP
 
