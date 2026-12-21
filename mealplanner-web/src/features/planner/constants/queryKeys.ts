@@ -3,6 +3,11 @@ export const PLANNER_SETTINGS_QUERY_KEY = ["planner-settings"];
 export const BODY_MEASUREMENTS_QUERY_KEY = ["body-measurements"];
 /** Prefix for one week's plan; the full key adds the week's Sunday, such as `[...MEAL_PLAN_QUERY_KEY, "2026-12-20"]`. */
 export const MEAL_PLAN_QUERY_KEY = ["meal-plan"];
+/**
+ * Shared by every request that changes a plan (generate, regenerate, swap, eaten), so any
+ * component can disable the plan's controls while one runs, with useIsMutating.
+ */
+export const MEAL_PLAN_MUTATION_KEY = ["meal-plan-change"];
 
 /**
  * The full key for one week's plan, so the page that reads it and the hooks that change it agree.

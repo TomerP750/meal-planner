@@ -62,7 +62,12 @@ export default function DashboardPage() {
             <DashboardHeader
                 weekRangeLabel={formatDateRange(weekDates[0], weekDates[weekDates.length - 1])}
                 title={weekPlan ? PLANNED_WEEK_TITLE : UNPLANNED_WEEK_TITLE}
-                actions={weekPlan ? <WeekPlanActions /> : undefined}
+                actions={
+                    // Keyed by week, so an error from one week's request doesn't stay on the next week.
+                    weekPlan ? (
+                        <WeekPlanActions key={weekStartDate} mealPlanId={weekPlan.mealPlanId} weekStartDate={weekStartDate} />
+                    ) : undefined
+                }
             />
 
             {weekPlanQuery.isPending && <WeekPlanSkeleton />}
@@ -73,7 +78,9 @@ export default function DashboardPage() {
                 </DashboardCard>
             )}
 
-            {weekPlanQuery.isSuccess && !weekPlan && <EmptyWeekPlanCard />}
+            {weekPlanQuery.isSuccess && !weekPlan && (
+                <EmptyWeekPlanCard key={weekStartDate} weekStartDate={weekStartDate} />
+            )}
 
             {weekPlan && (
                 <>

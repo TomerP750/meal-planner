@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check } from "lucide-react";
+import { ArrowLeftRight, Check, Loader2Icon } from "lucide-react";
 import type { DashboardMeal } from "../types/dashboard";
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
@@ -10,10 +10,11 @@ import { NutritionChip } from "./NutritionChip";
 type EatenToggleProps = {
     slotLabel: string;
     isConsumed: boolean;
+    isDisabled: boolean;
     onToggle: () => void;
 };
 
-function EatenToggle({ slotLabel, isConsumed, onToggle }: EatenToggleProps) {
+function EatenToggle({ slotLabel, isConsumed, isDisabled, onToggle }: EatenToggleProps) {
     const stateClassName = isConsumed
         ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-strong"
         : "border-divider bg-surface text-muted-foreground hover:border-primary hover:text-primary";
@@ -25,7 +26,8 @@ function EatenToggle({ slotLabel, isConsumed, onToggle }: EatenToggleProps) {
             aria-label={`${slotLabel} eaten`}
             title={isConsumed ? "Eaten" : "Mark as eaten"}
             onClick={onToggle}
-            className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none ${stateClassName}`}
+            disabled={isDisabled}
+            className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${stateClassName}`}
         >
             <Check aria-hidden="true" size={18} strokeWidth={2.5} />
         </button>
@@ -34,11 +36,15 @@ function EatenToggle({ slotLabel, isConsumed, onToggle }: EatenToggleProps) {
 
 type MealRowProps = {
     meal: DashboardMeal;
-    /** Omitted until the "eaten" request is connected; the toggle is then hidden. */
-    onToggleConsumed?: (mealId: string) => void;
+    onToggleConsumed: (mealId: string) => void;
+    onSwap: (mealId: string) => void;
+    /** True while this meal is being replaced: its Swap button shows a spinner. */
+    isSwapping: boolean;
+    /** True while any request is changing the plan, so the plan isn't changed twice at once. */
+    isDisabled: boolean;
 };
 
-export function MealRow({ meal, onToggleConsumed }: MealRowProps) {
+export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled }: MealRowProps) {
     const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[meal.slot];
     const foodsLabel = meal.items.map((item) => `${item.name} ${formatItemAmount(item)}`).join(" · ");
 
@@ -64,19 +70,30 @@ export function MealRow({ meal, onToggleConsumed }: MealRowProps) {
                 <button
                     type="button"
                     aria-label={`Swap ${slotLabel.toLowerCase()}`}
-                    className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-divider bg-surface px-4 text-sm font-semibold text-foreground transition duration-150 hover:border-transparent hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] motion-reduce:transition-none ${meal.isConsumed ? "invisible" : ""}`}
+                    aria-busy={isSwapping || undefined}
+                    onClick={() => onSwap(meal.id)}
+                    disabled={isDisabled}
+                    className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-divider bg-surface px-4 text-sm font-semibold text-foreground transition duration-150 hover:border-transparent hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none ${meal.isConsumed ? "invisible" : ""}`}
                 >
-                    <ArrowLeftRight
-                        aria-hidden="true"
-                        size={16}
-                        className="text-primary transition-transform duration-300 group-hover:text-primary-foreground group-hover:rotate-180 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
-                    />
-                    Swap
+                    {isSwapping ? (
+                        <Loader2Icon aria-hidden="true" size={16} className="animate-spin text-primary motion-reduce:animate-none" />
+                    ) : (
+                        <ArrowLeftRight
+                            aria-hidden="true"
+                            size={16}
+                            className="text-primary transition-transform duration-300 group-hover:text-primary-foreground group-hover:rotate-180 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+                        />
+                    )}
+                    {isSwapping ? "Swapping…" : "Swap"}
                 </button>
                 <CopyMealButton meal={meal} slotLabel={slotLabel} />
-                {onToggleConsumed && (
-                    <EatenToggle slotLabel={slotLabel} isConsumed={meal.isConsumed} onToggle={() => onToggleConsumed(meal.id)} />
-                )}
+                <EatenToggle
+                    slotLabel={slotLabel}
+                    isConsumed={meal.isConsumed}
+                    isDisabled={isDisabled}
+                    onToggle={() => onToggleConsumed(meal.id)}
+                />
+
             </div>
         </li>
     );

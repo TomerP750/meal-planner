@@ -2,6 +2,7 @@ import axios from "axios"
 import { baseUrl } from "../../../shared/utils/baseUrl";
 import type {
     BodyMeasurementsDto,
+    MealPlanDto,
     PlannerSettingsDto,
     TargetsEstimateDto,
     UpdateBodyMeasurementsDto,
@@ -38,6 +39,18 @@ class PlannerService {
 
     async toggleMealConsumed(mealPlanId: string, mealId: string): Promise<boolean> {
         return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/toggle-consumed`)).data
+    }
+
+    async generateMealPlan(weekStartDate: string): Promise<MealPlanDto> {
+        return (await axios.post(`${baseUrl}/planner/meal-plans`, { weekStartDate })).data
+    }
+
+    async regenerateMealPlan(mealPlanId: string): Promise<MealPlanDto> {
+        return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/regenerate`)).data
+    }
+
+    async swapMeal(mealPlanId: string, mealId: string): Promise<MealPlanDto> {
+        return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/swap`)).data
     }
 
 }
