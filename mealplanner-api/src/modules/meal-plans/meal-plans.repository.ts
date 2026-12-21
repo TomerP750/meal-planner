@@ -46,7 +46,7 @@ export class MealPlansRepository {
     });
   }
 
-  /** Replaces the settings and all meals in one statement and makes the plan a draft again. */
+  /** Replaces the settings and every meal not eaten yet in one statement, and makes the plan a draft again. */
   replaceMeals(
     id: string,
     // The owner and week never change.
@@ -57,7 +57,7 @@ export class MealPlansRepository {
       data: {
         ...snapshot,
         savedAt: null,
-        plannedMeals: { deleteMany: {}, create: toNestedMealsCreate(plannedMeals) },
+        plannedMeals: { deleteMany: { isConsumed: false }, create: toNestedMealsCreate(plannedMeals) },
       },
       include: mealPlanInclude,
     });

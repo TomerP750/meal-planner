@@ -61,7 +61,8 @@ export class AiMealPlansService {
   }
 
   /**
-   * Replaces all of a plan's meals, eaten ones included, with meals different from the old ones.
+   * Replaces every meal not eaten yet with meals different from the old ones. Eaten meals
+   * stay, and their day and slot get no new meal.
    * @throws NotFoundException when the plan is not the user's.
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
    */
@@ -76,7 +77,14 @@ export class AiMealPlansService {
       weekStartDate: plan.weekStartDate,
       mealNamesToAvoid: plan.plannedMeals.flatMap(({ name }) => (name ? [name] : [])),
     });
-    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, planData);
+    const eatenMeals = plan.plannedMeals.filter(({ isConsumed }) => isConsumed);
+    const mealsToCreate = planData.plannedMeals.filter(
+      (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
+    );
+    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, {
+      ...planData,
+      plannedMeals: mealsToCreate,
+    });
     return toMealPlanDto(regeneratedPlan);
   }
 

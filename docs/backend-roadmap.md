@@ -69,8 +69,9 @@ Last updated: 2026-12-21
    invalid. No day tolerances and no plan `status` (removed 2026-12-16): the plan
    shows each day's totals next to the targets. Adds regenerate (FR-11).
    **Built (2026-12-21):** `POST api/planner/meal-plans` generates and stores a draft
-   (409 when the week already has a plan); `POST :id/regenerate` replaces all meals,
-   eaten ones included, with meals named differently, and makes the plan a draft again.
+   (409 when the week already has a plan); `POST :id/regenerate` replaces every meal not
+   eaten yet with meals named differently (eaten meals stay, and their day and slot get no
+   new meal), and makes the plan a draft again.
    The LLM (Claude Haiku 5.5 via `@nestjs/ai`) writes 2 (meal prep) or 4 (variety)
    meal templates per slot; the answer schema is built per request, so only offered food
    ids and the user's slots are allowed. The server scales each meal to an even share of

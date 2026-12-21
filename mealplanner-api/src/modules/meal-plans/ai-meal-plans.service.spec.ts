@@ -427,8 +427,8 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Old chicken wrap');
     });
 
-    it("should replace the plan's meals with a new week for the same week when the LLM answers", async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+    it("should replace the plan's meals with a new week for the same week when no meal is eaten", async () => {
+      mealPlansRepository.findByIdForUser.mockResolvedValue(existingMealPlan);
       fakeModel.reply({ object: validMealTemplates });
 
       await expect(service.regenerate(USER_ID, existingMealPlan.id)).resolves.toMatchObject({
@@ -442,6 +442,21 @@ describe('AiMealPlansService', () => {
       expect(replacementData.plannedMeals).toHaveLength(7 * 3);
       expect(replacementData.plannedMeals[0].name).toBe('Oatmeal with eggs');
       expect(mealPlansRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('should create no meal for the day and slot of an eaten meal when regenerating', async () => {
+      // Sunday's breakfast is eaten in savedMealPlanWithMeals.
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      fakeModel.reply({ object: validMealTemplates });
+
+      await service.regenerate(USER_ID, existingMealPlan.id);
+
+      const [, replacementData] = mealPlansRepository.replaceMeals.mock.calls[0];
+      expect(replacementData.plannedMeals).toHaveLength(7 * 3 - 1);
+      expect(replacementData.plannedMeals).not.toContainEqual(
+        expect.objectContaining({ dayIndex: 0, slot: 'BREAKFAST' }),
+      );
+      expect(replacementData.plannedMeals[0]).toMatchObject({ dayIndex: 0, slot: 'LUNCH' });
     });
   });
 
