@@ -1,4 +1,4 @@
-import { isoDateToUtcDate } from '@mealplanner/shared';
+import { isoDateToUtcDate, mealSlotsForDay } from '@mealplanner/shared';
 import { AiService } from '@nestjs/ai';
 import {
   ConflictException,
@@ -12,7 +12,8 @@ import { FoodsService } from '../foods/foods.service';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
 import type { PlannedMealRef } from './dto/meal-plans.dto';
 import {
-  generatedMealTemplatesSchema,
+  buildMealTemplatesSchema,
+  MEAL_TEMPLATES_PER_SLOT,
   type GeneratedMealTemplates,
   type MealPlanPromptInput,
 } from './generation/meal-plan-llm.schemas';
@@ -107,10 +108,18 @@ export class AiMealPlansService {
     throw new NotImplementedException(LLM_GENERATION_NOT_BUILT_MESSAGE);
   }
 
-  /** Asks the LLM for the week's meal templates. Its failures are answered by AiExceptionFilter. */
+  /**
+   * Asks the LLM for the week's meal templates, with an answer schema that allows only the
+   * offered foods and the user's slots. Its failures are answered by AiExceptionFilter.
+   */
   private async requestMealTemplates(input: MealPlanPromptInput): Promise<GeneratedMealTemplates> {
+    const { settings, foods } = input;
     const { object } = await this.ai.generateObject({
-      schema: generatedMealTemplatesSchema,
+      schema: buildMealTemplatesSchema({
+        offeredFoodIds: foods.map(({ id }) => id),
+        slots: mealSlotsForDay(settings.mealsPerDay, settings.includeSnack),
+        mealsPerSlot: MEAL_TEMPLATES_PER_SLOT[settings.varietyStyle],
+      }),
       schemaName: 'meal_templates',
       instructions: SYSTEM_PROMPT,
       prompt: buildUserPrompt(input),

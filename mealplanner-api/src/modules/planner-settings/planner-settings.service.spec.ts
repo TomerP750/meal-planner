@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../../generated/prisma/client';
@@ -43,16 +43,16 @@ const expectedPlannerSettings: PlannerSettingsDto = {
 
 describe('PlannerSettingsService', () => {
   let service: PlannerSettingsService;
-  let plannerSettingsRepository: jest.Mocked<Pick<PlannerSettingsRepository, 'findByUserId' | 'updateByUserId'>>;
-  let foodsService: jest.Mocked<Pick<FoodsService, 'assertCatalogFoodsExist'>>;
+  let plannerSettingsRepository: Mocked<Pick<PlannerSettingsRepository, 'findByUserId' | 'updateByUserId'>>;
+  let foodsService: Mocked<Pick<FoodsService, 'assertCatalogFoodsExist'>>;
 
   beforeEach(async () => {
     plannerSettingsRepository = {
-      findByUserId: jest.fn<PlannerSettingsRepository['findByUserId']>().mockResolvedValue(storedPlannerSettings),
-      updateByUserId: jest.fn<PlannerSettingsRepository['updateByUserId']>(),
+      findByUserId: vi.fn<PlannerSettingsRepository['findByUserId']>().mockResolvedValue(storedPlannerSettings),
+      updateByUserId: vi.fn<PlannerSettingsRepository['updateByUserId']>(),
     };
     foodsService = {
-      assertCatalogFoodsExist: jest.fn<FoodsService['assertCatalogFoodsExist']>().mockResolvedValue(undefined),
+      assertCatalogFoodsExist: vi.fn<FoodsService['assertCatalogFoodsExist']>().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -90,12 +90,12 @@ describe('PlannerSettingsService', () => {
   }
 
   describe('getByUserId', () => {
-    it('returns the settings grouped into sections, without ids or timestamps', async () => {
+    it('should return the settings grouped into sections, without ids or timestamps, when the user has settings', async () => {
       await expect(service.getByUserId(USER_ID)).resolves.toEqual(expectedPlannerSettings);
       expect(plannerSettingsRepository.findByUserId).toHaveBeenCalledWith(USER_ID);
     });
 
-    it('rejects with not found when the user has no settings', async () => {
+    it('should throw NotFoundException when the user has no settings', async () => {
       plannerSettingsRepository.findByUserId.mockResolvedValue(null);
 
       await expect(service.getByUserId(USER_ID)).rejects.toThrow(NotFoundException);
@@ -103,7 +103,7 @@ describe('PlannerSettingsService', () => {
   });
 
   describe('update', () => {
-    it('saves the sent eating style section and returns the updated settings', async () => {
+    it('should save the eating style section and return the updated settings when only that section is sent', async () => {
       const changes: UpdatePlannerSettingsDto = {
         eatingStyle: { mealsPerDay: 5, includeSnack: true, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
       };
@@ -113,7 +113,7 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('replaces the foods to avoid with the sent section after checking the foods are in the catalog', async () => {
+    it('should replace the foods to avoid with the sent section when the foods are in the catalog', async () => {
       const changes: UpdatePlannerSettingsDto = { foodsToAvoid: { allergens: [], catalogFoodIds: [ORANGE_ID] } };
       mockUpdateApplying(changes);
 
@@ -122,7 +122,7 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('rejects avoided foods that are not in the catalog, and writes nothing', async () => {
+    it('should throw BadRequestException and write nothing when avoided foods are not in the catalog', async () => {
       foodsService.assertCatalogFoodsExist.mockRejectedValue(new BadRequestException());
 
       await expect(
@@ -131,7 +131,7 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
 
-    it('turns on automatic weekly generation', async () => {
+    it('should turn on automatic weekly generation when it is sent as true', async () => {
       const changes: UpdatePlannerSettingsDto = { isAutoGenerateEnabled: true };
       mockUpdateApplying(changes);
 
@@ -139,7 +139,7 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('saves new targets whose macros add up to the calories', async () => {
+    it('should save new targets when their macros add up to the calories', async () => {
       // 4 × 180 + 4 × 300 + 9 × 100 = 2820 kcal.
       const changes: UpdatePlannerSettingsDto = {
         nutritionTargets: { goalType: 'GAIN_MUSCLE', targetKcal: 2800, proteinG: 180, carbsG: 300, fatG: 100 },
@@ -149,7 +149,7 @@ describe('PlannerSettingsService', () => {
       await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedPlannerSettings, ...changes });
     });
 
-    it('rejects targets whose macros do not add up to the calories, and writes nothing', async () => {
+    it('should throw BadRequestException and write nothing when the macros do not add up to the calories', async () => {
       const changes: UpdatePlannerSettingsDto = {
         nutritionTargets: { ...expectedPlannerSettings.nutritionTargets, targetKcal: 3000 },
       };
@@ -158,7 +158,7 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
 
-    it('rejects with not found and writes nothing when the user has no settings', async () => {
+    it('should throw NotFoundException and write nothing when the user has no settings', async () => {
       plannerSettingsRepository.findByUserId.mockResolvedValue(null);
 
       await expect(service.update(USER_ID, { isAutoGenerateEnabled: true })).rejects.toThrow(NotFoundException);

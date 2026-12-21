@@ -47,7 +47,7 @@ describe('MealPlansService', () => {
   });
 
   describe('getByWeek', () => {
-    it("returns the user's plan for the week with its seven days from Sunday to Saturday", async () => {
+    it("should return the user's plan with its seven days from Sunday to Saturday when the week has a plan", async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(storedMealPlan);
 
       const { mealPlan } = await service.getByWeek(USER_ID, WEEK_START_DATE);
@@ -65,13 +65,13 @@ describe('MealPlansService', () => {
       ]);
     });
 
-    it('returns a null plan, not an error, when the user has no plan for that week', async () => {
+    it('should return a null plan, not an error, when the user has no plan for that week', async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
 
       await expect(service.getByWeek(USER_ID, WEEK_START_DATE)).resolves.toEqual({ mealPlan: null });
     });
 
-    it("looks up the signed-in user's plan by the week's Sunday at midnight UTC", async () => {
+    it("should look up the signed-in user's plan by the week's Sunday at midnight UTC when given its ISO date", async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
 
       await service.getByWeek(USER_ID, WEEK_START_DATE);

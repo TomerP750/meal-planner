@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiMealPlansService } from './ai-meal-plans.service';
 import { MealPlansController } from './meal-plans.controller';

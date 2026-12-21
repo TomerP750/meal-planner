@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
@@ -39,26 +39,26 @@ const validChangePassword: ChangePasswordDto = {
 
 describe('UsersService', () => {
   let service: UsersService;
-  let usersRepository: jest.Mocked<
+  let usersRepository: Mocked<
     Pick<UsersRepository, 'findById' | 'findByIdWithPassword' | 'updatePassword' | 'delete'>
   >;
-  let passwordHasher: jest.Mocked<Pick<PasswordHasher, 'verify' | 'hash'>>;
-  let tokenService: jest.Mocked<Pick<TokenService, 'revokeAll'>>;
+  let passwordHasher: Mocked<Pick<PasswordHasher, 'verify' | 'hash'>>;
+  let tokenService: Mocked<Pick<TokenService, 'revokeAll'>>;
 
   beforeEach(async () => {
     usersRepository = {
-      findById: jest.fn<UsersRepository['findById']>().mockResolvedValue(storedUser),
-      findByIdWithPassword: jest
+      findById: vi.fn<UsersRepository['findById']>().mockResolvedValue(storedUser),
+      findByIdWithPassword: vi
         .fn<UsersRepository['findByIdWithPassword']>()
         .mockResolvedValue({ id: USER_ID, passwordHash: STORED_PASSWORD_HASH } as User),
-      updatePassword: jest.fn<UsersRepository['updatePassword']>().mockResolvedValue(undefined),
-      delete: jest.fn<UsersRepository['delete']>().mockResolvedValue(undefined),
+      updatePassword: vi.fn<UsersRepository['updatePassword']>().mockResolvedValue(undefined),
+      delete: vi.fn<UsersRepository['delete']>().mockResolvedValue(undefined),
     };
     passwordHasher = {
-      verify: jest.fn<PasswordHasher['verify']>().mockResolvedValue(true),
-      hash: jest.fn<PasswordHasher['hash']>().mockResolvedValue(NEW_PASSWORD_HASH),
+      verify: vi.fn<PasswordHasher['verify']>().mockResolvedValue(true),
+      hash: vi.fn<PasswordHasher['hash']>().mockResolvedValue(NEW_PASSWORD_HASH),
     };
-    tokenService = { revokeAll: jest.fn<TokenService['revokeAll']>().mockResolvedValue(undefined) };
+    tokenService = { revokeAll: vi.fn<TokenService['revokeAll']>().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -73,12 +73,12 @@ describe('UsersService', () => {
   });
 
   describe('getById', () => {
-    it('returns the user with ISO date strings when the account exists', async () => {
+    it('should return the user with ISO date strings when the account exists', async () => {
       await expect(service.getById(USER_ID)).resolves.toEqual(expectedUserDto);
       expect(usersRepository.findById).toHaveBeenCalledWith(USER_ID);
     });
 
-    it('rejects with not found when the account no longer exists', async () => {
+    it('should throw NotFoundException when the account no longer exists', async () => {
       usersRepository.findById.mockResolvedValue(null);
 
       await expect(service.getById(USER_ID)).rejects.toThrow(NotFoundException);
@@ -86,14 +86,14 @@ describe('UsersService', () => {
   });
 
   describe('changePassword', () => {
-    it('rejects a new password that differs from its confirmation, before reading the user', async () => {
+    it('should throw BadRequestException before reading the user when the new password differs from its confirmation', async () => {
       const mismatched = { ...validChangePassword, confirmNewPassword: 'otherPassword1' };
 
       await expect(service.changePassword(USER_ID, mismatched)).rejects.toThrow(BadRequestException);
       expect(usersRepository.findByIdWithPassword).not.toHaveBeenCalled();
     });
 
-    it('rejects a wrong current password and keeps the stored one', async () => {
+    it('should throw BadRequestException and keep the stored password when the current password is wrong', async () => {
       passwordHasher.verify.mockResolvedValue(false);
 
       await expect(service.changePassword(USER_ID, validChangePassword)).rejects.toThrow(BadRequestException);
@@ -101,7 +101,7 @@ describe('UsersService', () => {
       expect(tokenService.revokeAll).not.toHaveBeenCalled();
     });
 
-    it('saves the new password hash and signs the user out everywhere', async () => {
+    it('should save the new password hash and sign the user out everywhere when the current password is right', async () => {
       await service.changePassword(USER_ID, validChangePassword);
 
       expect(passwordHasher.verify).toHaveBeenCalledWith(validChangePassword.currentPassword, STORED_PASSWORD_HASH);
@@ -111,7 +111,7 @@ describe('UsersService', () => {
   });
 
   describe('deleteAccount', () => {
-    it('revokes every session before deleting the account', async () => {
+    it('should revoke every session before deleting the account', async () => {
       await service.deleteAccount(USER_ID);
 
       const revokeOrder = tokenService.revokeAll.mock.invocationCallOrder[0];

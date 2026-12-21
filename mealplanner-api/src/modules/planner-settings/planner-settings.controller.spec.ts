@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlannerSettingsController } from './planner-settings.controller';
 import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
@@ -18,12 +18,12 @@ const plannerSettings: PlannerSettingsDto = {
 // the signed-in user's id and the body reach the service.
 describe('PlannerSettingsController', () => {
   let controller: PlannerSettingsController;
-  let plannerSettingsService: jest.Mocked<Pick<PlannerSettingsService, 'getByUserId' | 'update'>>;
+  let plannerSettingsService: Mocked<Pick<PlannerSettingsService, 'getByUserId' | 'update'>>;
 
   beforeEach(async () => {
     plannerSettingsService = {
-      getByUserId: jest.fn<PlannerSettingsService['getByUserId']>().mockResolvedValue(plannerSettings),
-      update: jest.fn<PlannerSettingsService['update']>().mockResolvedValue(plannerSettings),
+      getByUserId: vi.fn<PlannerSettingsService['getByUserId']>().mockResolvedValue(plannerSettings),
+      update: vi.fn<PlannerSettingsService['update']>().mockResolvedValue(plannerSettings),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -34,12 +34,12 @@ describe('PlannerSettingsController', () => {
     controller = module.get(PlannerSettingsController);
   });
 
-  it('gets the signed-in user’s settings', async () => {
+  it('should return the signed-in user’s settings when asked for them', async () => {
     await expect(controller.getMine(USER_ID)).resolves.toEqual(plannerSettings);
     expect(plannerSettingsService.getByUserId).toHaveBeenCalledWith(USER_ID);
   });
 
-  it('updates the signed-in user’s settings with the sent body', async () => {
+  it('should update the signed-in user’s settings with the sent body when a body is sent', async () => {
     const changes: UpdatePlannerSettingsDto = {
       eatingStyle: { ...plannerSettings.eatingStyle, varietyStyle: 'MEAL_PREP' },
     };

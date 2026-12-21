@@ -1,4 +1,3 @@
-import { MEAL_SLOTS } from '@mealplanner/shared';
 import { z } from 'zod';
 import type { CatalogFood, MealSlot, PlannerSettings, VarietyStyle } from '../../../generated/prisma/client';
 import type { NutritionTotals } from '../meal-plans.schemas';
@@ -52,43 +51,80 @@ export type SwapPromptInput = {
 
 // ---- Output ----
 
-// What the LLM answers (structured output). The model is sent this schema as JSON
-// Schema, and AiService.generateObject() validates its answer with it, throwing
-// AiOutputError when it does not match. The .describe() texts reach the model as field
-// descriptions.
+// What the LLM answers (structured output). The schemas are built per request, from
+// what the model was offered: food ids and slots become enums, so the JSON Schema sent
+// to the model lists the only values it may use. AiService.generateObject() validates
+// the answer with the same schema (including the refinements the JSON Schema cannot
+// express, such as meals per slot) and throws AiOutputError when it does not match.
+// The .describe() texts reach the model as field descriptions.
 //
 // The LLM writes meal templates per slot, not 7 full days: the server fits the portions
-// to the targets and lays the templates out across the week. Only shape is checked
-// here; whether the foods exist and suit the slot is checked by the generator.
+// to the targets and lays the templates out across the week. Quantities are only
+// checked to be positive: portion fitting clamps them to each food's own min and max.
+
+/** What the LLM was offered, which its answer may only use. */
+export type MealTemplateChoices = {
+  /** Ids of the foods sent in the prompt. */
+  offeredFoodIds: string[];
+  /** The user's slots for a day, in order. */
+  slots: MealSlot[];
+  /** How many different meals each slot needs. */
+  mealsPerSlot: number;
+};
 
 // Column PlannedMeal.name is VarChar(100).
 export const MEAL_NAME_MAX_LENGTH = 100;
 const ITEMS_PER_MEAL_MAX = 5;
 
-const mealTemplateItemSchema = z.strictObject({
-  foodId: z.uuid().describe('The id of a food from the food table. Only ids from the table.'),
-  quantity: z
-    .number()
-    .positive()
-    .describe('Grams for foods measured per 100 g, whole or half units for foods measured per unit.'),
-});
+function buildMealTemplateSchema(offeredFoodIds: string[], slots: MealSlot[]) {
+  return z.strictObject({
+    slot: z.enum(slots).describe('The meal slot this meal is for.'),
+    name: z.string().min(1).max(MEAL_NAME_MAX_LENGTH).describe('A short dish name, for example "Chicken rice bowl".'),
+    items: z
+      .array(
+        z.strictObject({
+          foodId: z.enum(offeredFoodIds).describe('The id of a food from the food list.'),
+          quantity: z
+            .number()
+            .positive()
+            .describe('Grams for foods measured per 100 g, whole or half units for foods measured per unit.'),
+        }),
+      )
+      .min(1)
+      .max(ITEMS_PER_MEAL_MAX)
+      .describe('The foods in this meal.'),
+  });
+}
 
-const mealTemplateSchema = z.strictObject({
-  slot: z.enum(MEAL_SLOTS).describe('The meal slot this meal is for.'),
-  name: z.string().min(1).max(MEAL_NAME_MAX_LENGTH).describe('A short dish name, for example "Chicken rice bowl".'),
-  items: z.array(mealTemplateItemSchema).min(1).max(ITEMS_PER_MEAL_MAX).describe('The foods in this meal.'),
-});
+/** The answer to a week request: exactly `mealsPerSlot` meals for every one of the user's slots. */
+export function buildMealTemplatesSchema({ offeredFoodIds, slots, mealsPerSlot }: MealTemplateChoices) {
+  return z.strictObject({
+    meals: z
+      .array(buildMealTemplateSchema(offeredFoodIds, slots))
+      .min(1)
+      .describe('The requested number of different meals for every slot.')
+      .superRefine((meals, context) => {
+        for (const slot of slots) {
+          const mealCount = meals.filter((meal) => meal.slot === slot).length;
+          if (mealCount !== mealsPerSlot) {
+            context.addIssue({ code: 'custom', message: `${slot} has ${mealCount} meals; write exactly ${mealsPerSlot}.` });
+          }
+        }
+      }),
+  });
+}
 
-export const generatedMealTemplatesSchema = z.strictObject({
-  meals: z.array(mealTemplateSchema).min(1).describe('The requested number of different meals for every slot.'),
-});
-
-export type GeneratedMealTemplates = z.infer<typeof generatedMealTemplatesSchema>;
+export type GeneratedMealTemplates = z.infer<ReturnType<typeof buildMealTemplatesSchema>>;
 export type GeneratedMealTemplate = GeneratedMealTemplates['meals'][number];
 
-// Swap answers one meal. Structured output needs an object at the root, so it is wrapped.
-export const swappedMealSchema = z.strictObject({
-  meal: mealTemplateSchema.describe('The one new meal for the requested slot.'),
-});
+/**
+ * The answer to a swap: one meal for the given slot. Structured output needs an object
+ * at the root, so the meal is wrapped.
+ */
+export function buildSwappedMealSchema(offeredFoodIds: string[], slot: MealSlot) {
+  return z.strictObject({
+    meal: buildMealTemplateSchema(offeredFoodIds, [slot]).describe('The one new meal for the requested slot.'),
+  });
+}
 
-export type SwappedMeal = z.infer<typeof swappedMealSchema>;
+export type SwappedMeal = z.infer<ReturnType<typeof buildSwappedMealSchema>>;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { BodyMeasurements } from '../../generated/prisma/client';
@@ -30,12 +30,12 @@ const expectedBodyMeasurements: BodyMeasurementsDto = {
 
 describe('BodyMeasurementsService', () => {
   let service: BodyMeasurementsService;
-  let bodyMeasurementsRepository: jest.Mocked<Pick<BodyMeasurementsRepository, 'findByUserId' | 'updateByUserId'>>;
+  let bodyMeasurementsRepository: Mocked<Pick<BodyMeasurementsRepository, 'findByUserId' | 'updateByUserId'>>;
 
   beforeEach(async () => {
     bodyMeasurementsRepository = {
-      findByUserId: jest.fn<BodyMeasurementsRepository['findByUserId']>().mockResolvedValue(storedBodyMeasurements),
-      updateByUserId: jest.fn<BodyMeasurementsRepository['updateByUserId']>(),
+      findByUserId: vi.fn<BodyMeasurementsRepository['findByUserId']>().mockResolvedValue(storedBodyMeasurements),
+      updateByUserId: vi.fn<BodyMeasurementsRepository['updateByUserId']>(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -49,12 +49,12 @@ describe('BodyMeasurementsService', () => {
   });
 
   describe('getByUserId', () => {
-    it('returns the user’s measurements without ids or timestamps', async () => {
+    it('should return the user’s measurements without ids or timestamps when they exist', async () => {
       await expect(service.getByUserId(USER_ID)).resolves.toEqual(expectedBodyMeasurements);
       expect(bodyMeasurementsRepository.findByUserId).toHaveBeenCalledWith(USER_ID);
     });
 
-    it('rejects with not found when the user has no measurements', async () => {
+    it('should throw NotFoundException when the user has no measurements', async () => {
       bodyMeasurementsRepository.findByUserId.mockResolvedValue(null);
 
       await expect(service.getByUserId(USER_ID)).rejects.toThrow(NotFoundException);
@@ -64,14 +64,14 @@ describe('BodyMeasurementsService', () => {
   describe('update', () => {
     const changes: UpdateBodyMeasurementsDto = { weightKg: 70, activityLevel: 'ACTIVE' };
 
-    it('saves only the sent fields and returns the updated measurements', async () => {
+    it('should save only the sent fields and return the updated measurements when the user has measurements', async () => {
       bodyMeasurementsRepository.updateByUserId.mockResolvedValue({ ...storedBodyMeasurements, ...changes });
 
       await expect(service.update(USER_ID, changes)).resolves.toEqual({ ...expectedBodyMeasurements, ...changes });
       expect(bodyMeasurementsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
     });
 
-    it('rejects with not found and writes nothing when the user has no measurements', async () => {
+    it('should throw NotFoundException and write nothing when the user has no measurements', async () => {
       bodyMeasurementsRepository.findByUserId.mockResolvedValue(null);
 
       await expect(service.update(USER_ID, changes)).rejects.toThrow(NotFoundException);

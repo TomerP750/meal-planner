@@ -3,7 +3,7 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 ## Done
 
@@ -125,6 +125,6 @@ Last updated: 2026-12-20
 | --- | --- | --- |
 | Activity factors | estimate (built with defaults) | 1.2 / 1.375 / 1.55 / 1.725 / 1.9, version `activity-v1` |
 | Default macro split | estimate (built with defaults) | protein 1.8 g/kg, fat 25% of kcal, carbs the rest |
-| Weekly budget as a hard check | Next 2, 3 | PRD says hard cap; undecided since status was removed |
-| LLM provider and model | Next 2, 3 | open |
-| Generation retry limit | Next 2, 3 | proposed 2 retries |
+| Weekly budget as a hard check | Next 2, 3 | building it hard (2026-12-21): over budget → retry with feedback → 422; may be softened later (plan kept, cost shown against the budget) |
+| LLM provider and model | Next 2, 3 | decided 2026-12-21: the cheapest, Claude Haiku 5.5 (`claude-haiku-5-5`) only, via `@nestjs/ai` |
+| Generation retry limit | Next 2, 3 | decided 2026-12-21: 2 retries per request (at most 3 LLM calls), separate from the rate limit of 2 requests per user per hour |

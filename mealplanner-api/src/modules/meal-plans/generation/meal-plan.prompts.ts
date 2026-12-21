@@ -11,7 +11,14 @@ export const SYSTEM_PROMPT = `You are an expert sports nutritionist and meal pla
 
 Rules:
 - Use only foods from the food list, referenced by their id. Copy ids exactly; never invent foods or ids.
-- Use a food only in a slot it lists. MID_MORNING is about 10:00, AFTERNOON about 16:00, EVENING is a late meal.
+- Fit each meal to its time of day:
+  - BREAKFAST: about 08:00
+  - MID_MORNING: about 10:30
+  - LUNCH: about 13:00
+  - AFTERNOON: about 16:00
+  - DINNER: about 19:00
+  - EVENING: about 21:30, a late meal
+  - SNACK: any time between meals
 - For every slot, write exactly the requested number of different meals. Give each meal a short, plain dish name (for example "Chicken rice bowl"); names must be unique.
 - A main meal is usually one protein source, one carbohydrate source and optional extras (vegetables, fats, dairy). Snacks and small meals can be simpler.
 - Combine foods the way people really eat them. Prefer simple meals with 2 to 4 foods.
@@ -42,8 +49,7 @@ export function buildUserPrompt({ settings, foods, mealNamesToAvoid = [] }: Meal
 
 /**
  * The user message for swapping one meal: the slot, the meal it replaces, and what the
- * day still needs once its other meals (which stay as they are) are counted. Only foods
- * that suit the slot are listed.
+ * day still needs once its other meals (which stay as they are) are counted.
  */
 export function buildSwapUserPrompt({
   settings,
@@ -73,7 +79,7 @@ export function buildSwapUserPrompt({
     `Diet: ${settings.dietType}. Every listed food fits it.`,
     '',
     'Foods (JSON):',
-    JSON.stringify(foods.filter((food) => food.slots.includes(slot)).map(toPromptFood)),
+    JSON.stringify(foods.map(toPromptFood)),
   ].join('\n');
 }
 
@@ -114,6 +120,5 @@ function toPromptFood(food: CatalogFood) {
     priceQuantity: food.estimatedPriceQuantity,
     minPortion: food.minPortion,
     maxPortion: food.maxPortion,
-    slots: food.slots,
   };
 }

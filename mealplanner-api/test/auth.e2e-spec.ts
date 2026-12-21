@@ -92,7 +92,7 @@ describe('Auth (e2e)', () => {
   }
 
   describe('POST /api/auth/sign-up', () => {
-    it('creates the account, returns an access token with the user and sets the refresh cookie', async () => {
+    it('should create the account, return an access token with the user and set the refresh cookie when the sign-up is valid', async () => {
       const response = await signUp();
 
       expect(response.status).toBe(201);
@@ -105,7 +105,7 @@ describe('Auth (e2e)', () => {
       expect(setCookie).toContain('Path=/api/auth');
     });
 
-    it('rejects an email that is already registered with 409', async () => {
+    it('should answer 409 when the email is already registered', async () => {
       await signUp();
 
       const response = await signUp();
@@ -113,7 +113,7 @@ describe('Auth (e2e)', () => {
       expect(response.status).toBe(409);
     });
 
-    it('rejects an invalid body with 400 and creates no user', async () => {
+    it('should answer 400 and create no user when the body is invalid', async () => {
       const body = buildSignUpBody('not-an-email');
 
       const response = await request(app.getHttpServer()).post('/api/auth/sign-up').send(body);
@@ -128,7 +128,7 @@ describe('Auth (e2e)', () => {
       await signUp();
     });
 
-    it('signs in with the right password', async () => {
+    it('should sign in when the password is right', async () => {
       const response = await signIn();
 
       expect(response.status).toBe(200);
@@ -136,13 +136,13 @@ describe('Auth (e2e)', () => {
       expect(extractRefreshCookie(response)).toMatch(/^refresh_token=.+/);
     });
 
-    it('accepts the email with different case and surrounding spaces', async () => {
+    it('should sign in when the email differs in case or has surrounding spaces', async () => {
       const response = await signIn('  USER@Example.com ');
 
       expect(response.status).toBe(200);
     });
 
-    it('answers a wrong password and an unknown email the same way, so neither reveals which emails exist', async () => {
+    it('should answer the same way when the password is wrong or the email is unknown, so neither reveals which emails exist', async () => {
       const wrongPassword = await signIn(TEST_EMAIL, 'wrong-password');
       const unknownEmail = await signIn('nobody@example.com');
 
@@ -151,7 +151,7 @@ describe('Auth (e2e)', () => {
       expect(wrongPassword.body.message).toBe(unknownEmail.body.message);
     });
 
-    it('blocks an account with 429 after too many sign-in attempts', async () => {
+    it('should answer 429 when an account has had too many sign-in attempts', async () => {
       for (let attempt = 1; attempt <= SIGN_IN_ATTEMPTS_PER_ACCOUNT; attempt++) {
         const response = await signIn(TEST_EMAIL, 'wrong-password');
         expect(response.status).toBe(401);
@@ -164,13 +164,13 @@ describe('Auth (e2e)', () => {
   });
 
   describe('GET /api/users/me (protected route)', () => {
-    it('rejects a request without an access token with 401', async () => {
+    it('should answer 401 when the request has no access token', async () => {
       const response = await request(app.getHttpServer()).get('/api/users/me');
 
       expect(response.status).toBe(401);
     });
 
-    it('rejects a malformed access token with 401', async () => {
+    it('should answer 401 when the access token is malformed', async () => {
       const response = await request(app.getHttpServer())
         .get('/api/users/me')
         .set('Authorization', 'Bearer not-a-real-token');
@@ -178,7 +178,7 @@ describe('Auth (e2e)', () => {
       expect(response.status).toBe(401);
     });
 
-    it('returns the signed-in user, without the password hash', async () => {
+    it('should return the signed-in user without the password hash when the access token is valid', async () => {
       const { body } = await signUp();
 
       const response = await request(app.getHttpServer())
@@ -198,7 +198,7 @@ describe('Auth (e2e)', () => {
       signUpCookie = extractRefreshCookie(await signUp());
     });
 
-    it('returns a new access token and rotates the refresh cookie', async () => {
+    it('should return a new access token and rotate the refresh cookie when the refresh cookie is valid', async () => {
       const response = await refresh(signUpCookie);
 
       expect(response.status).toBe(200);
@@ -206,7 +206,7 @@ describe('Auth (e2e)', () => {
       expect(extractRefreshCookie(response)).not.toBe(signUpCookie);
     });
 
-    it('treats a reused refresh token as theft: refuses it, clears the cookie and ends the whole sign-in', async () => {
+    it('should refuse it, clear the cookie and end the whole sign-in when a refresh token is reused (theft)', async () => {
       const secondCookie = extractRefreshCookie(await refresh(signUpCookie));
 
       const reuse = await refresh(signUpCookie);
@@ -217,7 +217,7 @@ describe('Auth (e2e)', () => {
       expect((await refresh(secondCookie)).status).toBe(401);
     });
 
-    it('rejects a request without the refresh cookie with 401', async () => {
+    it('should answer 401 when the request has no refresh cookie', async () => {
       const response = await refresh();
 
       expect(response.status).toBe(401);
@@ -231,7 +231,7 @@ describe('Auth (e2e)', () => {
       signUpCookie = extractRefreshCookie(await signUp());
     });
 
-    it('revokes the refresh token and clears the cookie', async () => {
+    it('should revoke the refresh token and clear the cookie when signing out', async () => {
       const response = await signOut(signUpCookie);
 
       expect(response.status).toBe(204);
@@ -240,7 +240,7 @@ describe('Auth (e2e)', () => {
     });
 
     // Uses the user the beforeEach created; the laptop and phone sign in on their own.
-    it('signs out only this device: another sign-in of the same user keeps working', async () => {
+    it('should sign out only this device when the same user is signed in elsewhere', async () => {
       const laptopCookie = extractRefreshCookie(await signIn());
       const phoneCookie = extractRefreshCookie(await signIn());
 
@@ -251,7 +251,7 @@ describe('Auth (e2e)', () => {
       expect((await refresh(phoneCookie)).status).toBe(200); // phone: still signed in
     });
 
-    it('answers 204 without a cookie too, so the response reveals nothing', async () => {
+    it('should answer 204 when there is no cookie too, so the response reveals nothing', async () => {
       const response = await signOut();
 
       expect(response.status).toBe(204);
@@ -259,7 +259,7 @@ describe('Auth (e2e)', () => {
   });
 
   describe('Redis refresh-token store', () => {
-    it('keeps only a hash of the refresh token and records the sign-in in the user set', async () => {
+    it('should keep only a hash of the refresh token and record the sign-in in the user set when signing in', async () => {
       const refreshCookie = extractRefreshCookie(await signUp());
       // Everything after the first '=' is the value (a token can contain '=' too); Express URL-encodes it.
       const rawRefreshToken = decodeURIComponent(refreshCookie.slice(refreshCookie.indexOf('=') + 1));
