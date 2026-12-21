@@ -9,8 +9,8 @@ import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/pl
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { MealPlanWithMeals } from './dto/meal-plans.dto';
-import type { GeneratedMealTemplates } from './generation/meal-plan-llm.schemas';
-import { SYSTEM_PROMPT } from './generation/meal-plan.prompts';
+import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
+import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
 import { MealPlansRepository } from './meal-plans.repository';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';

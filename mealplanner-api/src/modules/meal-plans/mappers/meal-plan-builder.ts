@@ -1,38 +1,29 @@
 import { DAYS_PER_WEEK } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../../generated/prisma/client';
 import type { CreateMealPlanData, CreatePlannedMealData, CreatePlannedMealItemData } from '../dto/meal-plans.dto';
-import type { MealWithPortions, MealPortion } from './calculate-portions';
-
-type PlanSettings = Pick<
-  PlannerSettings,
-  | 'goalType'
-  | 'targetKcal'
-  | 'proteinG'
-  | 'carbsG'
-  | 'fatG'
-  | 'weeklyBudget'
-  | 'mealsPerDay'
-  | 'includeSnack'
-  | 'dietType'
-  | 'varietyStyle'
->;
+import type { MealWithPortions, MealPortion } from '../calculations/calculate-portions';
+import type { GenerationSettings } from '../llm/meal-plan-llm.schemas';
 
 /** What a generated week is built from. */
-export type BuildMealPlanInput = {
+type BuildMealPlanInput = {
   userId: string;
   /** The week's Sunday at midnight UTC. */
   weekStartDate: Date;
-  settings: PlanSettings;
+  /** The settings the LLM planned with, plus the goal, which the plan also keeps a copy of. */
+  settings: GenerationSettings & Pick<PlannerSettings, 'goalType'>;
   mealsWithPortions: MealWithPortions[];
 };
-
-export type BuildMealPlanData = (input: BuildMealPlanInput) => CreateMealPlanData;
 
 /**
  * The data to store for a generated week: the settings snapshot the plan was built for
  * (PRD FR-11) and its meals laid out over the 7 days.
  */
-export const buildMealPlanData: BuildMealPlanData = ({ userId, weekStartDate, settings, mealsWithPortions }) => {
+export function buildMealPlanData({
+  userId,
+  weekStartDate,
+  settings,
+  mealsWithPortions,
+}: BuildMealPlanInput): CreateMealPlanData {
   const { goalType, targetKcal, proteinG, carbsG, fatG, weeklyBudget, mealsPerDay, includeSnack, dietType, varietyStyle } =
     settings;
   return {
@@ -50,7 +41,7 @@ export const buildMealPlanData: BuildMealPlanData = ({ userId, weekStartDate, se
     varietyStyle,
     plannedMeals: layOutWeek(mealsWithPortions),
   };
-};
+}
 
 /**
  * Lays the meals out over the week: for each slot, day d gets that slot's meal number

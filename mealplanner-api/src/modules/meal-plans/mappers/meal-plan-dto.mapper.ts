@@ -8,7 +8,7 @@ import {
   type PlannedMealItemDto,
   type PlannedMealDto,
 } from '../meal-plans.schemas';
-import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } from './meal-plan-totals.helpers';
+import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } from '../calculations/calculate-totals';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 

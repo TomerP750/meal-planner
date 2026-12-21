@@ -59,6 +59,22 @@ Rules for all of them:
 - Status codes: `POST` that creates returns 201 (Nest's default); `POST` actions that create nothing set `@HttpCode(200)`, or `@HttpCode(204)` when they return no body; `DELETE` returns 204.
 - Handler names describe the HTTP operation; service names describe the business operation (`getMine` → `service.getByUserId(userId)`, `deleteMe` → `service.deleteAccount(userId)`). Do not name a handler after the service method it calls.
 
+## Type names
+
+The suffix says what a type is, so a reader knows it without opening it:
+
+| Suffix | What it is | Example |
+| --- | --- | --- |
+| `XDto` | What the API returns (shared package) | `MealPlanDto` |
+| `XWithY` | A Prisma row with its `include` | `MealPlanWithMeals` |
+| `CreateXData`, `ReplaceXData` | What a repository writes (`dto/`) | `CreateMealPlanData` |
+| `XInput` | A function's parameter object | `MealPlanPromptInput` |
+| `GeneratedX`, `SwappedX` | What the LLM answers | `GeneratedMealTemplates` |
+
+- Export a type only when another file uses it. A type used by one file stays unexported; a private method's parameters stay inline.
+- Do not declare a second type for the same fields. Build on the existing one (`GenerationSettings & Pick<PlannerSettings, 'goalType'>`).
+- Write functions as `function` declarations; no separate function types for a single function.
+
 ## Functions and reuse
 
 - Reuse existing helpers before writing duplicate logic. Extract shared logic into clearly named helpers with explicit inputs and return types.

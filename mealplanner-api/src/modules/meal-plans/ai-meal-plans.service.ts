@@ -20,14 +20,14 @@ import {
   type MealPlanPromptInput,
   type SwappedMeal,
   type SwapPromptInput,
-} from './generation/meal-plan-llm.schemas';
-import { buildMealPlanData, toItemSnapshot } from './generation/meal-plan-builder';
-import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './generation/meal-plan.prompts';
-import { calculatePortions } from './generation/calculate-portions';
+} from './llm/meal-plan-llm.schemas';
+import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './llm/meal-plan.prompts';
+import { calculatePortions } from './calculations/calculate-portions';
+import { calculateItemNutrition, sumNutrition } from './calculations/calculate-totals';
+import { buildMealPlanData, toItemSnapshot } from './mappers/meal-plan-builder';
+import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 import { MealPlansRepository } from './meal-plans.repository';
 import type { MealPlanDto, NutritionTotals } from './meal-plans.schemas';
-import { calculateItemNutrition, sumNutrition } from './utils/meal-plan-totals.helpers';
-import { toMealPlanDto } from './utils/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
@@ -35,14 +35,6 @@ const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
 const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regenerate it instead';
 const NOT_ENOUGH_FOODS_MESSAGE =
   'Your foods to avoid leave no protein or no carbohydrate food to plan with. Avoid fewer foods and try again.';
-
-type BuildWeekPlanInput = {
-  userId: string;
-  /** The week's Sunday at midnight UTC. */
-  weekStartDate: Date;
-  /** The current plan's meal names when regenerating, so the LLM writes different ones. */
-  mealNamesToAvoid?: string[];
-};
 
 /**
  * The meal plan operations that ask the LLM for meals: generate a week, regenerate it,
@@ -153,9 +145,19 @@ export class AiMealPlansService {
    * loads their allowed foods, asks the LLM for meal templates, calculates the portions for each
    * meal's calorie share and lays the meals out over the 7 days. Shared by generate and
    * regenerate.
+   * @param weekStartDate the week's Sunday at midnight UTC.
+   * @param mealNamesToAvoid regenerate only: the current plan's meal names, so the LLM writes different ones.
    * @throws UnprocessableEntityException when the allowed foods cannot make meals.
    */
-  private async buildWeekPlan({ userId, weekStartDate, mealNamesToAvoid }: BuildWeekPlanInput): Promise<CreateMealPlanData> {
+  private async buildWeekPlan({
+    userId,
+    weekStartDate,
+    mealNamesToAvoid,
+  }: {
+    userId: string;
+    weekStartDate: Date;
+    mealNamesToAvoid?: string[];
+  }): Promise<CreateMealPlanData> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
     const { meals: templates } = await this.requestMealTemplates({ settings, foods, mealNamesToAvoid });

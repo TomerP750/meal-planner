@@ -6,7 +6,7 @@ const GRAMS_PER_NUTRITION_BASE = 100;
 const ZERO_NUTRITION: NutritionTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
 /** The fields nutrition needs: how the food is measured, its nutrition per basis, and the quantity. */
-export type NutritionAmounts = Pick<
+type NutritionAmounts = Pick<
   PlannedMealItem,
   'measuredPer' | 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'quantity'
 >;

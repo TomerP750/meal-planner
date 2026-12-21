@@ -3,7 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { MealPlanWithMeals, PlannedMealRef } from './dto/meal-plans.dto';
 import { MealPlansRepository } from './meal-plans.repository';
 import type { MealPlanDto, MealPlanSummaryDto, WeeklyMealPlanDto } from './meal-plans.schemas';
-import { toMealPlanDto, toMealPlanSummaryDto } from './utils/meal-plan-dto.mapper';
+import { toMealPlanDto, toMealPlanSummaryDto } from './mappers/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';

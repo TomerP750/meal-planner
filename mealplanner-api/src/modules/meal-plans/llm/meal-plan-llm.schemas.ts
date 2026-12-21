@@ -63,7 +63,7 @@ export type SwapPromptInput = {
 // checked to be positive: calculatePortions clamps them to each food's own min and max.
 
 /** What the LLM was offered, which its answer may only use. */
-export type MealTemplateChoices = {
+type MealTemplateChoices = {
   /** Ids of the foods sent in the prompt. */
   offeredFoodIds: string[];
   /** The user's slots for a day, in order. */

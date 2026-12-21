@@ -1,6 +1,6 @@
 import type { CatalogFood } from '../../../generated/prisma/client';
-import { calculateItemNutrition, sumNutrition } from '../utils/meal-plan-totals.helpers';
-import type { GeneratedMealTemplate } from './meal-plan-llm.schemas';
+import type { GeneratedMealTemplate } from '../llm/meal-plan-llm.schemas';
+import { calculateItemNutrition, sumNutrition } from './calculate-totals';
 
 /** One food of a meal and its calculated quantity, with the catalog row its snapshot will be taken from. */
 export type MealPortion = { food: CatalogFood; quantity: number };
@@ -9,7 +9,7 @@ export type MealPortion = { food: CatalogFood; quantity: number };
 export type MealWithPortions = Pick<GeneratedMealTemplate, 'slot' | 'name'> & { items: MealPortion[] };
 
 /** What the portions are calculated from: the offered foods and each meal's calorie share. */
-export type PortionTargets = {
+type PortionTargets = {
   foods: CatalogFood[];
   mealKcalTarget: number;
 };
@@ -38,7 +38,7 @@ function calculateMealPortions(
   return {
     slot,
     name,
-    items: suggestedItems.map(({ food, quantity }) => ({ food, quantity: toPracticalPortion(food, quantity * scale) })),
+    items: suggestedItems.map(({ food, quantity }) => ({ food, quantity: roundAndClampPortion(food, quantity * scale) })),
   };
 }
 
@@ -49,7 +49,7 @@ function calculateScale(items: MealPortion[], mealKcalTarget: number): number {
 }
 
 // Rounds to the food's portion step, then keeps it between its min and max portion.
-function toPracticalPortion(food: CatalogFood, quantity: number): number {
+function roundAndClampPortion(food: CatalogFood, quantity: number): number {
   const steppedQuantity = Math.round(quantity / food.portionStep) * food.portionStep;
   return Math.min(food.maxPortion, Math.max(food.minPortion, steppedQuantity));
 }
