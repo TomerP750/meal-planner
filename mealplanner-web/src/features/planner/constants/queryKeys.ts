@@ -1,6 +1,8 @@
 // TanStack Query keys for the planner's server data, shared by every page that reads or changes it.
 export const PLANNER_SETTINGS_QUERY_KEY = ["planner-settings"];
 export const BODY_MEASUREMENTS_QUERY_KEY = ["body-measurements"];
+/** The whole food catalog, every diet: pages filter it themselves, so changing the diet needs no new request. */
+export const CATALOG_FOODS_QUERY_KEY = ["catalog-foods"];
 /** Prefix for one week's plan; the full key adds the week's Sunday, such as `[...MEAL_PLAN_QUERY_KEY, "2026-12-20"]`. */
 export const MEAL_PLAN_QUERY_KEY = ["meal-plan"];
 /**

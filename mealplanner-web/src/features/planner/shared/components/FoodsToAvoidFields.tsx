@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { CheckIcon, CircleAlertIcon, InfoIcon, PlusIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useFormContext, useWatch } from "react-hook-form";
 import { ALLERGENS, type EatingStyleDto, type FoodsToAvoidDto } from "@mealplanner/shared";
+import { Button } from "../../../../shared/ui/Button/Button";
 import { Input } from "../../../../shared/ui/Input/Input";
+import { Skeleton } from "../../../../shared/ui/Skeleton/Skeleton";
+import plannerService from "../../api/plannerService";
+import { CATALOG_FOODS_QUERY_KEY } from "../../constants/queryKeys";
 import { ALLERGEN_LABELS } from "../constants/optionLabels";
-import { PREVIEW_CATALOG_FOODS } from "../constants/previewCatalogFoods";
 
 /** Any form that holds foods to avoid at `foodsToAvoid`; it reads the diet from `eatingStyle`. */
 type FoodsToAvoidFormSlice = { foodsToAvoid: FoodsToAvoidDto; eatingStyle: EatingStyleDto };
@@ -22,8 +26,14 @@ export function FoodsToAvoidFields() {
         name: ["eatingStyle.dietType", "foodsToAvoid.allergens", "foodsToAvoid.catalogFoodIds"],
     });
 
+    const catalogQuery = useQuery({
+        queryKey: CATALOG_FOODS_QUERY_KEY,
+        queryFn: plannerService.getCatalogFoods,
+    });
+    const catalogFoods = catalogQuery.data ?? [];
+
     // Foods that fit the chosen diet (all foods if none was picked).
-    const dietFoods = PREVIEW_CATALOG_FOODS.filter((food) => !dietType || food.dietTypes.includes(dietType));
+    const dietFoods = catalogFoods.filter((food) => !dietType || food.dietTypes.includes(dietType));
     const hasAvoidedAllergen = (food: (typeof dietFoods)[number]) =>
         food.allergens.some((allergen) => avoidedAllergens.includes(allergen));
 
@@ -102,6 +112,7 @@ export function FoodsToAvoidFields() {
                         icon={SearchIcon}
                         autoComplete="off"
                         placeholder="e.g. tuna"
+                        disabled={!catalogQuery.data}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         className="[&>label]:sr-only"
@@ -158,7 +169,25 @@ export function FoodsToAvoidFields() {
             </fieldset>
 
             <div aria-live="polite" className="flex flex-col gap-3">
-                {missingGroups.length > 0 ? (
+                {catalogQuery.isPending ? (
+                    <div role="status" aria-label="Loading the food list">
+                        <Skeleton className="h-5 w-80 max-w-full" />
+                    </div>
+                ) : catalogQuery.isLoadingError ? (
+                    <div className="flex flex-col items-start gap-2">
+                        <p role="alert" className="text-sm font-medium text-danger">
+                            We couldn't load the food list, so you can't search for foods right now.
+                        </p>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            isLoading={catalogQuery.isFetching}
+                            onClick={() => catalogQuery.refetch()}
+                        >
+                            Try again
+                        </Button>
+                    </div>
+                ) : missingGroups.length > 0 ? (
                     <p className="flex items-start gap-2 rounded-lg bg-warning-surface p-3 text-sm text-warning">
                         <CircleAlertIcon aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
                         No {missingGroups.join(" or ")} foods are left for your plans. Remove an allergen or food

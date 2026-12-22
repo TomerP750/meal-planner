@@ -2,6 +2,7 @@ import axios from "axios"
 import { baseUrl } from "../../../shared/utils/baseUrl";
 import type {
     BodyMeasurementsDto,
+    CatalogFoodDto,
     MealPlanDto,
     PlannerSettingsDto,
     TargetsEstimateDto,
@@ -23,6 +24,10 @@ class PlannerService {
 
     async estimateTargets(bodyMeasurements: BodyMeasurementsDto): Promise<TargetsEstimateDto> {
         return (await axios.post(`${baseUrl}/planner/settings/estimate-targets`, bodyMeasurements)).data
+    }
+
+    async getCatalogFoods(): Promise<CatalogFoodDto[]> {
+        return (await axios.get(`${baseUrl}/planner/foods/catalog`)).data
     }
 
     async getBodyMeasurements(): Promise<BodyMeasurementsDto> {
