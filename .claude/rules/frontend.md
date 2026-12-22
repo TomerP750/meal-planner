@@ -19,10 +19,7 @@ paths:
 
 ## Theme and styling
 
-- Treat `mealplanner-web/src/index.css` as the shared design palette. Light mode is the default; dark mode is activated only by `data-theme="dark"` on `<html>`. Future theme context should set this attribute. Do not add automatic system-theme switching without a product requirement.
-- Use semantic utilities such as `bg-background`, `bg-surface`, `text-foreground`, `text-muted-foreground`, `border-divider`, `bg-input`, `border-input-border`, and `outline-ring`. Pair `primary`, `accent`, `danger`, and `disabled` backgrounds with their matching `*-foreground` tokens. Use status tokens with their matching `*-surface` backgrounds for feedback.
-- If a needed theme token is missing, use the closest matching color and shade from Tailwind's built-in palette, consistently. Avoid hardcoded color values.
-- Theme tokens switch automatically with the root attribute; reserve `dark:` for design differences beyond those tokens. Add matching light and dark values when extending the semantic palette.
+- Follow the `ui-style` skill for colors. Light mode is the default; dark mode is activated only by `data-theme="dark"` on `<html>`. Future theme context should set this attribute. Do not add automatic system-theme switching without a product requirement.
 - Primary action buttons use a linear gradient from `primary` to `primary-strong` with `primary-foreground` text. Keep secondary and destructive actions visually distinct, and provide clear hover, focus, active, and disabled states.
 - Design every screen and component for responsive layouts and dark mode from the start: mobile-first styles, flexible layouts, appropriate breakpoints, no fixed dimensions that cause overflow. Keep both modes readable with sufficient contrast, including on gradient buttons.
 - Follow established spacing, typography, border-radius, and interaction patterns. Extend existing patterns before introducing new ones.
@@ -43,7 +40,7 @@ paths:
 ## Accessibility and user experience
 
 - Prefer semantic HTML and native controls. Ensure keyboard navigation, visible focus indicators, accessible names, and associated form labels.
-- Support reduced-motion preferences for animations and avoid communicating meaning through color alone.
+- Support reduced-motion preferences for animations.
 - Handle loading, empty, error, success, and disabled states where applicable. Give actionable feedback and prevent accidental duplicate submissions.
 - Whenever creating a component, implement a skeleton for its loading state using Tailwind's `animate-pulse` and `motion-reduce:animate-none`. Match the component's expected layout and dimensions to minimize layout shifts, use theme colors, and reuse shared skeleton primitives where available. Show the skeleton while content is loading; mark decorative placeholders as `aria-hidden` and expose the loading state through an accessible status or `aria-busy` on the content container.
 - Validate form input and display clear field-level errors. Preserve user input when a request fails.

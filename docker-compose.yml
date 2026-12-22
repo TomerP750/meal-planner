@@ -13,6 +13,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-me-0123456789}
       # The browser on the host calls the API, so this stays localhost.
       WEB_ORIGIN: http://localhost:5173
+      # No default: a real key is needed to generate plans. Read from the shell or the
+      # git-ignored root .env, so it never lives in this file.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in a root .env file or in your shell}
     depends_on:
       postgres:
         condition: service_healthy

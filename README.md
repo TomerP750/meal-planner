@@ -132,7 +132,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Swap a meal by LLM | ✅ API and unit tests; button not connected yet |
 | Automatic weekly generation | ⬜ After the MVP |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
-| Docker Compose for a one-command local run | ✅ (generation needs an API key, see below) |
+| Docker Compose for a one-command local run | ✅ (needs an OpenAI API key, see below) |
 | CI, deployment | ⬜ Not started |
 
 ### Next up
@@ -143,7 +143,15 @@ All routes are under `/api` and need a signed-in user unless marked public.
 
 ## Run with Docker
 
-The quickest way to try it. Requires only Docker.
+The quickest way to try it. Requires Docker and an OpenAI API key.
+
+Create a `.env` file in the repo root (it is git-ignored) with your key:
+
+```bash
+OPENAI_API_KEY=your-openai-api-key
+```
+
+Then start everything:
 
 ```bash
 docker compose up --build
@@ -153,8 +161,7 @@ Then open **http://localhost:5173** and sign in with the demo account **`userOne
 
 - Starts Postgres, Redis, the API (port 3000) and the web app (port 5173). Postgres and Redis are reachable only by the API, so nothing clashes with databases you already run.
 - On every start the API applies migrations and seeds the food catalog and the demo account (both safe to rerun).
-- The compose file has demo-only defaults. A root `.env` can override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SECRET`.
-- ⚠️ The API now requires `OPENAI_API_KEY` at startup, and the compose file doesn't pass it yet, so the API container won't start until it does.
+- `OPENAI_API_KEY` is required: without it, Compose stops with a message saying so. Everything else has demo-only defaults, which the same root `.env` can override (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET`).
 - `docker compose down` stops it; `docker compose down -v` also deletes the data.
 
 ## Running locally
