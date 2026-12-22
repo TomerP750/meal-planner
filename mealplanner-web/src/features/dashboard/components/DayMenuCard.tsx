@@ -1,37 +1,40 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import plannerService from "../../planner/api/plannerService";
-import { getWeekPlanQueryKey, MEAL_PLAN_MUTATION_KEY } from "../../planner/constants/queryKeys";
+import { getMealRewriteMutationKey, getWeekPlanQueryKey, MEAL_PLAN_MUTATION_KEY } from "../../planner/constants/queryKeys";
 import { useToggleMealConsumed } from "../hooks/useToggleMealConsumed";
-import type { DashboardDay, DashboardMeal } from "../types/dashboard";
-import { formatLongWeekday, formatShekels, formatWholeNumber } from "../utils/formatters";
+import type { DashboardDay } from "../types/dashboard";
+import { formatLongWeekday, formatMonthDay, formatShekels, formatWholeNumber } from "../utils/formatters";
 import { buildDayCopyText } from "../utils/mealText";
 import { CopyTextButton } from "./CopyTextButton";
 import { DashboardCard } from "./DashboardCard";
 import { MealPlanErrorAlert } from "./MealPlanErrorAlert";
 import { MealRow } from "./MealRow";
+import { MealsUpdatingOverlay } from "./MealsUpdatingOverlay";
 
-type TodayMenuCardProps = {
-    today: DashboardDay;
-    meals: DashboardMeal[];
-    /** The plan the meals belong to, for the eaten toggle and swap. */
+type DayMenuCardProps = {
+    day: DashboardDay;
+    isToday: boolean;
     mealPlanId: string;
-    /** The Sunday (YYYY-MM-DD) of the week on screen, so a change refreshes that week. */
     weekStartDate: string;
 };
 
-export function TodayMenuCard({ today, meals, mealPlanId, weekStartDate }: TodayMenuCardProps) {
+export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenuCardProps) {
     const queryClient = useQueryClient();
     const isPlanBusy = useIsMutating({ mutationKey: MEAL_PLAN_MUTATION_KEY }) > 0;
+    const areMealsUpdating = useIsMutating({ mutationKey: getMealRewriteMutationKey(mealPlanId) }) > 0;
     const { toggleMealConsumed } = useToggleMealConsumed({ mealPlanId, weekStartDate });
 
     const swapMutation = useMutation({
-        mutationKey: MEAL_PLAN_MUTATION_KEY,
+        mutationKey: getMealRewriteMutationKey(mealPlanId),
         mutationFn: (mealId: string) => plannerService.swapMeal(mealPlanId, mealId),
         // Returned so the row keeps spinning until the new meal is on screen.
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekStartDate) }),
     });
 
     const swappingMealId = swapMutation.isPending ? swapMutation.variables : undefined;
+
+    const weekday = formatLongWeekday(day.date);
+    const title = isToday ? `Today's menu · ${weekday}` : `${weekday}'s menu · ${formatMonthDay(day.date)}`;
 
     function swapMeal(mealId: string) {
         if (isPlanBusy) return;
@@ -40,22 +43,24 @@ export function TodayMenuCard({ today, meals, mealPlanId, weekStartDate }: Today
 
     return (
         <DashboardCard
-            title={`Today's menu · ${formatLongWeekday(today.date)}`}
+            className="relative"
+            title={title}
             meta={
                 <span className="flex items-center gap-3">
-                    {formatWholeNumber(today.totals.kcal)} kcal · {formatShekels(today.costInShekels)}
+                    {formatWholeNumber(day.totals.kcal)} kcal · {formatShekels(day.costInShekels)}
                     <CopyTextButton
-                        getText={() => buildDayCopyText(meals)}
-                        accessibleLabel="Copy all of today's meals as text"
-                        copiedAnnouncement="Today's meals copied"
+                        getText={() => buildDayCopyText(day.meals)}
+                        accessibleLabel={`Copy all of ${weekday}'s meals as text`}
+                        copiedAnnouncement={`${weekday}'s meals copied`}
                         visibleLabel="Copy all"
                     />
                 </span>
             }
         >
-            {swapMutation.isError && <MealPlanErrorAlert error={swapMutation.error} />}
+            {areMealsUpdating && <MealsUpdatingOverlay />}
+            {swapMutation.isError &&<MealPlanErrorAlert error={swapMutation.error} />}
             <ul>
-                {meals.map((meal) => (
+                {day.meals.map((meal) => (
                     <MealRow
                         key={meal.id}
                         meal={meal}

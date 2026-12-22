@@ -1,20 +1,18 @@
-import { useState } from "react";
-import { getWeekIsoDates } from "@mealplanner/shared";
+import { getWeekIsoDates, getWeekStartDate } from "@mealplanner/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
 import plannerService from "../../planner/api/plannerService";
 import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
 import { DashboardCard } from "../components/DashboardCard";
 import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
+import { DayMenuCard } from "../components/DayMenuCard";
 import { EmptyWeekPlanCard } from "../components/EmptyWeekPlanCard";
 import { MealBudgetCard } from "../components/MealBudgetCard";
 import { SummaryTiles } from "../components/SummaryTiles";
-import { TodayMenuCard } from "../components/TodayMenuCard";
 import { WeekStrip } from "../components/WeekStrip";
-import type { WeekSlideDirection } from "../types/dashboard";
+import { useSelectedDate } from "../hooks/useSelectedDate";
 import { toDashboardData } from "../utils/toDashboardData";
 import { formatDateRange, toIsoDate } from "../utils/formatters";
-import { getWeekStartDateForOffset } from "../utils/weekDates";
 
 const PLANNED_WEEK_TITLE = "Your week is planned";
 const UNPLANNED_WEEK_TITLE = "No plan for this week";
@@ -30,32 +28,21 @@ function WeekPlanSkeleton() {
 }
 
 export default function DashboardPage() {
-    const [weekOffset, setWeekOffset] = useState(0);
-    const [slideDirection, setSlideDirection] = useState<WeekSlideDirection | null>(null);
-
     // "Today" is the user's local date, so the week flips at their midnight, not the server's.
     const todayIsoDate = toIsoDate(new Date());
-    const weekStartDate = getWeekStartDateForOffset(todayIsoDate, weekOffset);
+    const { selectedDate, selectDate } = useSelectedDate(todayIsoDate);
+    const weekStartDate = getWeekStartDate(selectedDate);
     const weekDates = getWeekIsoDates(weekStartDate);
 
     const weekPlanQuery = useQuery({
         queryKey: getWeekPlanQueryKey(weekStartDate),
         queryFn: () => plannerService.getMealPlanByWeek(weekStartDate),
-        select: ({ mealPlan }) => (mealPlan ? toDashboardData(mealPlan, todayIsoDate) : null),
+        select: ({ mealPlan }) => (mealPlan ? toDashboardData(mealPlan) : null),
     });
 
-    function showPreviousWeek() {
-        setSlideDirection("previous");
-        setWeekOffset((offset) => offset - 1);
-    }
-
-    function showNextWeek() {
-        setSlideDirection("next");
-        setWeekOffset((offset) => offset + 1);
-    }
-
     const weekPlan = weekPlanQuery.data ?? null;
-    const todayPlannedDay = weekPlan?.days.find((day) => day.date === todayIsoDate);
+    const selectedDay = weekPlan?.days.find((day) => day.date === selectedDate);
+    const isTodaySelected = selectedDate === todayIsoDate;
 
     return (
         <div className="space-y-6 pb-16">
@@ -82,34 +69,28 @@ export default function DashboardPage() {
                 <EmptyWeekPlanCard key={weekStartDate} weekStartDate={weekStartDate} />
             )}
 
-            {weekPlan && (
-                <>
-                    <SummaryTiles data={weekPlan} />
+            {weekPlan && <SummaryTiles data={weekPlan} />}
 
-                    {todayPlannedDay && (
-                        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-                            <TodayMenuCard
-                                today={todayPlannedDay}
-                                meals={weekPlan.todayMeals}
-                                mealPlanId={weekPlan.mealPlanId}
-                                weekStartDate={weekStartDate}
-                            />
-                            <MealBudgetCard meals={weekPlan.todayMeals} dayCostInShekels={todayPlannedDay.costInShekels} />
-                        </div>
-                    )}
-                </>
-            )}
-
-            {/* Always shown: its arrows are the only way to move between weeks. */}
             <WeekStrip
                 weekDates={weekDates}
                 plannedDays={weekPlan?.days ?? []}
-                weekOffset={weekOffset}
                 todayIsoDate={todayIsoDate}
-                slideDirection={slideDirection}
-                onShowPreviousWeek={showPreviousWeek}
-                onShowNextWeek={showNextWeek}
+                selectedDate={selectedDate}
+                onSelectDate={selectDate}
             />
+
+            {weekPlan && selectedDay && (
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+                    <DayMenuCard
+                        key={selectedDate}
+                        day={selectedDay}
+                        isToday={isTodaySelected}
+                        mealPlanId={weekPlan.mealPlanId}
+                        weekStartDate={weekStartDate}
+                    />
+                    <MealBudgetCard day={selectedDay} isToday={isTodaySelected} />
+                </div>
+            )}
         </div>
     );
 }

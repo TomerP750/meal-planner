@@ -1,7 +1,7 @@
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
-import type { DashboardMeal, DashboardMealItem } from "../types/dashboard";
+import type { DashboardDay, DashboardMealItem } from "../types/dashboard";
 import { findCurrentMeal } from "../utils/currentMeal";
-import { formatShekels } from "../utils/formatters";
+import { formatLongWeekday, formatShekels } from "../utils/formatters";
 import { calculateSharePercent, sortItemsByCostDescending } from "../utils/mealBudget";
 import { formatItemAmount } from "../utils/mealText";
 import { DashboardCard } from "./DashboardCard";
@@ -11,7 +11,6 @@ type ItemCostRowProps = {
     mealCostInShekels: number;
 };
 
-/** One food, its cost, and a bar for its share of the meal's cost. */
 function ItemCostRow({ item, mealCostInShekels }: ItemCostRowProps) {
     const shareOfMealPercent = calculateSharePercent(item.costInShekels, mealCostInShekels);
 
@@ -34,35 +33,33 @@ function ItemCostRow({ item, mealCostInShekels }: ItemCostRowProps) {
 }
 
 type MealBudgetCardProps = {
-    meals: DashboardMeal[];
-    dayCostInShekels: number;
+    day: DashboardDay;
+    isToday: boolean;
 };
 
-/**
- * What the current meal costs, food by food, from the most expensive. The current meal is the
- * next one not marked eaten; once every meal is eaten, the day's last meal.
- */
-export function MealBudgetCard({ meals, dayCostInShekels }: MealBudgetCardProps) {
-    const nextMeal = findCurrentMeal(meals);
-    const shownMeal = nextMeal ?? meals.at(-1);
+export function MealBudgetCard({ day, isToday }: MealBudgetCardProps) {
+    const nextMeal = findCurrentMeal(day.meals);
+    const shownMeal = nextMeal ?? day.meals.at(-1);
 
     if (!shownMeal) {
         return (
             <DashboardCard title="Meal budget">
-                <p className="text-sm text-muted-foreground">No meals planned for today.</p>
+                <p className="text-sm text-muted-foreground">No meals planned for this day.</p>
             </DashboardCard>
         );
     }
 
     const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[shownMeal.slot];
-    const shareOfDayPercent = calculateSharePercent(shownMeal.costInShekels, dayCostInShekels);
+    const shareOfDayPercent = calculateSharePercent(shownMeal.costInShekels, day.costInShekels);
+    const nextMealLabel = isToday ? "Next meal" : "First meal not eaten";
+    const dayPossessive = isToday ? "today's" : `${formatLongWeekday(day.date)}'s`;
 
     return (
         <DashboardCard title="Meal budget" meta={formatShekels(shownMeal.costInShekels)}>
             <div className="flex items-center gap-3 border-b border-divider pb-3">
                 <SlotIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold text-muted-foreground">{nextMeal ? "Next meal" : "Last meal"}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">{nextMeal ? nextMealLabel : "Last meal"}</p>
                     <p className="truncate font-semibold">{slotLabel}</p>
                 </div>
             </div>
@@ -74,7 +71,7 @@ export function MealBudgetCard({ meals, dayCostInShekels }: MealBudgetCardProps)
             </ul>
 
             <p className="mt-2 border-t border-divider pt-3 text-sm text-muted-foreground">
-                {shareOfDayPercent}% of today's {formatShekels(dayCostInShekels)}
+                {shareOfDayPercent}% of {dayPossessive} {formatShekels(day.costInShekels)}
             </p>
         </DashboardCard>
     );

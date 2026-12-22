@@ -11,6 +11,11 @@ export const MEAL_PLAN_QUERY_KEY = ["meal-plan"];
  */
 export const MEAL_PLAN_MUTATION_KEY = ["meal-plan-change"];
 
+/** For regenerate and swap, which rewrite meals. Starts with MEAL_PLAN_MUTATION_KEY, so it also counts as a plan change. */
+export function getMealRewriteMutationKey(mealPlanId: string) {
+    return [...MEAL_PLAN_MUTATION_KEY, mealPlanId];
+}
+
 /**
  * The full key for one week's plan, so the page that reads it and the hooks that change it agree.
  * Keyed by the week's Sunday (YYYY-MM-DD), not an offset from today, so a cached week stays

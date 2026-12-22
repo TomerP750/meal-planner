@@ -24,7 +24,6 @@ function toDashboardMeal(meal: PlannedMealDto): DashboardMeal {
     return {
         id: meal.id,
         slot: meal.slot,
-        // A meal the planner left unnamed is shown by its slot, such as "Lunch".
         name: meal.name ?? MEAL_SLOT_DISPLAY[meal.slot].label,
         isConsumed: meal.isConsumed,
         items: meal.items.map(toDashboardMealItem),
@@ -34,16 +33,15 @@ function toDashboardMeal(meal: PlannedMealDto): DashboardMeal {
 }
 
 function toDashboardDay(day: MealPlanDayDto): DashboardDay {
-    return { date: day.date, totals: day.totals, costInShekels: toShekels(day.cost) };
+    return {
+        date: day.date,
+        meals: day.meals.map(toDashboardMeal),
+        totals: day.totals,
+        costInShekels: toShekels(day.cost),
+    };
 }
 
-/**
- * Maps a week's plan from the API to what the dashboard shows.
- * @param todayIsoDate today in the user's time zone (YYYY-MM-DD). Its meals fill
- * todayMeals, which stays empty when today is not in the plan's week.
- */
-export function toDashboardData(mealPlan: MealPlanDto, todayIsoDate: string): DashboardData {
-    const today = mealPlan.days.find((day) => day.date === todayIsoDate);
+export function toDashboardData(mealPlan: MealPlanDto): DashboardData {
     return {
         mealPlanId: mealPlan.id,
         weeklyBudgetInShekels: toShekels(mealPlan.weeklyBudget),
@@ -52,7 +50,6 @@ export function toDashboardData(mealPlan: MealPlanDto, todayIsoDate: string): Da
         mealsPerDay: mealPlan.mealsPerDay,
         includeSnack: mealPlan.includeSnack,
         varietyLabel: VARIETY_OPTIONS[mealPlan.varietyStyle].label,
-        todayMeals: today?.meals.map(toDashboardMeal) ?? [],
         days: mealPlan.days.map(toDashboardDay),
     };
 }
