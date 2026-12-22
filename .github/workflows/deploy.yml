@@ -15,11 +15,27 @@ jobs:
   deploy-backend:
     needs: ci
     runs-on: ubuntu-latest
+    permissions: 
+        contents: read
+        packages: write
+    env: 
+        IMAGE: ghcr.io/tomerp750/mealplanner-api:${{ github.sha }}
+
     steps:
       - run: echo "backend deploy goes here"
 
   deploy-frontend:
     needs: deploy-backend
     runs-on: ubuntu-latest
+
     steps:
+      - name: Download web build
+        uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: dist
+
+      - name: Show files
+        run: ls -R dist
+
       - run: echo "frontend deploy goes here"

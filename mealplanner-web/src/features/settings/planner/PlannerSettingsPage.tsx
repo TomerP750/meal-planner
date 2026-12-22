@@ -1,4 +1,4 @@
-import { BanIcon, RefreshCwIcon, TargetIcon, UtensilsIcon, WalletIcon } from "lucide-react";
+import { BanIcon, TargetIcon, UtensilsIcon, WalletIcon } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { updatePlannerSettingsSchema, type PlannerSettingsDto, type UpdatePlannerSettingsDto } from "@mealplanner/shared";
@@ -10,7 +10,6 @@ import { EatingStyleFields } from "../../planner/shared/components/EatingStyleFi
 import { EstimateTargetsOption } from "../../planner/shared/components/EstimateTargetsOption";
 import { FoodsToAvoidFields } from "../../planner/shared/components/FoodsToAvoidFields";
 import { GoalTypeField } from "../../planner/shared/components/GoalTypeField";
-import { AutoGenerateToggle } from "../../planner/shared/components/AutoGenerateToggle";
 import { WeeklyBudgetField } from "../../planner/shared/components/WeeklyBudgetField";
 import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
 import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
@@ -88,10 +87,6 @@ export default function PlannerSettingsPage() {
 
                 <SettingsSection title="Weekly budget" description="Every plan stays within this amount." icon={WalletIcon}>
                     <WeeklyBudgetField />
-                </SettingsSection>
-
-                <SettingsSection title="Automatic plans" description="Let us build each new week for you." icon={RefreshCwIcon}>
-                    <AutoGenerateToggle />
                 </SettingsSection>
 
                 {isDirty && <SettingsSaveBar isPending={isPending} isError={isError} onDiscard={() => reset()} />}
