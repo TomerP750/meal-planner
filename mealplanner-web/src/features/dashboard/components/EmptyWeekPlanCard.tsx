@@ -3,6 +3,7 @@ import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-quer
 import { Button } from "../../../shared/ui/Button/Button";
 import plannerService from "../../planner/api/plannerService";
 import { getWeekPlanQueryKey, MEAL_PLAN_MUTATION_KEY } from "../../planner/constants/queryKeys";
+import { GeneratingMealPlan } from "./GeneratingMealPlan";
 import { MealPlanErrorAlert } from "./MealPlanErrorAlert";
 
 type EmptyWeekPlanCardProps = {
@@ -18,27 +19,28 @@ export function EmptyWeekPlanCard({ weekStartDate }: EmptyWeekPlanCardProps) {
     const generateMutation = useMutation({
         mutationKey: MEAL_PLAN_MUTATION_KEY,
         mutationFn: () => plannerService.generateMealPlan(weekStartDate),
-        // Returned so the button keeps spinning until the new plan is on screen.
+        // Returned so the leaf keeps spinning until the new plan is on screen.
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekStartDate) }),
     });
 
     return (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface px-6 py-12 text-center shadow-card">
-            <CalendarPlus aria-hidden="true" size={40} strokeWidth={1.5} className="text-primary" />
-            <div className="flex flex-col gap-1">
-                <h2 className="text-xl font-semibold">No meal plan has been generated yet</h2>
-                <p className="text-muted-foreground">Click the button to generate one.</p>
-            </div>
-            <Button
-                variant="primary"
-                onClick={() => generateMutation.mutate()}
-                isLoading={generateMutation.isPending}
-                disabled={isPlanBusy}
-            >
-                {!generateMutation.isPending && <Sparkles aria-hidden="true" size={18} />}
-                {generateMutation.isPending ? "Generating your week…" : "Generate plan"}
-            </Button>
-            {generateMutation.isError && <MealPlanErrorAlert error={generateMutation.error} />}
+            {generateMutation.isPending ? (
+                <GeneratingMealPlan />
+            ) : (
+                <>
+                    <CalendarPlus aria-hidden="true" size={40} strokeWidth={1.5} className="text-primary" />
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-xl font-semibold">No meal plan has been generated yet</h2>
+                        <p className="text-muted-foreground">Click the button to generate one.</p>
+                    </div>
+                    <Button variant="primary" onClick={() => generateMutation.mutate()} disabled={isPlanBusy}>
+                        <Sparkles aria-hidden="true" size={18} />
+                        Generate plan
+                    </Button>
+                    {generateMutation.isError && <MealPlanErrorAlert error={generateMutation.error} />}
+                </>
+            )}
         </section>
     );
 }
