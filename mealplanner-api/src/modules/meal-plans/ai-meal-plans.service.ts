@@ -1,4 +1,11 @@
-import { isoDateToUtcDate, mealSlotCount, mealSlotsForDay } from '@mealplanner/shared';
+import {
+  addDaysToIsoDate,
+  canGenerateWeek,
+  isoDateToUtcDate,
+  mealSlotCount,
+  mealSlotsForDay,
+  utcDateToIsoDate,
+} from '@mealplanner/shared';
 import { AiService } from '@nestjs/ai';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { CatalogFood, Prisma } from '../../generated/prisma/client';
@@ -30,6 +37,7 @@ const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
 const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regenerate it instead';
+const WEEK_NOT_OPEN_MESSAGE = 'You can only generate a plan for the current week or the next one';
 const OVER_BUDGET_MESSAGE =
   'We could not find a plan within your weekly budget. Try a higher budget or fewer foods to avoid.';
 const SWAPPED_MEAL_MIN_SHARE = 0.5;
@@ -51,9 +59,11 @@ export class AiMealPlansService {
   /**
    * Generates a week's plan within the weekly budget and stores it as a draft.
    * @throws ConflictException when the week already has a plan.
-   * @throws UnprocessableEntityException when the week stays over budget or the foods cannot make meals.
+   * @throws UnprocessableEntityException when the week is not the current or next one, stays over
+   * budget, or the foods cannot make meals.
    */
   async generate(userId: string, weekStartDate: string): Promise<MealPlanDto> {
+    assertWeekCanBeGenerated(weekStartDate);
     const weekStart = isoDateToUtcDate(weekStartDate);
     const existingPlan = await this.mealPlansRepository.findByWeekForUser(userId, weekStart);
     if (existingPlan) {
@@ -209,6 +219,15 @@ export class AiMealPlansService {
       label: 'generate-meal-plan',
     });
     return object;
+  }
+}
+
+// The user's local date can be a day before or after the server's UTC date, so both are accepted.
+function assertWeekCanBeGenerated(weekStartDate: string): void {
+  const todayInUtc = utcDateToIsoDate(new Date());
+  const possibleUserDates = [addDaysToIsoDate(todayInUtc, -1), addDaysToIsoDate(todayInUtc, 1)];
+  if (!possibleUserDates.some((userDate) => canGenerateWeek(weekStartDate, userDate))) {
+    throw new UnprocessableEntityException(WEEK_NOT_OPEN_MESSAGE);
   }
 }
 

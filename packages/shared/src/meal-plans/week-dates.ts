@@ -7,6 +7,8 @@ import { DAYS_PER_WEEK } from './meal-plans.schemas';
 const SUNDAY_DAY_INDEX = 0;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+export const MAX_WEEKS_AHEAD_TO_GENERATE = 1;
+
 /** Midnight UTC of an ISO date: the value a Prisma `@db.Date` column holds. */
 export function isoDateToUtcDate(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00.000Z`);
@@ -35,6 +37,13 @@ export function isWeekStartDate(isoDate: string): boolean {
 export function getWeekStartDate(isoDate: string): string {
   const daysSinceSunday = isoDateToUtcDate(isoDate).getUTCDay() - SUNDAY_DAY_INDEX;
   return addDaysToIsoDate(isoDate, -daysSinceSunday);
+}
+
+/** Whether a plan can be generated for the week: the week `todayIsoDate` belongs to, or the next one. */
+export function canGenerateWeek(weekStartDate: string, todayIsoDate: string): boolean {
+  const currentWeekStartDate = getWeekStartDate(todayIsoDate);
+  const lastWeekStartDate = addDaysToIsoDate(currentWeekStartDate, MAX_WEEKS_AHEAD_TO_GENERATE * DAYS_PER_WEEK);
+  return weekStartDate >= currentWeekStartDate && weekStartDate <= lastWeekStartDate;
 }
 
 /** The week's seven ISO dates, Sunday to Saturday. */

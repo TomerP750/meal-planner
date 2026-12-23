@@ -43,7 +43,7 @@ export function MealBudgetCard({ day, isToday }: MealBudgetCardProps) {
 
     if (!shownMeal) {
         return (
-            <DashboardCard title="Meal budget">
+            <DashboardCard title="Meal budget" className="max-h-fit">
                 <p className="text-sm text-muted-foreground">No meals planned for this day.</p>
             </DashboardCard>
         );
@@ -55,7 +55,7 @@ export function MealBudgetCard({ day, isToday }: MealBudgetCardProps) {
     const dayPossessive = isToday ? "today's" : `${formatLongWeekday(day.date)}'s`;
 
     return (
-        <DashboardCard title="Meal budget" meta={formatShekels(shownMeal.costInShekels)}>
+        <DashboardCard title="Meal budget" meta={formatShekels(shownMeal.costInShekels)} className="max-h-fit">
             <div className="flex items-center gap-3 border-b border-divider pb-3">
                 <SlotIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
                 <div className="min-w-0">

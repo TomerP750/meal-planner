@@ -19,4 +19,9 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // A context, its provider and its hook share one file by project convention.
+    files: ['src/**/context/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

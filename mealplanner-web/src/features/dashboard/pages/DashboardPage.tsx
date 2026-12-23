@@ -1,8 +1,9 @@
-import { getWeekIsoDates, getWeekStartDate } from "@mealplanner/shared";
+import { canGenerateWeek, getWeekIsoDates, getWeekStartDate } from "@mealplanner/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
 import plannerService from "../../planner/api/plannerService";
 import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
+import { ClosedWeekCard } from "../components/ClosedWeekCard";
 import { DashboardCard } from "../components/DashboardCard";
 import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
 import { DayMenuCard } from "../components/DayMenuCard";
@@ -66,7 +67,15 @@ export default function DashboardPage() {
             )}
 
             {weekPlanQuery.isSuccess && !weekPlan && (
-                <EmptyWeekPlanCard key={weekStartDate} weekStartDate={weekStartDate} />
+                canGenerateWeek(weekStartDate, todayIsoDate) ? (
+                    <EmptyWeekPlanCard key={weekStartDate} weekStartDate={weekStartDate} />
+                ) : (
+                    <ClosedWeekCard
+                        weekStartDate={weekStartDate}
+                        todayIsoDate={todayIsoDate}
+                        onGoToCurrentWeek={() => selectDate(todayIsoDate)}
+                    />
+                )
             )}
 
             {weekPlan && <SummaryTiles data={weekPlan} />}

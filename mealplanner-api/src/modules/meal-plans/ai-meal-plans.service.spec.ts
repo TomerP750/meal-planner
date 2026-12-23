@@ -2,7 +2,7 @@ import { AiModule } from '@nestjs/ai';
 import { FakeModel } from '@nestjs/ai/testing';
 import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type CatalogFood, type PlannedMealItem } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
@@ -311,6 +311,50 @@ describe('AiMealPlansService', () => {
   describe('generate', () => {
     // The data generate() passed to the repository to store the new plan.
     const storedPlanData = () => mealPlansRepository.create.mock.calls[0][0];
+
+    // Only the date is faked: a Wednesday in the week of WEEK_START_DATE.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00.000Z') });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    describe('allowed weeks', () => {
+      it('should store the plan when the week is the next one', async () => {
+        fakeModel.reply({ object: validMealTemplates });
+
+        await service.generate(USER_ID, '2026-12-27');
+
+        expect(storedPlanData().weekStartDate).toEqual(new Date('2026-12-27T00:00:00.000Z'));
+      });
+
+      it.each([
+        ['over', '2026-12-13'],
+        ['two weeks ahead', '2027-01-03'],
+      ])(
+        'should throw UnprocessableEntityException without calling the LLM when the week is %s',
+        async (_description, weekStartDate) => {
+          await expect(service.generate(USER_ID, weekStartDate)).rejects.toThrow(UnprocessableEntityException);
+
+          expect(fakeModel.calls).toHaveLength(0);
+          expect(mealPlansRepository.create).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each([
+        ["next week by the user's date when it is already Sunday for them", '2026-12-26T23:00:00.000Z', '2027-01-03'],
+        ["this week by the user's date when it is still Saturday for them", '2026-12-27T01:00:00.000Z', '2026-12-20'],
+      ])('should store the plan for %s', async (_description, serverTime, weekStartDate) => {
+        vi.setSystemTime(new Date(serverTime));
+        fakeModel.reply({ object: validMealTemplates });
+
+        await service.generate(USER_ID, weekStartDate);
+
+        expect(mealPlansRepository.create).toHaveBeenCalledTimes(1);
+      });
+    });
 
     it("should ask the LLM once with the system prompt and the user's allowed foods when the week has no plan", async () => {
       fakeModel.reply({ object: validMealTemplates });

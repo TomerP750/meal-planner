@@ -82,6 +82,8 @@ Last updated: 2026-12-21
    week's cost (eaten meals kept by regenerate included) must be at most the budget; when it
    is not, the LLM is asked again, told the last week's cost, at most 2 times, then 422.
    Swap is not checked against the budget.
+   Generate accepts only the current week and the next one (built 2026-12-23), else 422. The
+   check allows a day either side of the server's UTC date, since the user's date can differ.
 3. [x] **Swap a meal by LLM (FR-8, changed 2026-12-16, built 2026-12-21).** A "Swap" button
    on the meal: the LLM writes one new meal for that slot. No list of alternatives, no
    user-picked foods, and the day's other meals are not rebalanced.

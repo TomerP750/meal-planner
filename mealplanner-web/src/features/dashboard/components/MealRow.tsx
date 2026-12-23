@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Check, Loader2Icon } from "lucide-react";
-import type { DashboardMeal } from "../types/dashboard";
+import type { DashboardMeal, DashboardMealItem } from "../types/dashboard";
+import { FOOD_CATEGORY_DISPLAY } from "../constants/foodCategoryDisplay";
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
 import { formatShekels } from "../utils/formatters";
@@ -34,6 +35,26 @@ function EatenToggle({ slotLabel, isConsumed, isDisabled, onToggle }: EatenToggl
     );
 }
 
+type MealFoodItemProps = {
+    item: DashboardMealItem;
+    isConsumed: boolean;
+};
+
+/** One food with its main macro's icon. An eaten meal's foods are fully muted. */
+function MealFoodItem({ item, isConsumed }: MealFoodItemProps) {
+    const { icon: Icon, textClassName } = FOOD_CATEGORY_DISPLAY[item.category];
+
+    return (
+        <li className={`flex items-start gap-2 ${isConsumed ? "text-muted-foreground" : ""}`}>
+            <Icon aria-hidden="true" size={16} className={`mt-1 shrink-0 ${isConsumed ? "" : textClassName}`} />
+            <span>
+                {item.name}{" "}
+                <span className="text-sm font-medium text-muted-foreground">{formatItemAmount(item)}</span>
+            </span>
+        </li>
+    );
+}
+
 type MealRowProps = {
     meal: DashboardMeal;
     onToggleConsumed: (mealId: string) => void;
@@ -46,7 +67,6 @@ type MealRowProps = {
 
 export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled }: MealRowProps) {
     const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[meal.slot];
-    const foodsLabel = meal.items.map((item) => `${item.name} ${formatItemAmount(item)}`).join(" · ");
 
     return (
         <li className="flex flex-col gap-3 border-t border-divider py-4 sm:flex-row sm:items-center sm:gap-4">
@@ -56,7 +76,11 @@ export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled
             </div>
 
             <div className="min-w-0 flex-1">
-                <p className={`font-semibold ${meal.isConsumed ? "text-muted-foreground" : ""}`}>{foodsLabel}</p>
+                <ul className="space-y-0.5 font-semibold">
+                    {meal.items.map((item) => (
+                        <MealFoodItem key={item.id} item={item} isConsumed={meal.isConsumed} />
+                    ))}
+                </ul>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {NUTRITION_DISPLAYS.map((display) => (
                         <NutritionChip key={display.key} display={display} value={meal.totals[display.key]} />

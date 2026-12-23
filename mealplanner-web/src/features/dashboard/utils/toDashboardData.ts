@@ -13,7 +13,9 @@ function toShekels(decimalAmount: string): number {
 
 function toDashboardMealItem(item: PlannedMealItemDto): DashboardMealItem {
     return {
+        id: item.id,
         name: item.name,
+        category: item.category,
         quantity: item.quantity,
         measuredPer: item.measuredPer,
         costInShekels: toShekels(item.cost),
