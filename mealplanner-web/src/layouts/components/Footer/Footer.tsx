@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { navLinks } from "../Navbar/navLinks";
 import { informationLinks, type FooterLinkItem } from "./footerLinks";
-import logo from "../../../assets/FitPlan-logo.webp";
+import logo from "../../../assets/logo.webp";
 
 // The footer is deep green in both themes (no theme token for it), so its text colors are fixed emerald shades.
 const footerLinkClassName =
@@ -42,13 +42,13 @@ export function Footer() {
                             className="inline-block rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-300"
                         >
                             {/* The logo is green; brightness-0 + invert turns it white on the dark footer. */}
-                            <img src={logo} alt="FitPlan home" className="h-14 w-auto brightness-0 invert" />
+                            <img src={logo} alt="NutriForkast home" className="h-14 w-auto brightness-0 invert" />
                         </NavLink>
                         <p className="mt-4 text-sm leading-relaxed text-emerald-100/80">
                             Weekly meal plans built around your targets and your food budget.
                         </p>
                         <p className="mt-4 text-xs leading-relaxed text-emerald-100/60">
-                            For project purposes only. FitPlan does not provide medical or nutritional advice. Talk to a
+                            For project purposes only. NutriForkast does not provide medical or nutritional advice. Talk to a
                             doctor or registered dietitian before changing your diet.
                         </p>
                     </div>
@@ -61,7 +61,7 @@ export function Footer() {
 
                 <hr className="mt-10 border-emerald-100/15" />
 
-                <p className="pt-6 text-center text-xs text-emerald-100/60">© {currentYear} FitPlan. All rights reserved.</p>
+                <p className="pt-6 text-center text-xs text-emerald-100/60">© {currentYear} NutriForkast. All rights reserved.</p>
             </div>
         </footer>
     );

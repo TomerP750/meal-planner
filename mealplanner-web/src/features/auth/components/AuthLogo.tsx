@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import logo from "../../../assets/FitPlan-logo.webp";
+import logo from "../../../assets/logo.webp";
 
 type AuthLogoProps = {
     /** Places the logo on a white badge with a light focus ring, for use on the primary gradient. */
@@ -19,7 +19,7 @@ export function AuthLogo({ onPrimary = false, className = "" }: AuthLogoProps) {
         >
             <img
                 src={logo}
-                alt="Meal Planner home"
+                alt="NutriForkast home"
                 className={onPrimary ? "h-10 w-auto sm:h-12" : "h-14 w-auto sm:h-16"}
             />
         </Link>
