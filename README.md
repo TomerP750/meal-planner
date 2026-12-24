@@ -4,6 +4,20 @@
 
 A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
+![Dashboard: a planned week with its cost against the budget, the daily targets and each day's calories](docs/screenshots/Dashboard.png)
+
+## Screenshots
+
+**A day's menu:** every portion, calorie and price is calculated by the server. Swap a meal, copy it as text, tick it as eaten, or rate it.
+
+![Today's menu with portions, macros, prices and the swap, copy, eaten and rating buttons](docs/screenshots/Dashboard_Bottom.png)
+
+| Sign-up wizard | Favorite and avoided foods |
+| --- | --- |
+| ![Sign-up step 3 of 6: goal and daily targets](docs/screenshots/SignUp.png) | ![My foods page with a list of favorite foods](docs/screenshots/My_Foods.png) |
+| **Planner settings** | **On a phone** |
+| ![Planner settings: goal and daily targets](docs/screenshots/settings.png) | <img src="docs/screenshots/responsive.png" alt="Dashboard at phone width with bottom navigation" width="260"> |
+
 ---
 
 ## Why I'm building this
