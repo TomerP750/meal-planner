@@ -23,6 +23,14 @@ class PlannerService {
         return (await axios.patch(`${baseUrl}/planner/settings`, settings)).data
     }
 
+    async addFavoriteFood(catalogFoodId: string): Promise<void> {
+        await axios.post(`${baseUrl}/planner/settings/favorite-foods/${catalogFoodId}`)
+    }
+
+    async removeFavoriteFood(catalogFoodId: string): Promise<void> {
+        await axios.delete(`${baseUrl}/planner/settings/favorite-foods/${catalogFoodId}`)
+    }
+
     async estimateTargets(bodyMeasurements: BodyMeasurementsDto): Promise<TargetsEstimateDto> {
         return (await axios.post(`${baseUrl}/planner/settings/estimate-targets`, bodyMeasurements)).data
     }

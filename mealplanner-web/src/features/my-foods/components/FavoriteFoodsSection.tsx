@@ -1,5 +1,5 @@
 import type { CatalogFoodDto, PlannerSettingsDto } from "@mealplanner/shared";
-import { useFavoriteFood } from "../hooks/useFavoriteFood";
+import { useFavoriteFood } from "../../dashboard/hooks/useFavoriteFood";
 import { fitsDiet, hasAvoidedAllergen } from "../utils/foodFilters";
 import { FoodListCard } from "./FoodListCard";
 
@@ -9,10 +9,10 @@ type FavoriteFoodsSectionProps = {
 };
 
 export function FavoriteFoodsSection({ catalogFoods, settings }: FavoriteFoodsSectionProps) {
-    const { addFavorite, removeFavorite, isFavoriteError, isSaving, isPlanBusy } = useFavoriteFood();
+    const { addFavorite, removeFavorite, favoriteFoodIds, isFavoriteError, isSaving, isPlanBusy } = useFavoriteFood();
 
     const canBeInMeals = (food: CatalogFoodDto) => fitsDiet(food, settings) && !hasAvoidedAllergen(food, settings);
-    const isFavorite = (food: CatalogFoodDto) => settings.favoriteFoodIds.includes(food.id);
+    const isFavorite = (food: CatalogFoodDto) => favoriteFoodIds.includes(food.id);
 
     const favoriteFoods = catalogFoods.filter(isFavorite);
     const unusedFavorites = favoriteFoods.filter((food) => !canBeInMeals(food));

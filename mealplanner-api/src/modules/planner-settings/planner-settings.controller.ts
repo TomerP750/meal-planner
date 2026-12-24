@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
@@ -27,6 +27,24 @@ export class PlannerSettingsController {
     @Body({ schema: updatePlannerSettingsSchema }) body: UpdatePlannerSettingsDto,
   ): Promise<PlannerSettingsDto> {
     return this.plannerSettingsService.update(userId, body);
+  }
+
+  @Post('favorite-foods/:catalogFoodId')
+  @HttpCode(204)
+  addFavoriteFood(
+    @CurrentUserId() userId: string,
+    @Param('catalogFoodId', ParseUUIDPipe) catalogFoodId: string,
+  ): Promise<void> {
+    return this.plannerSettingsService.addFavoriteFood(userId, catalogFoodId);
+  }
+
+  @Delete('favorite-foods/:catalogFoodId')
+  @HttpCode(204)
+  removeFavoriteFood(
+    @CurrentUserId() userId: string,
+    @Param('catalogFoodId', ParseUUIDPipe) catalogFoodId: string,
+  ): Promise<void> {
+    return this.plannerSettingsService.removeFavoriteFood(userId, catalogFoodId);
   }
 
   // Public: the sign-up wizard (goal step) asks for an estimate before the account exists. Saves nothing.

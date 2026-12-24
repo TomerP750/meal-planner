@@ -25,14 +25,6 @@ export type FoodsToAvoidDto = z.infer<typeof foodsToAvoidSchema>;
 
 export const FAVORITE_FOODS_MAX = 100;
 
-// Catalog foods the planner prefers when it writes meals.
-export const favoriteFoodIdsSchema = z
-  .array(z.uuid())
-  .max(FAVORITE_FOODS_MAX)
-  .refine((ids) => new Set(ids).size === ids.length, {
-    error: 'Each food can be a favorite only once',
-  });
-
 // GET /api/planner/foods/catalog?dietType=VEGAN. Sign-up sends the diet chosen in
 // the eating style section, before it is saved; without it, every catalog food is listed.
 export const catalogFoodsQuerySchema = z.strictObject({

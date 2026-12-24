@@ -1,8 +1,31 @@
-import { Ban } from "lucide-react";
+import { Ban, Heart } from "lucide-react";
 import { useState } from "react";
 import { FOOD_CATEGORY_DISPLAY } from "../constants/foodCategoryDisplay";
 import type { DashboardMealItem } from "../types/dashboard";
 import { formatItemAmount } from "../utils/mealText";
+
+type FavoriteFoodButtonProps = {
+    foodName: string;
+    isFavorite: boolean;
+    isDisabled: boolean;
+    onToggle: () => void;
+};
+
+function FavoriteFoodButton({ foodName, isFavorite, isDisabled, onToggle }: FavoriteFoodButtonProps) {
+    return (
+        <button
+            type="button"
+            aria-pressed={isFavorite}
+            aria-label={`${foodName} is a favorite`}
+            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            onClick={onToggle}
+            disabled={isDisabled}
+            className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${isFavorite ? "text-primary" : "text-muted-foreground"}`}
+        >
+            <Heart aria-hidden="true" size={14} className={isFavorite ? "fill-current" : ""} />
+        </button>
+    );
+}
 
 type AvoidFoodControlProps = {
     foodName: string;
@@ -63,9 +86,11 @@ type MealFoodItemProps = {
     item: DashboardMealItem;
     isConsumed: boolean;
     isAvoided: boolean;
+    isFavorite: boolean;
     isDisabled: boolean;
     onAvoidFood: (catalogFoodId: string) => void;
     onAllowFood: (catalogFoodId: string) => void;
+    onToggleFavorite: (catalogFoodId: string) => void;
 };
 
 /** One food with its main macro's icon. An eaten meal's foods are fully muted. */
@@ -73,9 +98,11 @@ export function MealFoodItem({
     item,
     isConsumed,
     isAvoided,
+    isFavorite,
     isDisabled,
     onAvoidFood,
     onAllowFood,
+    onToggleFavorite,
 }: MealFoodItemProps) {
     const { icon: Icon, textClassName } = FOOD_CATEGORY_DISPLAY[item.category];
     const { catalogFoodId } = item;
@@ -103,7 +130,15 @@ export function MealFoodItem({
                 </span>
             )}
             {catalogFoodId && !isAvoided && (
-                <AvoidFoodControl foodName={item.name} isDisabled={isDisabled} onAvoid={() => onAvoidFood(catalogFoodId)} />
+                <span className="inline-flex shrink-0 items-center">
+                    <FavoriteFoodButton
+                        foodName={item.name}
+                        isFavorite={isFavorite}
+                        isDisabled={isDisabled}
+                        onToggle={() => onToggleFavorite(catalogFoodId)}
+                    />
+                    <AvoidFoodControl foodName={item.name} isDisabled={isDisabled} onAvoid={() => onAvoidFood(catalogFoodId)} />
+                </span>
             )}
         </li>
     );

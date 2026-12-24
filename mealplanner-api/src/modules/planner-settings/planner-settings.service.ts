@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
+import { FAVORITE_FOODS_MAX, MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
 import type {
@@ -42,28 +42,46 @@ export class PlannerSettingsService {
   /**
    * Updates the sections sent, each as a whole, and returns the full settings. Sent
    * targets must add up (kcal ≈ 4P + 4C + 9F within 10%, PRD FR-2); user values are
-   * never adjusted to make them fit. Sent foodsToAvoid and favoriteFoodIds replace the
-   * stored ones, and a food put on one list leaves the other.
+   * never adjusted to make them fit. Sent foodsToAvoid replace the stored ones, and a
+   * food that becomes avoided is no longer a favorite.
    * @throws NotFoundException when the user has no settings.
    * @throws BadRequestException when the macros do not match the calories,
-   * or an avoided or favorite food is not in the catalog.
+   * or an avoided food is not in the catalog.
    */
   async update(userId: string, changes: UpdatePlannerSettingsDto): Promise<PlannerSettingsDto> {
-    const storedPlannerSettings = await this.findByUserIdOrThrow(userId);
+    await this.findByUserIdOrThrow(userId);
     if (changes.nutritionTargets) {
       assertMacrosMatchKcal(changes.nutritionTargets);
     }
     if (changes.foodsToAvoid) {
       await this.foodsService.assertCatalogFoodsExist(changes.foodsToAvoid.catalogFoodIds);
     }
-    if (changes.favoriteFoodIds) {
-      await this.foodsService.assertCatalogFoodsExist(changes.favoriteFoodIds);
-    }
-    const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(
-      userId,
-      withoutFoodsOnBothLists(changes, storedPlannerSettings),
-    );
+    const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, changes);
     return toPlannerSettingsDto(updatedPlannerSettings);
+  }
+
+  /**
+   * Makes a catalog food a favorite and stops avoiding it. Does nothing when it already is one.
+   * @throws NotFoundException when the user has no settings.
+   * @throws BadRequestException when the food is not in the catalog or the favorites are full.
+   */
+  async addFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+    const { favoriteCatalogFoods } = await this.findByUserIdOrThrow(userId);
+    if (favoriteCatalogFoods.some(({ id }) => id === catalogFoodId)) return;
+    if (favoriteCatalogFoods.length >= FAVORITE_FOODS_MAX) {
+      throw new BadRequestException(`You can have up to ${FAVORITE_FOODS_MAX} favorite foods`);
+    }
+    await this.foodsService.assertCatalogFoodsExist([catalogFoodId]);
+    await this.plannerSettingsRepository.addFavoriteFood(userId, catalogFoodId);
+  }
+
+  /**
+   * Takes a food off the favorites. Does nothing when it is not one.
+   * @throws NotFoundException when the user has no settings.
+   */
+  async removeFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+    await this.findByUserIdOrThrow(userId);
+    await this.plannerSettingsRepository.removeFavoriteFood(userId, catalogFoodId);
   }
 
   /**
@@ -98,31 +116,6 @@ function assertMacrosMatchKcal({ targetKcal, proteinG, carbsG, fatG }: DailyTarg
   if (!macrosMatchKcal(targetKcal, proteinG, carbsG, fatG)) {
     throw new BadRequestException(MACROS_MISMATCH_MESSAGE);
   }
-}
-
-/**
- * Keeps a food from being both avoided and a favorite: the list that was sent wins, and the
- * food leaves the other one. When both are sent (the settings page sends every section),
- * avoiding wins.
- */
-function withoutFoodsOnBothLists(
-  changes: UpdatePlannerSettingsDto,
-  { avoidedAllergens, avoidedCatalogFoods, favoriteCatalogFoods }: PlannerSettingsWithFoods,
-): UpdatePlannerSettingsDto {
-  const { foodsToAvoid, favoriteFoodIds } = changes;
-  const avoidedIds = foodsToAvoid?.catalogFoodIds ?? avoidedCatalogFoods.map(({ id }) => id);
-  const favoriteIds = favoriteFoodIds ?? favoriteCatalogFoods.map(({ id }) => id);
-  if (!avoidedIds.some((id) => favoriteIds.includes(id))) {
-    return changes;
-  }
-  if (foodsToAvoid) {
-    return { ...changes, favoriteFoodIds: favoriteIds.filter((id) => !avoidedIds.includes(id)) };
-  }
-  if (favoriteFoodIds) {
-    const catalogFoodIds = avoidedIds.filter((id) => !favoriteIds.includes(id));
-    return { ...changes, foodsToAvoid: { allergens: avoidedAllergens, catalogFoodIds } };
-  }
-  return changes;
 }
 
 // Groups the row's columns into the settings sections.

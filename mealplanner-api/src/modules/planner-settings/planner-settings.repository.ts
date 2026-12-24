@@ -13,7 +13,7 @@ export class PlannerSettingsRepository {
 
   /**
    * Writes the sent sections in one update; a section left out keeps its columns.
-   * Sent foodsToAvoid and favoriteFoodIds replace their links in the join tables (`set`).
+   * Sent foodsToAvoid replace their links in the join table (`set`) and leave the favorites.
    */
   updateByUserId(
     userId: string,
@@ -21,7 +21,6 @@ export class PlannerSettingsRepository {
       nutritionTargets,
       eatingStyle,
       foodsToAvoid,
-      favoriteFoodIds,
       weeklyBudget,
       isAutoGenerateEnabled,
     }: UpdatePlannerSettingsDto,
@@ -36,12 +35,28 @@ export class PlannerSettingsRepository {
         ...(foodsToAvoid && {
           avoidedAllergens: foodsToAvoid.allergens,
           avoidedCatalogFoods: { set: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
-        }),
-        ...(favoriteFoodIds && {
-          favoriteCatalogFoods: { set: favoriteFoodIds.map((id) => ({ id })) },
+          favoriteCatalogFoods: { disconnect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
         }),
       },
       include: catalogFoodIdsInclude,
+    });
+  }
+
+  /** Links the food as a favorite and stops avoiding it, in one update. */
+  async addFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+    await this.prisma.plannerSettings.update({
+      where: { userId },
+      data: {
+        favoriteCatalogFoods: { connect: { id: catalogFoodId } },
+        avoidedCatalogFoods: { disconnect: { id: catalogFoodId } },
+      },
+    });
+  }
+
+  async removeFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+    await this.prisma.plannerSettings.update({
+      where: { userId },
+      data: { favoriteCatalogFoods: { disconnect: { id: catalogFoodId } } },
     });
   }
 }

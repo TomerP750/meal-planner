@@ -41,6 +41,8 @@ type MealRowProps = {
     avoidedFoodIds: string[];
     onAvoidFood: (catalogFoodId: string) => void;
     onAllowFood: (catalogFoodId: string) => void;
+    favoriteFoodIds: string[];
+    onToggleFavorite: (catalogFoodId: string) => void;
     onToggleConsumed: (mealId: string) => void;
     onSwap: (mealId: string) => void;
     onRate: (mealId: string, rating: MealRating) => void;
@@ -55,6 +57,8 @@ export function MealRow({
     avoidedFoodIds,
     onAvoidFood,
     onAllowFood,
+    favoriteFoodIds,
+    onToggleFavorite,
     onToggleConsumed,
     onSwap,
     onRate,
@@ -78,9 +82,11 @@ export function MealRow({
                             item={item}
                             isConsumed={meal.isConsumed}
                             isAvoided={item.catalogFoodId !== null && avoidedFoodIds.includes(item.catalogFoodId)}
+                            isFavorite={item.catalogFoodId !== null && favoriteFoodIds.includes(item.catalogFoodId)}
                             isDisabled={isDisabled}
                             onAvoidFood={onAvoidFood}
                             onAllowFood={onAllowFood}
+                            onToggleFavorite={onToggleFavorite}
                         />
                     ))}
                 </ul>

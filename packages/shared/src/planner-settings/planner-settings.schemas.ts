@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
-import { favoriteFoodIdsSchema, foodsToAvoidSchema } from '../foods/foods.schemas';
+import { foodsToAvoidSchema } from '../foods/foods.schemas';
 import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
 import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
 
@@ -62,17 +62,17 @@ export const signUpPlannerSettingsSchema = z.strictObject({
   isAutoGenerateEnabled: z.boolean(),
 });
 
-// Everything a weekly plan is built from, as GET and PATCH api/planner/settings return it.
-// Favorite foods are picked after sign-up, on the My foods page.
-export const plannerSettingsSchema = signUpPlannerSettingsSchema.extend({
-  favoriteFoodIds: favoriteFoodIdsSchema,
-});
-
-export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;
+/**
+ * Everything a weekly plan is built from, as GET and PATCH api/planner/settings return it.
+ * Favorites are read here but changed one at a time, through api/planner/settings/favorite-foods.
+ */
+export type PlannerSettingsDto = z.infer<typeof signUpPlannerSettingsSchema> & {
+  favoriteFoodIds: string[];
+};
 
 // Editing after sign-up: the client sends only the sections that changed. A sent
 // section is whole and replaces the stored one, so each keeps its own checks
 // (the macros must still add up to the calories).
-export const updatePlannerSettingsSchema = plannerSettingsSchema.partial();
+export const updatePlannerSettingsSchema = signUpPlannerSettingsSchema.partial();
 
 export type UpdatePlannerSettingsDto = z.infer<typeof updatePlannerSettingsSchema>;

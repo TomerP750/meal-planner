@@ -15,6 +15,17 @@ import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
 import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
 import { SettingsSection } from "../shared/components/SettingsSection";
 
+// Without the favorite foods: they have their own endpoints, and the update schema refuses them.
+function toFormValues({
+    nutritionTargets,
+    eatingStyle,
+    foodsToAvoid,
+    weeklyBudget,
+    isAutoGenerateEnabled,
+}: PlannerSettingsDto): UpdatePlannerSettingsDto {
+    return { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget, isAutoGenerateEnabled };
+}
+
 /** /settings/planner: edit what every weekly plan is built from. A save bar appears once something changed. */
 export default function PlannerSettingsPage() {
     const queryClient = useQueryClient();
@@ -30,7 +41,7 @@ export default function PlannerSettingsPage() {
     });
 
     const form = useForm<UpdatePlannerSettingsDto>({
-        values: settingsQuery.data,
+        values: settingsQuery.data && toFormValues(settingsQuery.data),
         resolver: zodResolver(updatePlannerSettingsSchema),
     });
     
@@ -39,7 +50,7 @@ export default function PlannerSettingsPage() {
     const { mutate: sendData, isPending, isError } = useMutation<PlannerSettingsDto, Error, UpdatePlannerSettingsDto>({
         mutationFn: plannerService.updatePlannerSettings,
         onSuccess: (savedSettings) => {
-            reset(savedSettings);
+            reset(toFormValues(savedSettings));
             queryClient.invalidateQueries({ queryKey: PLANNER_SETTINGS_QUERY_KEY });
         },
     });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { FAVORITE_FOODS_MAX } from '@mealplanner/shared';
 import { Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
 import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
@@ -46,13 +47,17 @@ const expectedPlannerSettings: PlannerSettingsDto = {
 
 describe('PlannerSettingsService', () => {
   let service: PlannerSettingsService;
-  let plannerSettingsRepository: Mocked<Pick<PlannerSettingsRepository, 'findByUserId' | 'updateByUserId'>>;
+  let plannerSettingsRepository: Mocked<
+    Pick<PlannerSettingsRepository, 'findByUserId' | 'updateByUserId' | 'addFavoriteFood' | 'removeFavoriteFood'>
+  >;
   let foodsService: Mocked<Pick<FoodsService, 'assertCatalogFoodsExist'>>;
 
   beforeEach(async () => {
     plannerSettingsRepository = {
       findByUserId: vi.fn<PlannerSettingsRepository['findByUserId']>().mockResolvedValue(storedPlannerSettings),
       updateByUserId: vi.fn<PlannerSettingsRepository['updateByUserId']>(),
+      addFavoriteFood: vi.fn<PlannerSettingsRepository['addFavoriteFood']>().mockResolvedValue(undefined),
+      removeFavoriteFood: vi.fn<PlannerSettingsRepository['removeFavoriteFood']>().mockResolvedValue(undefined),
     };
     foodsService = {
       assertCatalogFoodsExist: vi.fn<FoodsService['assertCatalogFoodsExist']>().mockResolvedValue(undefined),
@@ -74,7 +79,6 @@ describe('PlannerSettingsService', () => {
     nutritionTargets,
     eatingStyle,
     foodsToAvoid,
-    favoriteFoodIds,
     weeklyBudget,
     isAutoGenerateEnabled,
   }: UpdatePlannerSettingsDto): void {
@@ -84,7 +88,6 @@ describe('PlannerSettingsService', () => {
       ...eatingStyle,
       ...(isAutoGenerateEnabled === undefined ? {} : { isAutoGenerateEnabled }),
       ...(weeklyBudget === undefined ? {} : { weeklyBudget: new Prisma.Decimal(weeklyBudget) }),
-      ...(favoriteFoodIds === undefined ? {} : { favoriteCatalogFoods: favoriteFoodIds.map((id) => ({ id })) }),
       ...(foodsToAvoid === undefined
         ? {}
         : {
@@ -136,63 +139,6 @@ describe('PlannerSettingsService', () => {
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
     });
 
-    it('should replace the favorite foods and return them when the foods are in the catalog', async () => {
-      const changes: UpdatePlannerSettingsDto = { favoriteFoodIds: [ORANGE_ID] };
-      mockUpdateApplying(changes);
-
-      const updatedSettings = await service.update(USER_ID, changes);
-
-      expect(updatedSettings).toEqual({ ...expectedPlannerSettings, ...changes });
-      expect(foodsService.assertCatalogFoodsExist).toHaveBeenCalledWith([ORANGE_ID]);
-      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
-    });
-
-    it('should throw BadRequestException and write nothing when favorite foods are not in the catalog', async () => {
-      foodsService.assertCatalogFoodsExist.mockRejectedValue(new BadRequestException());
-
-      await expect(service.update(USER_ID, { favoriteFoodIds: [ORANGE_ID] })).rejects.toThrow(BadRequestException);
-      expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
-    });
-
-    it('should stop avoiding a food and keep the allergens when it becomes a favorite', async () => {
-      const changes: UpdatePlannerSettingsDto = { favoriteFoodIds: [BANANA_ID, APPLE_ID] };
-      mockUpdateApplying(changes);
-
-      await service.update(USER_ID, changes);
-
-      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
-        ...changes,
-        foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [] },
-      });
-    });
-
-    it('should remove a food from the favorites when it becomes avoided', async () => {
-      const changes: UpdatePlannerSettingsDto = {
-        foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [APPLE_ID, BANANA_ID] },
-      };
-      mockUpdateApplying(changes);
-
-      await service.update(USER_ID, changes);
-
-      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
-        ...changes,
-        favoriteFoodIds: [],
-      });
-    });
-
-    it('should avoid the food when it is sent on both lists', async () => {
-      const foodsToAvoid = { allergens: [], catalogFoodIds: [ORANGE_ID] };
-      const changes: UpdatePlannerSettingsDto = { foodsToAvoid, favoriteFoodIds: [ORANGE_ID, BANANA_ID] };
-      mockUpdateApplying(changes);
-
-      await service.update(USER_ID, changes);
-
-      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
-        foodsToAvoid,
-        favoriteFoodIds: [BANANA_ID],
-      });
-    });
-
     it('should turn on automatic weekly generation when it is sent as true', async () => {
       const changes: UpdatePlannerSettingsDto = { isAutoGenerateEnabled: true };
       mockUpdateApplying(changes);
@@ -225,6 +171,57 @@ describe('PlannerSettingsService', () => {
 
       await expect(service.update(USER_ID, { isAutoGenerateEnabled: true })).rejects.toThrow(NotFoundException);
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('addFavoriteFood', () => {
+    it('should save the favorite when the food is in the catalog', async () => {
+      await service.addFavoriteFood(USER_ID, ORANGE_ID);
+
+      expect(foodsService.assertCatalogFoodsExist).toHaveBeenCalledWith([ORANGE_ID]);
+      expect(plannerSettingsRepository.addFavoriteFood).toHaveBeenCalledWith(USER_ID, ORANGE_ID);
+    });
+
+    it('should write nothing when the food is already a favorite', async () => {
+      await service.addFavoriteFood(USER_ID, BANANA_ID);
+
+      expect(plannerSettingsRepository.addFavoriteFood).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException and write nothing when the food is not in the catalog', async () => {
+      foodsService.assertCatalogFoodsExist.mockRejectedValue(new BadRequestException());
+
+      await expect(service.addFavoriteFood(USER_ID, ORANGE_ID)).rejects.toThrow(BadRequestException);
+      expect(plannerSettingsRepository.addFavoriteFood).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException and write nothing when the favorites are full', async () => {
+      const favoriteCatalogFoods = Array.from({ length: FAVORITE_FOODS_MAX }, (_, index) => ({ id: `food-${index}` }));
+      plannerSettingsRepository.findByUserId.mockResolvedValue({ ...storedPlannerSettings, favoriteCatalogFoods });
+
+      await expect(service.addFavoriteFood(USER_ID, ORANGE_ID)).rejects.toThrow(BadRequestException);
+      expect(plannerSettingsRepository.addFavoriteFood).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when the user has no settings', async () => {
+      plannerSettingsRepository.findByUserId.mockResolvedValue(null);
+
+      await expect(service.addFavoriteFood(USER_ID, ORANGE_ID)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('removeFavoriteFood', () => {
+    it('should remove the favorite when the user has settings', async () => {
+      await service.removeFavoriteFood(USER_ID, BANANA_ID);
+
+      expect(plannerSettingsRepository.removeFavoriteFood).toHaveBeenCalledWith(USER_ID, BANANA_ID);
+    });
+
+    it('should throw NotFoundException when the user has no settings', async () => {
+      plannerSettingsRepository.findByUserId.mockResolvedValue(null);
+
+      await expect(service.removeFavoriteFood(USER_ID, BANANA_ID)).rejects.toThrow(NotFoundException);
+      expect(plannerSettingsRepository.removeFavoriteFood).not.toHaveBeenCalled();
     });
   });
 });

@@ -3,6 +3,7 @@ import plannerService from "../../planner/api/plannerService";
 import { getMealRewriteMutationKey, getWeekPlanQueryKey, MEAL_PLAN_MUTATION_KEY } from "../../planner/constants/queryKeys";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
 import { useAvoidFood } from "../hooks/useAvoidFood";
+import { useFavoriteFood } from "../hooks/useFavoriteFood";
 import { useRateMeal } from "../hooks/useRateMeal";
 import { useToggleMealConsumed } from "../hooks/useToggleMealConsumed";
 import type { DashboardDay } from "../types/dashboard";
@@ -29,6 +30,7 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
     const { toggleMealConsumed } = useToggleMealConsumed({ mealPlanId, weekStartDate });
     const { rateMeal, isRatingError } = useRateMeal(mealPlanId);
     const { avoidFood, allowFood, avoidedFoodIds, isAvoidError } = useAvoidFood();
+    const { addFavorite, removeFavorite, favoriteFoodIds, isFavoriteError } = useFavoriteFood();
 
     const swapMutation = useMutation({
         mutationKey: getMealRewriteMutationKey(mealPlanId),
@@ -45,6 +47,14 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
     function swapMeal(mealId: string) {
         if (isPlanBusy) return;
         swapMutation.mutate(mealId);
+    }
+
+    function toggleFavorite(catalogFoodId: string) {
+        if (favoriteFoodIds.includes(catalogFoodId)) {
+            removeFavorite(catalogFoodId);
+        } else {
+            addFavorite(catalogFoodId);
+        }
     }
 
     return (
@@ -78,6 +88,11 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
                     Couldn't update your foods to avoid. Try again.
                 </p>
             )}
+            {isFavoriteError && (
+                <p role="alert" className="rounded-xl bg-danger-surface px-4 py-3 text-sm font-medium text-danger">
+                    Couldn't update your favorite foods. Try again.
+                </p>
+            )}
             <ul>
                 {day.meals.map((meal) => (
                     <MealRow
@@ -86,6 +101,8 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
                         avoidedFoodIds={avoidedFoodIds}
                         onAvoidFood={avoidFood}
                         onAllowFood={allowFood}
+                        favoriteFoodIds={favoriteFoodIds}
+                        onToggleFavorite={toggleFavorite}
                         onToggleConsumed={toggleMealConsumed}
                         onSwap={swapMeal}
                         onRate={rateMeal}

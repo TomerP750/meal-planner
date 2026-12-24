@@ -16,10 +16,10 @@ Last updated: 2026-12-24
   - goal and daily targets, with the 4P + 4C + 9F check on the sent section
   - eating style, weekly budget, automatic weekly generation switch
   - foods to avoid: allergens + catalog foods (many-to-many, replaced with `set`)
-  - favorite foods (`favoriteFoodIds`, built 2026-12-24): catalog foods, picked after sign-up, so not
-    in the sign-up body. A food is never on both lists: the list sent wins, and avoiding wins when
-    both are sent. Generate, regenerate and swap prompts ask the LLM to use the favorites it is
-    offered more often.
+  - favorite foods (built 2026-12-24): read as `favoriteFoodIds` in the settings, changed one at a
+    time with `POST` and `DELETE favorite-foods/:catalogFoodId` (204). Picked after sign-up, so not
+    in the sign-up body. A food is never on both lists: adding it to one takes it off the other.
+    Generate, regenerate and swap prompts ask the LLM to use the favorites it is offered more often.
 - [x] Calorie estimate, public, saves nothing (`POST api/planner/settings/estimate-targets`)
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
