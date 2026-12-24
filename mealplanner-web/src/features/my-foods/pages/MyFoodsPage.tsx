@@ -1,11 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
 import plannerService from "../../planner/api/plannerService";
 import { CATALOG_FOODS_QUERY_KEY, PLANNER_SETTINGS_QUERY_KEY } from "../../planner/constants/queryKeys";
 import { AvoidedFoodsSection } from "../components/AvoidedFoodsSection";
+import { FavoriteFoodsSection } from "../components/FavoriteFoodsSection";
+import { MyFoodsTabs, type MyFoodsTab } from "../components/MyFoodsTabs";
 
 export default function MyFoodsPage() {
+    const [searchParams] = useSearchParams();
+    const activeTab: MyFoodsTab = searchParams.get("tab") === "avoided" ? "avoided" : "favorites";
+
     const catalogQuery = useQuery({
         queryKey: CATALOG_FOODS_QUERY_KEY,
         queryFn: plannerService.getCatalogFoods,
@@ -28,7 +34,7 @@ export default function MyFoodsPage() {
             <header>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">My foods</h1>
                 <p className="mt-1 text-muted-foreground">
-                    Tell the planner what to leave out. Changes apply to new meals.
+                    Tell the planner what you love and what to leave out. Changes apply to new meals.
                 </p>
             </header>
 
@@ -54,7 +60,20 @@ export default function MyFoodsPage() {
             )}
 
             {catalogQuery.data && settingsQuery.data && (
-                <AvoidedFoodsSection catalogFoods={catalogQuery.data} settings={settingsQuery.data} />
+                <>
+                    <MyFoodsTabs
+                        activeTab={activeTab}
+                        foodCounts={{
+                            favorites: settingsQuery.data.favoriteFoodIds.length,
+                            avoided: settingsQuery.data.foodsToAvoid.catalogFoodIds.length,
+                        }}
+                    />
+                    {activeTab === "favorites" ? (
+                        <FavoriteFoodsSection catalogFoods={catalogQuery.data} settings={settingsQuery.data} />
+                    ) : (
+                        <AvoidedFoodsSection catalogFoods={catalogQuery.data} settings={settingsQuery.data} />
+                    )}
+                </>
             )}
         </div>
     );

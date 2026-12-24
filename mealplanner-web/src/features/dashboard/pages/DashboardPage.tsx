@@ -83,6 +83,7 @@ export default function DashboardPage() {
             <WeekStrip
                 weekDates={weekDates}
                 plannedDays={weekPlan?.days ?? []}
+                isPlanLoaded={weekPlanQuery.isSuccess}
                 todayIsoDate={todayIsoDate}
                 selectedDate={selectedDate}
                 onSelectDate={selectDate}

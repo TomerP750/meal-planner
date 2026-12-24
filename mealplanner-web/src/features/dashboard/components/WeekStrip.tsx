@@ -17,6 +17,7 @@ const SLIDE_CLASS_NAME_BY_DIRECTION: Record<WeekDirection, string> = {
 type DayCellProps = {
     date: string;
     plannedDay: DashboardDay | undefined;
+    isPlanLoaded: boolean;
     isToday: boolean;
     isPast: boolean;
     isSelected: boolean;
@@ -33,7 +34,7 @@ function getPlainCellClassName({ isToday, isPast }: Pick<DayCellProps, "isToday"
     return `${borderClassName} ${toneClassName}`;
 }
 
-function DayCell({ date, plannedDay, isToday, isPast, isSelected, onSelect }: DayCellProps) {
+function DayCell({ date, plannedDay, isPlanLoaded, isToday, isPast, isSelected, onSelect }: DayCellProps) {
     const isHighlighted = plannedDay ? isSelected : isToday;
     const mutedClassName = isHighlighted ? "text-primary-foreground/80" : "text-muted-foreground";
     const stateClassName = isHighlighted
@@ -56,15 +57,20 @@ function DayCell({ date, plannedDay, isToday, isPast, isSelected, onSelect }: Da
                 )}
                 <span className={`text-xs font-semibold ${mutedClassName}`}>{formatShortWeekday(date)}</span>
                 <span className="text-3xl leading-none font-bold">{parseIsoDate(date).getDate()}</span>
-                {plannedDay && (
-                    <>
-                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
-                            <Flame aria-hidden="true" size={13} className={isHighlighted ? "" : "text-kcal"} />
-                            {formatWholeNumber(plannedDay.totals.kcal)}
-                        </span>
-                        <span className={`text-xs ${mutedClassName}`}>{formatShekels(plannedDay.costInShekels)}</span>
-                    </>
-                )}
+                <span className="mt-2 flex min-h-9 flex-col items-center justify-center gap-1">
+                    {plannedDay && (
+                        <>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                                <Flame aria-hidden="true" size={13} className={isHighlighted ? "" : "text-kcal"} />
+                                {formatWholeNumber(plannedDay.totals.kcal)}
+                            </span>
+                            <span className={`text-xs ${mutedClassName}`}>{formatShekels(plannedDay.costInShekels)}</span>
+                        </>
+                    )}
+                    {!plannedDay && isPlanLoaded && (
+                        <span className={`text-center text-xs ${mutedClassName}`}>Not generated yet</span>
+                    )}
+                </span>
             </button>
         </li>
     );
@@ -99,12 +105,13 @@ const WEEK_TITLES_BY_OFFSET: Record<number, string> = {
 type WeekStripProps = {
     weekDates: string[];
     plannedDays: DashboardDay[];
+    isPlanLoaded: boolean;
     todayIsoDate: string;
     selectedDate: string;
     onSelectDate: (date: string) => void;
 };
 
-export function WeekStrip({ weekDates, plannedDays, todayIsoDate, selectedDate, onSelectDate }: WeekStripProps) {
+export function WeekStrip({ weekDates, plannedDays, isPlanLoaded, todayIsoDate, selectedDate, onSelectDate }: WeekStripProps) {
     const [slideDirection, setSlideDirection] = useState<WeekDirection | null>(null);
 
     const weekStartDate = weekDates[0];
@@ -138,6 +145,7 @@ export function WeekStrip({ weekDates, plannedDays, todayIsoDate, selectedDate, 
                             key={date}
                             date={date}
                             plannedDay={plannedDaysByDate.get(date)}
+                            isPlanLoaded={isPlanLoaded}
                             isToday={date === todayIsoDate}
                             isPast={date < todayIsoDate}
                             isSelected={date === selectedDate}

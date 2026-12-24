@@ -3,7 +3,7 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-21
+Last updated: 2026-12-24
 
 ## Done
 
@@ -16,6 +16,10 @@ Last updated: 2026-12-21
   - goal and daily targets, with the 4P + 4C + 9F check on the sent section
   - eating style, weekly budget, automatic weekly generation switch
   - foods to avoid: allergens + catalog foods (many-to-many, replaced with `set`)
+  - favorite foods (`favoriteFoodIds`, built 2026-12-24): catalog foods, picked after sign-up, so not
+    in the sign-up body. A food is never on both lists: the list sent wins, and avoiding wins when
+    both are sent. Generate, regenerate and swap prompts ask the LLM to use the favorites it is
+    offered more often.
 - [x] Calorie estimate, public, saves nothing (`POST api/planner/settings/estimate-targets`)
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
