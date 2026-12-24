@@ -7,6 +7,7 @@ description: Use when writing, adding or fixing tests, or when a new feature nee
 - Name every test: should [result] when [situation]
 - Use AAA, with a blank line between the parts
 - Test one behavior per test
+- Start the name of a mocked repository with `mock`: `mockMealPlansRepository`, not `mealPlansRepository`
 
 ## Example
 ```js
