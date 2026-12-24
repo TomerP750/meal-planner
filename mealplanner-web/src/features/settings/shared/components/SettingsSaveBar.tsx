@@ -9,7 +9,7 @@ type SettingsSaveBarProps = {
 /** Shown while a settings form has unsaved changes; stays at the bottom of the screen so Save is always in reach. */
 export function SettingsSaveBar({ isPending, isError, onDiscard }: SettingsSaveBarProps) {
     return (
-        <div className="sticky bottom-4 z-30 flex flex-col gap-3 rounded-2xl border border-divider bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <div className="sticky bottom-20 z-30 flex flex-col gap-3 rounded-2xl border border-divider bg-surface p-4 shadow-card lg:bottom-4 sm:flex-row sm:items-center sm:justify-between">
             {isError ? (
                 <p role="alert" className="text-sm font-medium text-danger">
                     Your changes couldn't be saved. Please try again.
