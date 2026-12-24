@@ -32,6 +32,7 @@ export function buildUserPrompt({
   settings,
   foods,
   mealPreferences: { likedMealNames, dislikedMealNames },
+  favoriteFoodNames,
   mealNamesToAvoid = [],
   overBudgetWeeklyCost,
 }: MealPlanPromptInput): string {
@@ -52,6 +53,7 @@ export function buildUserPrompt({
         'Make the other meals new.',
     ),
     ...describeDislikedMeals(dislikedMealNames),
+    ...describeFavoriteFoods(favoriteFoodNames),
     ...describeMealsToAvoid(mealNamesToAvoid),
     ...describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
     '',
@@ -68,6 +70,7 @@ export function buildSwapUserPrompt({
   settings,
   foods,
   mealPreferences: { likedMealNames, dislikedMealNames },
+  favoriteFoodNames,
   slot,
   replacedMealName,
   restOfDayTotals,
@@ -87,6 +90,7 @@ export function buildSwapUserPrompt({
     ...replacedMealLine,
     ...describeLikedMeals(likedMealNames, 'You may write one of them if it fits this slot.'),
     ...describeDislikedMeals(dislikedMealNames),
+    ...describeFavoriteFoods(favoriteFoodNames),
     `The rest of this day already has ${Math.round(restOfDayTotals.kcal)} kcal, ` +
       `${Math.round(restOfDayTotals.proteinG)} g protein, ${Math.round(restOfDayTotals.carbsG)} g carbs, ` +
       `${Math.round(restOfDayTotals.fatG)} g fat.`,
@@ -145,6 +149,16 @@ function describeDislikedMeals(mealNames: string[]): string[] {
   }
   return [
     `The user dislikes these meals: ${mealNames.join(', ')}. Do not write them or close variations of them.`,
+  ];
+}
+
+function describeFavoriteFoods(foodNames: string[]): string[] {
+  if (foodNames.length === 0) {
+    return [];
+  }
+  return [
+    `The user's favorite foods: ${foodNames.join(', ')}. Use them more often than similar foods, ` +
+      'when they fit the meal, its targets and the budget.',
   ];
 }
 

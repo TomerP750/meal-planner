@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
-import { foodsToAvoidSchema } from '../foods/foods.schemas';
+import { favoriteFoodIdsSchema, foodsToAvoidSchema } from '../foods/foods.schemas';
 import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
 import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
 
@@ -49,10 +49,9 @@ export const eatingStyleSchema = z.strictObject({
 
 export type EatingStyleDto = z.infer<typeof eatingStyleSchema>;
 
-// What a weekly plan is built from, as sections: sent whole at sign-up, and returned
-// by GET and PATCH api/planner/settings. Body measurements are kept apart (their own
-// resource).
-export const plannerSettingsSchema = z.strictObject({
+// The planner settings sections sent whole at sign-up. Body measurements are kept apart
+// (their own resource).
+export const signUpPlannerSettingsSchema = z.strictObject({
   nutritionTargets: nutritionTargetsSchema,
   eatingStyle: eatingStyleSchema,
   foodsToAvoid: foodsToAvoidSchema,
@@ -61,6 +60,12 @@ export const plannerSettingsSchema = z.strictObject({
   // Generate the coming week's plan automatically (PRD FR-12). Never the first plan:
   // the user generates that one, so turning it on at sign-up applies from the next week.
   isAutoGenerateEnabled: z.boolean(),
+});
+
+// Everything a weekly plan is built from, as GET and PATCH api/planner/settings return it.
+// Favorite foods are picked after sign-up, on the My foods page.
+export const plannerSettingsSchema = signUpPlannerSettingsSchema.extend({
+  favoriteFoodIds: favoriteFoodIdsSchema,
 });
 
 export type PlannerSettingsDto = z.infer<typeof plannerSettingsSchema>;

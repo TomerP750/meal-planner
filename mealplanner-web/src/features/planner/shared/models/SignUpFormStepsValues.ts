@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { accountSchema, bodyMeasurementsSchema, plannerSettingsSchema, type SignUpDto } from "@mealplanner/shared";
+import { accountSchema, bodyMeasurementsSchema, signUpPlannerSettingsSchema, type SignUpDto } from "@mealplanner/shared";
 
 // Password confirmation is checked in the form only; it is never sent.
 const accountFormSchema = accountSchema
@@ -14,7 +14,7 @@ const accountFormSchema = accountSchema
  * `plannerSettings`, so the shared field groups use the same paths here and on the settings page.
  * `toSignUpDto` builds the request from it.
  */
-export const signUpFormSchema = plannerSettingsSchema.extend({
+export const signUpFormSchema = signUpPlannerSettingsSchema.extend({
     account: accountFormSchema,
     bodyMeasurements: bodyMeasurementsSchema,
 });

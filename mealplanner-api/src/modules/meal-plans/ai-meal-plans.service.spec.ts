@@ -5,7 +5,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type CatalogFood, type PlannedMealItem } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
+import type { PlannerSettingsWithFoods } from '../planner-settings/dto/planner-settings.dto';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
@@ -25,7 +25,7 @@ const PLANNED_MEAL_ID = '00000000-0000-4000-8000-000000000401';
 
 // 3 meals a day, no snack, MEAL_PREP: the LLM is asked for 2 meals for each of
 // BREAKFAST, LUNCH and DINNER.
-const storedPlannerSettings: PlannerSettingsWithAvoidedFoods = {
+const storedPlannerSettings: PlannerSettingsWithFoods = {
   id: '00000000-0000-4000-8000-000000000010',
   userId: USER_ID,
   goalType: 'MAINTAIN',
@@ -39,6 +39,7 @@ const storedPlannerSettings: PlannerSettingsWithAvoidedFoods = {
   varietyStyle: 'MEAL_PREP',
   avoidedAllergens: [],
   avoidedCatalogFoods: [],
+  favoriteCatalogFoods: [],
   weeklyBudget: new Prisma.Decimal('350'),
   isAutoGenerateEnabled: false,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -399,6 +400,27 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.lastUserMessage).not.toContain('The user dislikes');
     });
 
+    it('should tell the LLM only the favorite foods it is offered when the user has favorites', async () => {
+      plannerSettingsService.findForPlanning.mockResolvedValue({
+        ...storedPlannerSettings,
+        favoriteCatalogFoods: [{ id: CHICKEN_ID }, { id: EGGS_ID }],
+      });
+      foodsService.listAllowedForPlanning.mockResolvedValue([chicken, rice, oats]);
+      fakeModel.reply({ object: cheapMealTemplates });
+
+      await service.generate(USER_ID, WEEK_START_DATE);
+
+      expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: Chicken breast.");
+    });
+
+    it('should not mention favorite foods when the user has none', async () => {
+      fakeModel.reply({ object: validMealTemplates });
+
+      await service.generate(USER_ID, WEEK_START_DATE);
+
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('favorite foods');
+    });
+
     it("should store the plan for the user's week with a copy of their settings when the LLM answers", async () => {
       fakeModel.reply({ object: validMealTemplates });
 
@@ -669,6 +691,19 @@ describe('AiMealPlansService', () => {
 
       expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
       expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
+    });
+
+    it("should tell the LLM the user's favorite foods when swapping", async () => {
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      plannerSettingsService.findForPlanning.mockResolvedValue({
+        ...storedPlannerSettings,
+        favoriteCatalogFoods: [{ id: RICE_ID }],
+      });
+      fakeModel.reply({ object: swappedLunch });
+
+      await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
+
+      expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: White rice (dry).");
     });
 
     it('should size the meal to half an even share when the rest of the day already reaches the target', async () => {

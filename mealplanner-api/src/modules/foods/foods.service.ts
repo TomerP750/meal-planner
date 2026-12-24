@@ -22,7 +22,7 @@ export class FoodsService {
   }
 
   /**
-   * Checks that every id is a catalog food, so saving foods to avoid fails with a
+   * Checks that every id is a catalog food, so saving avoided or favorite foods fails with a
    * clear message instead of a foreign key error. Ids must be unique (the schemas
    * reject duplicates), since the check compares counts.
    * @throws BadRequestException when any id is not in the catalog.
@@ -33,7 +33,7 @@ export class FoodsService {
     }
     const existingCount = await this.catalogFoodsRepository.countByIds(catalogFoodIds);
     if (existingCount !== catalogFoodIds.length) {
-      throw new BadRequestException('Some foods to avoid are not in the catalog');
+      throw new BadRequestException('Some foods are not in the catalog');
     }
   }
 }

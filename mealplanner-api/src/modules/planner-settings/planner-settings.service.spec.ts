@@ -3,7 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithAvoidedFoods } from './dto/planner-settings.dto';
+import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
 import { PlannerSettingsRepository } from './planner-settings.repository';
 import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
@@ -11,9 +11,10 @@ import { PlannerSettingsService } from './planner-settings.service';
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 const APPLE_ID = '00000000-0000-4000-8000-000000000101';
 const ORANGE_ID = '00000000-0000-4000-8000-000000000104';
+const BANANA_ID = '00000000-0000-4000-8000-000000000105';
 
 // Targets: 4 × 150 + 4 × 250 + 9 × 89 = 2401 kcal, within 10% of 2400.
-const storedPlannerSettings: PlannerSettingsWithAvoidedFoods = {
+const storedPlannerSettings: PlannerSettingsWithFoods = {
   id: '00000000-0000-4000-8000-000000000010',
   userId: USER_ID,
   goalType: 'MAINTAIN',
@@ -27,6 +28,7 @@ const storedPlannerSettings: PlannerSettingsWithAvoidedFoods = {
   varietyStyle: 'VARIETY',
   avoidedAllergens: ['GLUTEN'],
   avoidedCatalogFoods: [{ id: APPLE_ID }],
+  favoriteCatalogFoods: [{ id: BANANA_ID }],
   weeklyBudget: new Prisma.Decimal('350.5'),
   isAutoGenerateEnabled: false,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -37,6 +39,7 @@ const expectedPlannerSettings: PlannerSettingsDto = {
   nutritionTargets: { goalType: 'MAINTAIN', targetKcal: 2400, proteinG: 150, carbsG: 250, fatG: 89 },
   eatingStyle: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
   foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [APPLE_ID] },
+  favoriteFoodIds: [BANANA_ID],
   weeklyBudget: '350.5',
   isAutoGenerateEnabled: false,
 };
@@ -71,6 +74,7 @@ describe('PlannerSettingsService', () => {
     nutritionTargets,
     eatingStyle,
     foodsToAvoid,
+    favoriteFoodIds,
     weeklyBudget,
     isAutoGenerateEnabled,
   }: UpdatePlannerSettingsDto): void {
@@ -80,6 +84,7 @@ describe('PlannerSettingsService', () => {
       ...eatingStyle,
       ...(isAutoGenerateEnabled === undefined ? {} : { isAutoGenerateEnabled }),
       ...(weeklyBudget === undefined ? {} : { weeklyBudget: new Prisma.Decimal(weeklyBudget) }),
+      ...(favoriteFoodIds === undefined ? {} : { favoriteCatalogFoods: favoriteFoodIds.map((id) => ({ id })) }),
       ...(foodsToAvoid === undefined
         ? {}
         : {
@@ -129,6 +134,63 @@ describe('PlannerSettingsService', () => {
         service.update(USER_ID, { foodsToAvoid: { allergens: [], catalogFoodIds: [ORANGE_ID] } }),
       ).rejects.toThrow(BadRequestException);
       expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
+    });
+
+    it('should replace the favorite foods and return them when the foods are in the catalog', async () => {
+      const changes: UpdatePlannerSettingsDto = { favoriteFoodIds: [ORANGE_ID] };
+      mockUpdateApplying(changes);
+
+      const updatedSettings = await service.update(USER_ID, changes);
+
+      expect(updatedSettings).toEqual({ ...expectedPlannerSettings, ...changes });
+      expect(foodsService.assertCatalogFoodsExist).toHaveBeenCalledWith([ORANGE_ID]);
+      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, changes);
+    });
+
+    it('should throw BadRequestException and write nothing when favorite foods are not in the catalog', async () => {
+      foodsService.assertCatalogFoodsExist.mockRejectedValue(new BadRequestException());
+
+      await expect(service.update(USER_ID, { favoriteFoodIds: [ORANGE_ID] })).rejects.toThrow(BadRequestException);
+      expect(plannerSettingsRepository.updateByUserId).not.toHaveBeenCalled();
+    });
+
+    it('should stop avoiding a food and keep the allergens when it becomes a favorite', async () => {
+      const changes: UpdatePlannerSettingsDto = { favoriteFoodIds: [BANANA_ID, APPLE_ID] };
+      mockUpdateApplying(changes);
+
+      await service.update(USER_ID, changes);
+
+      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
+        ...changes,
+        foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [] },
+      });
+    });
+
+    it('should remove a food from the favorites when it becomes avoided', async () => {
+      const changes: UpdatePlannerSettingsDto = {
+        foodsToAvoid: { allergens: ['GLUTEN'], catalogFoodIds: [APPLE_ID, BANANA_ID] },
+      };
+      mockUpdateApplying(changes);
+
+      await service.update(USER_ID, changes);
+
+      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
+        ...changes,
+        favoriteFoodIds: [],
+      });
+    });
+
+    it('should avoid the food when it is sent on both lists', async () => {
+      const foodsToAvoid = { allergens: [], catalogFoodIds: [ORANGE_ID] };
+      const changes: UpdatePlannerSettingsDto = { foodsToAvoid, favoriteFoodIds: [ORANGE_ID, BANANA_ID] };
+      mockUpdateApplying(changes);
+
+      await service.update(USER_ID, changes);
+
+      expect(plannerSettingsRepository.updateByUserId).toHaveBeenCalledWith(USER_ID, {
+        foodsToAvoid,
+        favoriteFoodIds: [BANANA_ID],
+      });
     });
 
     it('should turn on automatic weekly generation when it is sent as true', async () => {

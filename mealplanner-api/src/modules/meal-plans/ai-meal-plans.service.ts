@@ -10,7 +10,7 @@ import { AiService } from '@nestjs/ai';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { CatalogFood, Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithAvoidedFoods } from '../planner-settings/dto/planner-settings.dto';
+import type { PlannerSettingsWithFoods } from '../planner-settings/dto/planner-settings.dto';
 import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
 import type { MealRef, NewMeal } from './dto/meal-item.dto';
 import type { NewMealPlan } from './dto/meal-plan.dto';
@@ -127,6 +127,7 @@ export class AiMealPlansService {
       settings: plan,
       foods,
       mealPreferences: withoutLikedMeals(mealPreferences, listMealNames(plan)),
+      favoriteFoodNames: listFavoriteFoodNames(foods, settings),
       slot: meal.slot,
       replacedMealName: meal.name,
       restOfDayTotals,
@@ -174,6 +175,7 @@ export class AiMealPlansService {
         settings,
         foods,
         mealPreferences: withoutLikedMeals(mealPreferences, mealNamesToAvoid),
+        favoriteFoodNames: listFavoriteFoodNames(foods, settings),
         mealNamesToAvoid,
         overBudgetWeeklyCost,
       });
@@ -193,7 +195,7 @@ export class AiMealPlansService {
     return toMealPlanDto(plan, await this.mealFeedbackService.getRatingsForPlan(plan));
   }
 
-  private async findAllowedFoods(settings: PlannerSettingsWithAvoidedFoods): Promise<CatalogFood[]> {
+  private async findAllowedFoods(settings: PlannerSettingsWithFoods): Promise<CatalogFood[]> {
     const foods = await this.foodsService.listAllowedForPlanning({
       dietType: settings.dietType,
       avoidedAllergens: settings.avoidedAllergens,
@@ -268,6 +270,12 @@ function withoutLikedMeals(preferences: MealPreferences, mealNames: string[]): M
     ...preferences,
     likedMealNames: preferences.likedMealNames.filter((likedMealName) => !mealNames.includes(likedMealName)),
   };
+}
+
+// Only offered foods: a favorite can still contain an avoided allergen or not fit the diet.
+function listFavoriteFoodNames(offeredFoods: CatalogFood[], settings: PlannerSettingsWithFoods): string[] {
+  const favoriteIds = new Set(settings.favoriteCatalogFoods.map(({ id }) => id));
+  return offeredFoods.filter(({ id }) => favoriteIds.has(id)).map(({ name }) => name);
 }
 
 function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {

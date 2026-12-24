@@ -47,6 +47,10 @@ model PlannerSettings {
   avoidedAllergens    Allergen[]    @map("avoided_allergens")
   avoidedCatalogFoods CatalogFood[] @relation("AvoidedCatalogFoods")
 
+  // Foods the meal prompts ask to prefer. Not asked during onboarding. A food is never
+  // both a favorite and avoided (PlannerSettingsService). Join table "_FavoriteCatalogFoods".
+  favoriteCatalogFoods CatalogFood[] @relation("FavoriteCatalogFoods")
+
   // Weekly food budget (onboarding step 6), edited in place. Meal plans copy the
   // amount they used, so saved plans keep their budget. The MVP has one currency
   // (PRD FR-4), so there is no currency column.

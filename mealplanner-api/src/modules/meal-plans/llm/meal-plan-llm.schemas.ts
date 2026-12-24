@@ -41,6 +41,8 @@ export type MealPlanPromptInput = {
   settings: GenerationSettings;
   foods: CatalogFood[];
   mealPreferences: MealPreferences;
+  /** The user's favorites among `foods`. */
+  favoriteFoodNames: string[];
   /** Regenerate: the current plan's meal names, so the new plan does not repeat them. */
   mealNamesToAvoid?: string[];
   /** A retry: what the last answer's week cost, which was over the budget. */
@@ -52,6 +54,8 @@ export type SwapPromptInput = {
   settings: GenerationSettings;
   foods: CatalogFood[];
   mealPreferences: MealPreferences;
+  /** The user's favorites among `foods`. */
+  favoriteFoodNames: string[];
   slot: MealSlot;
   /** The meal being replaced; null for a meal without a name (for example from the seed). */
   replacedMealName: string | null;

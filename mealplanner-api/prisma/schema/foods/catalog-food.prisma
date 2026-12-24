@@ -24,6 +24,8 @@ model CatalogFood {
 
   // Back-reference for PlannerSettings.avoidedCatalogFoods; no column here.
   avoidedBy PlannerSettings[] @relation("AvoidedCatalogFoods")
+  // Back-reference for PlannerSettings.favoriteCatalogFoods; no column here.
+  favoriteOf PlannerSettings[] @relation("FavoriteCatalogFoods")
   // Back-reference for PlannedMealItem.catalogFood; no column here.
   plannedMealItems PlannedMealItem[]
 

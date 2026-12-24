@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { accountSchema, PASSWORD_MAX_LENGTH } from '../account/account.schemas';
 import { bodyMeasurementsSchema } from '../body-measurements/body-measurements.schemas';
-import { plannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
+import { signUpPlannerSettingsSchema } from '../planner-settings/planner-settings.schemas';
 import type { UserDto } from '../users/users.schemas';
 
 // The single all-or-nothing sign-up submit (PRD FR-1): the account, the body
@@ -12,7 +12,7 @@ import type { UserDto } from '../users/users.schemas';
 export const signUpSchema = z.strictObject({
   account: accountSchema,
   bodyMeasurements: bodyMeasurementsSchema,
-  plannerSettings: plannerSettingsSchema,
+  plannerSettings: signUpPlannerSettingsSchema,
 });
 
 export type SignUpDto = z.infer<typeof signUpSchema>;

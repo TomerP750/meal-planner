@@ -10,6 +10,7 @@ const plannerSettings: PlannerSettingsDto = {
   nutritionTargets: { goalType: 'MAINTAIN', targetKcal: 2400, proteinG: 150, carbsG: 250, fatG: 89 },
   eatingStyle: { mealsPerDay: 4, includeSnack: false, dietType: 'OMNIVORE', varietyStyle: 'VARIETY' },
   foodsToAvoid: { allergens: [], catalogFoodIds: [] },
+  favoriteFoodIds: [],
   weeklyBudget: '500',
   isAutoGenerateEnabled: false,
 };
