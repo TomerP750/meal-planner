@@ -82,6 +82,14 @@ function AvoidFoodControl({ foodName, isDisabled, onAvoid }: AvoidFoodControlPro
     );
 }
 
+function DotSeparator() {
+    return (
+        <span aria-hidden="true" className="text-muted-foreground">
+            ·
+        </span>
+    );
+}
+
 type MealFoodItemProps = {
     item: DashboardMealItem;
     isConsumed: boolean;
@@ -111,11 +119,12 @@ export function MealFoodItem({
         <li className={`flex items-center gap-2 ${isConsumed ? "text-muted-foreground" : ""}`}>
             <Icon aria-hidden="true" size={16} className={`shrink-0 ${isConsumed ? "" : textClassName}`} />
             <span>
-                {item.name}{" "}
+                {item.name} <DotSeparator />{" "}
                 <span className="text-sm font-medium text-muted-foreground">{formatItemAmount(item)}</span>
             </span>
+            {catalogFoodId && <DotSeparator />}
             {catalogFoodId && isAvoided && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold">
+                <span className="inline-flex shrink-0 translate-y-0.5 items-center gap-1 text-xs font-semibold">
                     <span title="Avoided in future meals" className="text-danger">Avoided</span>
                     <button
                         type="button"
@@ -130,7 +139,8 @@ export function MealFoodItem({
                 </span>
             )}
             {catalogFoodId && !isAvoided && (
-                <span className="inline-flex shrink-0 items-center">
+                // Letters sit below the middle of their line, so centered icons look too high without the nudge.
+                <span className="inline-flex shrink-0 translate-y-0.5 items-center">
                     <FavoriteFoodButton
                         foodName={item.name}
                         isFavorite={isFavorite}

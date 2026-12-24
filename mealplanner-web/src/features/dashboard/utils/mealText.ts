@@ -2,12 +2,12 @@ import type { DashboardMeal, DashboardMealItem } from "../types/dashboard";
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
 import { formatWholeNumber } from "./formatters";
 
-/** "250 g" for foods measured in grams, "× 3" for foods counted in units. */
+/** "250g" for foods measured in grams, "×3" for foods counted in units. */
 export function formatItemAmount(item: DashboardMealItem): string {
     if (item.measuredPer === "PER_100G") {
-        return `${formatWholeNumber(item.quantity)} g`;
+        return `${formatWholeNumber(item.quantity)}g`;
     }
-    return `× ${formatWholeNumber(item.quantity)}`;
+    return `×${formatWholeNumber(item.quantity)}`;
 }
 
 function formatItemAmountForCopy(item: DashboardMealItem): string {
