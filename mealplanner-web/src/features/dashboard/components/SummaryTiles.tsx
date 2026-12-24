@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { Ruler, Target, UtensilsCrossed, Wallet, Weight, type LucideIcon } from "lucide-react";
-import { DAYS_PER_WEEK } from "@mealplanner/shared";
-import { useQuery } from "@tanstack/react-query";
+import { DAYS_PER_WEEK, type BodyMeasurementsDto, type GoalType } from "@mealplanner/shared";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
-import plannerService from "../../planner/api/plannerService";
-import { BODY_MEASUREMENTS_QUERY_KEY, PLANNER_SETTINGS_QUERY_KEY } from "../../planner/constants/queryKeys";
 import { GOAL_OPTIONS } from "../../planner/shared/constants/optionLabels";
 import type { DashboardData } from "../types/dashboard";
 import { CALORIES_DISPLAY, MACRO_DISPLAYS } from "../constants/nutritionDisplay";
@@ -72,28 +69,23 @@ function BudgetBalance({ weeklyBudgetInShekels, weeklyCostInShekels }: BudgetBal
 }
 
 /** The user's current settings, not the ones the shown week was planned with. */
-function GoalAndBodyTile() {
-    const settingsQuery = useQuery({
-        queryKey: PLANNER_SETTINGS_QUERY_KEY,
-        queryFn: plannerService.getPlannerSettings,
-    });
-    const bodyQuery = useQuery({
-        queryKey: BODY_MEASUREMENTS_QUERY_KEY,
-        queryFn: plannerService.getBodyMeasurements,
-    });
+type GoalAndBodyTileProps = {
+    goalType?: GoalType;
+    isGoalLoading: boolean;
+    body?: BodyMeasurementsDto;
+    isBodyLoading: boolean;
+};
 
-    const goalType = settingsQuery.data?.nutritionTargets.goalType;
-    const body = bodyQuery.data;
-
+function GoalAndBodyTile({ goalType, isGoalLoading, body, isBodyLoading }: GoalAndBodyTileProps) {
     return (
         <SummaryTile icon={Target} label="Goal and body">
-            <div aria-busy={settingsQuery.isPending || bodyQuery.isPending}>
-                {settingsQuery.isPending ? (
+            <div aria-busy={isGoalLoading || isBodyLoading}>
+                {isGoalLoading ? (
                     <Skeleton className="h-8 w-32" />
                 ) : (
                     <p className="text-2xl font-bold">{goalType ? GOAL_OPTIONS[goalType].label : MISSING_VALUE}</p>
                 )}
-                {bodyQuery.isPending ? (
+                {isBodyLoading ? (
                     <Skeleton className="mt-1 h-5 w-36" />
                 ) : (
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -112,11 +104,11 @@ function GoalAndBodyTile() {
     );
 }
 
-type SummaryTilesProps = {
+type SummaryTilesProps = GoalAndBodyTileProps & {
     data: DashboardData;
 };
 
-export function SummaryTiles({ data }: SummaryTilesProps) {
+export function SummaryTiles({ data, goalType, isGoalLoading, body, isBodyLoading }: SummaryTilesProps) {
     const isOverBudget = data.weeklyCostInShekels > data.weeklyBudgetInShekels;
     const budgetUsedPercent = Math.min(100, (data.weeklyCostInShekels / data.weeklyBudgetInShekels) * 100);
     const dailyAverageCostInShekels = data.weeklyCostInShekels / DAYS_PER_WEEK;
@@ -156,7 +148,7 @@ export function SummaryTiles({ data }: SummaryTilesProps) {
                 <p className="mt-1 text-sm text-muted-foreground">{data.varietyLabel}</p>
             </SummaryTile>
 
-            <GoalAndBodyTile />
+            <GoalAndBodyTile goalType={goalType} isGoalLoading={isGoalLoading} body={body} isBodyLoading={isBodyLoading} />
         </div>
     );
 }

@@ -2,7 +2,11 @@ import { canGenerateWeek, getWeekIsoDates, getWeekStartDate } from "@mealplanner
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
 import plannerService from "../../planner/api/plannerService";
-import { getWeekPlanQueryKey } from "../../planner/constants/queryKeys";
+import {
+    BODY_MEASUREMENTS_QUERY_KEY,
+    getWeekPlanQueryKey,
+    PLANNER_SETTINGS_QUERY_KEY,
+} from "../../planner/constants/queryKeys";
 import { ClosedWeekCard } from "../components/ClosedWeekCard";
 import { DashboardCard } from "../components/DashboardCard";
 import { DashboardHeader, WeekPlanActions } from "../components/DashboardHeader";
@@ -39,6 +43,15 @@ export default function DashboardPage() {
         queryKey: getWeekPlanQueryKey(weekStartDate),
         queryFn: () => plannerService.getMealPlanByWeek(weekStartDate),
         select: ({ mealPlan }) => (mealPlan ? toDashboardData(mealPlan) : null),
+    });
+    // Queried here rather than in the tile, so they load alongside the week plan instead of after it.
+    const settingsQuery = useQuery({
+        queryKey: PLANNER_SETTINGS_QUERY_KEY,
+        queryFn: plannerService.getPlannerSettings,
+    });
+    const bodyQuery = useQuery({
+        queryKey: BODY_MEASUREMENTS_QUERY_KEY,
+        queryFn: plannerService.getBodyMeasurements,
     });
 
     const weekPlan = weekPlanQuery.data ?? null;
@@ -78,7 +91,15 @@ export default function DashboardPage() {
                 )
             )}
 
-            {weekPlan && <SummaryTiles data={weekPlan} />}
+            {weekPlan && (
+                <SummaryTiles
+                    data={weekPlan}
+                    goalType={settingsQuery.data?.nutritionTargets.goalType}
+                    isGoalLoading={settingsQuery.isPending}
+                    body={bodyQuery.data}
+                    isBodyLoading={bodyQuery.isPending}
+                />
+            )}
 
             <WeekStrip
                 weekDates={weekDates}
