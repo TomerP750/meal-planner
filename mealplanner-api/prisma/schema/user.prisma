@@ -21,6 +21,7 @@ model User {
   bodyMeasurements BodyMeasurements?
   plannerSettings  PlannerSettings?
   mealPlans        MealPlan[]
+  mealFeedback     MealFeedback[]
 
   @@map("users")
 }

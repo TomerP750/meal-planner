@@ -67,3 +67,6 @@ export const MEAL_SLOTS = [
   'SNACK',
 ] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];
+
+export const MEAL_RATINGS = ['LIKE', 'DISLIKE', 'NEUTRAL'] as const;
+export type MealRating = (typeof MEAL_RATINGS)[number];

@@ -10,6 +10,8 @@ export {
   type NutritionTotals,
   type PlannedMealItemDto,
   type PlannedMealDto,
+  rateMealSchema,
+  type RateMealDto,
   type WeeklyMealPlanDto,
 } from '@mealplanner/shared';
 

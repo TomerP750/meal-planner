@@ -1,5 +1,6 @@
 // Meal plan constants and requests. Response types are in meal-plans.responses.ts.
 import { z } from 'zod';
+import { MEAL_RATINGS } from '../planner/enums';
 import { isWeekStartDate } from './week-dates';
 
 export const DAYS_PER_WEEK = 7;
@@ -15,3 +16,9 @@ export const generateMealPlanSchema = z.strictObject({
   weekStartDate: weekStartDateSchema,
 });
 export type GenerateMealPlanDto =z.infer<typeof generateMealPlanSchema>;
+
+/** Like or dislike a meal; NEUTRAL takes a like or dislike back. */
+export const rateMealSchema = z.strictObject({
+  rating: z.enum(MEAL_RATINGS),
+});
+export type RateMealDto = z.infer<typeof rateMealSchema>;

@@ -1,0 +1,19 @@
+enum MealRating {
+  LIKE
+  DISLIKE
+  NEUTRAL
+}
+
+// A user's rating of a dish, used when the LLM writes new meals. Keyed by name, not by
+// PlannedMeal: regenerate deletes planned meals and swap overwrites them.
+model MealFeedback {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealName  String     @map("meal_name") @db.VarChar(100)
+  rating    MealRating
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  @@unique([userId, mealName])
+  @@map("meal_feedback")
+}
