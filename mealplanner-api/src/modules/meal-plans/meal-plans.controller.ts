@@ -21,7 +21,7 @@ export class MealPlansController {
 
   @Get()
   list(@CurrentUserId() userId: string): Promise<MealPlanSummaryDto[]> {
-    return this.mealPlansService.listSaved(userId);
+    return this.mealPlansService.getSavedMealPlans(userId);
   }
 
   // Declared before ':id' so "week" is never read as a plan id.

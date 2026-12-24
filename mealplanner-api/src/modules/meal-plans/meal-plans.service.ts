@@ -17,15 +17,11 @@ export class MealPlansService {
   ) {}
 
   /** The user's saved plans (drafts excluded), newest week first. */
-  async listSaved(userId: string): Promise<MealPlanSummaryDto[]> {
+  async getSavedMealPlans(userId: string): Promise<MealPlanSummaryDto[]> {
     const plans = await this.mealPlansRepository.findSavedByUserId(userId);
     return plans.map(toMealPlanSummaryDto);
   }
 
-  /**
-   * Reopens one of the user's plans, saved or draft, with calculated totals.
-   * @throws NotFoundException when the plan does not exist or belongs to someone else.
-   */
   async getById(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
     return this.toDtoWithRatings(plan);

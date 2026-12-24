@@ -5,6 +5,7 @@ import type {
     CatalogFoodDto,
     MealPlanDto,
     PlannerSettingsDto,
+    RateMealDto,
     TargetsEstimateDto,
     UpdateBodyMeasurementsDto,
     UpdatePlannerSettingsDto,
@@ -44,6 +45,10 @@ class PlannerService {
 
     async toggleMealConsumed(mealPlanId: string, mealId: string): Promise<boolean> {
         return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/toggle-consumed`)).data
+    }
+
+    async rateMeal(mealPlanId: string, mealId: string, data: RateMealDto): Promise<void> {
+        await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/rate`, data)
     }
 
     async generateMealPlan(weekStartDate: string): Promise<MealPlanDto> {

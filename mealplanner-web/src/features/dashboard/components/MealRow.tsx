@@ -1,11 +1,12 @@
+import type { MealRating } from "@mealplanner/shared";
 import { ArrowLeftRight, Check, Loader2Icon } from "lucide-react";
-import type { DashboardMeal, DashboardMealItem } from "../types/dashboard";
-import { FOOD_CATEGORY_DISPLAY } from "../constants/foodCategoryDisplay";
+import type { DashboardMeal } from "../types/dashboard";
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
 import { formatShekels } from "../utils/formatters";
-import { formatItemAmount } from "../utils/mealText";
 import { CopyMealButton } from "./CopyMealButton";
+import { MealFoodItem } from "./MealFoodItem";
+import { MealRatingButtons } from "./MealRatingButtons";
 import { NutritionChip } from "./NutritionChip";
 
 type EatenToggleProps = {
@@ -35,37 +36,31 @@ function EatenToggle({ slotLabel, isConsumed, isDisabled, onToggle }: EatenToggl
     );
 }
 
-type MealFoodItemProps = {
-    item: DashboardMealItem;
-    isConsumed: boolean;
-};
-
-/** One food with its main macro's icon. An eaten meal's foods are fully muted. */
-function MealFoodItem({ item, isConsumed }: MealFoodItemProps) {
-    const { icon: Icon, textClassName } = FOOD_CATEGORY_DISPLAY[item.category];
-
-    return (
-        <li className={`flex items-start gap-2 ${isConsumed ? "text-muted-foreground" : ""}`}>
-            <Icon aria-hidden="true" size={16} className={`mt-1 shrink-0 ${isConsumed ? "" : textClassName}`} />
-            <span>
-                {item.name}{" "}
-                <span className="text-sm font-medium text-muted-foreground">{formatItemAmount(item)}</span>
-            </span>
-        </li>
-    );
-}
-
 type MealRowProps = {
     meal: DashboardMeal;
+    avoidedFoodIds: string[];
+    onAvoidFood: (catalogFoodId: string) => void;
+    onAllowFood: (catalogFoodId: string) => void;
     onToggleConsumed: (mealId: string) => void;
     onSwap: (mealId: string) => void;
+    onRate: (mealId: string, rating: MealRating) => void;
     /** True while this meal is being replaced: its Swap button shows a spinner. */
     isSwapping: boolean;
     /** True while any request is changing the plan, so the plan isn't changed twice at once. */
     isDisabled: boolean;
 };
 
-export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled }: MealRowProps) {
+export function MealRow({
+    meal,
+    avoidedFoodIds,
+    onAvoidFood,
+    onAllowFood,
+    onToggleConsumed,
+    onSwap,
+    onRate,
+    isSwapping,
+    isDisabled,
+}: MealRowProps) {
     const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[meal.slot];
 
     return (
@@ -78,7 +73,15 @@ export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled
             <div className="min-w-0 flex-1">
                 <ul className="space-y-0.5 font-semibold">
                     {meal.items.map((item) => (
-                        <MealFoodItem key={item.id} item={item} isConsumed={meal.isConsumed} />
+                        <MealFoodItem
+                            key={item.id}
+                            item={item}
+                            isConsumed={meal.isConsumed}
+                            isAvoided={item.catalogFoodId !== null && avoidedFoodIds.includes(item.catalogFoodId)}
+                            isDisabled={isDisabled}
+                            onAvoidFood={onAvoidFood}
+                            onAllowFood={onAllowFood}
+                        />
                     ))}
                 </ul>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -87,6 +90,16 @@ export function MealRow({ meal, onToggleConsumed, onSwap, isSwapping, isDisabled
                     ))}
                     <span className="ml-1 text-sm font-medium text-muted-foreground">{formatShekels(meal.costInShekels)}</span>
                 </div>
+                {meal.rating && (
+                    <div className="mt-3">
+                        <MealRatingButtons
+                            mealName={meal.name}
+                            selectedRating={meal.rating}
+                            isDisabled={isDisabled}
+                            onRate={(rating) => onRate(meal.id, rating)}
+                        />
+                    </div>
+                )}
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-center">

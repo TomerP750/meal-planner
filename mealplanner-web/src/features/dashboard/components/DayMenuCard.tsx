@@ -2,6 +2,8 @@ import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-quer
 import plannerService from "../../planner/api/plannerService";
 import { getMealRewriteMutationKey, getWeekPlanQueryKey, MEAL_PLAN_MUTATION_KEY } from "../../planner/constants/queryKeys";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
+import { useAvoidFood } from "../hooks/useAvoidFood";
+import { useRateMeal } from "../hooks/useRateMeal";
 import { useToggleMealConsumed } from "../hooks/useToggleMealConsumed";
 import type { DashboardDay } from "../types/dashboard";
 import { formatLongWeekday, formatMonthDay, formatShekels } from "../utils/formatters";
@@ -25,6 +27,8 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
     const isPlanBusy = useIsMutating({ mutationKey: MEAL_PLAN_MUTATION_KEY }) > 0;
     const areMealsUpdating = useIsMutating({ mutationKey: getMealRewriteMutationKey(mealPlanId) }) > 0;
     const { toggleMealConsumed } = useToggleMealConsumed({ mealPlanId, weekStartDate });
+    const { rateMeal, isRatingError } = useRateMeal(mealPlanId);
+    const { avoidFood, allowFood, avoidedFoodIds, isAvoidError } = useAvoidFood();
 
     const swapMutation = useMutation({
         mutationKey: getMealRewriteMutationKey(mealPlanId),
@@ -64,13 +68,27 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
         >
             {areMealsUpdating && <MealsUpdatingOverlay />}
             {swapMutation.isError &&<MealPlanErrorAlert error={swapMutation.error} />}
+            {isRatingError && (
+                <p role="alert" className="rounded-xl bg-danger-surface px-4 py-3 text-sm font-medium text-danger">
+                    Couldn't save your rating. Try again.
+                </p>
+            )}
+            {isAvoidError && (
+                <p role="alert" className="rounded-xl bg-danger-surface px-4 py-3 text-sm font-medium text-danger">
+                    Couldn't update your foods to avoid. Try again.
+                </p>
+            )}
             <ul>
                 {day.meals.map((meal) => (
                     <MealRow
                         key={meal.id}
                         meal={meal}
+                        avoidedFoodIds={avoidedFoodIds}
+                        onAvoidFood={avoidFood}
+                        onAllowFood={allowFood}
                         onToggleConsumed={toggleMealConsumed}
                         onSwap={swapMeal}
+                        onRate={rateMeal}
                         isSwapping={meal.id === swappingMealId}
                         isDisabled={isPlanBusy}
                     />

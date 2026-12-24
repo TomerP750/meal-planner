@@ -14,6 +14,7 @@ function toShekels(decimalAmount: string): number {
 function toDashboardMealItem(item: PlannedMealItemDto): DashboardMealItem {
     return {
         id: item.id,
+        catalogFoodId: item.catalogFoodId,
         name: item.name,
         category: item.category,
         quantity: item.quantity,
@@ -28,6 +29,7 @@ function toDashboardMeal(meal: PlannedMealDto): DashboardMeal {
         slot: meal.slot,
         name: meal.name ?? MEAL_SLOT_DISPLAY[meal.slot].label,
         isConsumed: meal.isConsumed,
+        rating: meal.name ? meal.rating : null,
         items: meal.items.map(toDashboardMealItem),
         totals: meal.totals,
         costInShekels: toShekels(meal.cost),
