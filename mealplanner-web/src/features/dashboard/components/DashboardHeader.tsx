@@ -15,6 +15,7 @@ type WeekPlanActionsProps = {
 export function WeekPlanActions({ mealPlanId, weekStartDate }: WeekPlanActionsProps) {
     const queryClient = useQueryClient();
     const isPlanBusy = useIsMutating({ mutationKey: MEAL_PLAN_MUTATION_KEY }) > 0;
+    const areMealsUpdating = useIsMutating({ mutationKey: getMealRewriteMutationKey(mealPlanId) }) > 0;
 
     const regenerateMutation = useMutation({
         mutationKey: getMealRewriteMutationKey(mealPlanId),
@@ -23,13 +24,18 @@ export function WeekPlanActions({ mealPlanId, weekStartDate }: WeekPlanActionsPr
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekStartDate) }),
     });
 
+    function regenerate() {
+        if (isPlanBusy) return;
+        regenerateMutation.mutate();
+    }
+
     return (
         <div className="flex flex-col items-start gap-3 sm:items-end">
             <Button
                 variant="primary"
-                onClick={() => regenerateMutation.mutate()}
+                onClick={regenerate}
                 isLoading={regenerateMutation.isPending}
-                disabled={isPlanBusy}
+                disabled={areMealsUpdating}
             >
                 {!regenerateMutation.isPending && <RefreshCw aria-hidden="true" size={18} />}
                 {regenerateMutation.isPending ? "Regenerating…" : "Regenerate"}

@@ -90,7 +90,8 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
                         onSwap={swapMeal}
                         onRate={rateMeal}
                         isSwapping={meal.id === swappingMealId}
-                        isDisabled={isPlanBusy}
+                        // Not isPlanBusy: dimming every button for a quick save looks like a flicker.
+                        isDisabled={areMealsUpdating}
                     />
                 ))}
             </ul>

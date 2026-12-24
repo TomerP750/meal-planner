@@ -46,7 +46,7 @@ type MealRowProps = {
     onRate: (mealId: string, rating: MealRating) => void;
     /** True while this meal is being replaced: its Swap button shows a spinner. */
     isSwapping: boolean;
-    /** True while any request is changing the plan, so the plan isn't changed twice at once. */
+    /** True while meals are being rewritten (swap or regenerate). */
     isDisabled: boolean;
 };
 
