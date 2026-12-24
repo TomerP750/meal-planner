@@ -3,6 +3,7 @@ import type {
     Allergen,
     DietType,
     EquationOption,
+    FoodCategory,
     GoalType,
     MealSlot,
     VarietyStyle,
@@ -56,6 +57,15 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
     SHELLFISH: "Shellfish",
     SOY: "Soy",
     SESAME: "Sesame",
+};
+
+export const FOOD_CATEGORY_LABELS: Record<FoodCategory, string> = {
+    PROTEIN: "Protein",
+    CARBOHYDRATE: "Carbs",
+    DAIRY: "Dairy",
+    FAT: "Fat",
+    FRUIT_VEGETABLE: "Fruit and veg",
+    OTHER: "Other",
 };
 
 export const VARIETY_OPTIONS: Record<VarietyStyle, { label: string; description: string }> = {

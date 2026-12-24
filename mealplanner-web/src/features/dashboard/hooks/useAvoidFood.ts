@@ -37,5 +37,7 @@ export function useAvoidFood() {
         allowFood,
         avoidedFoodIds: settings?.foodsToAvoid.catalogFoodIds ?? [],
         isAvoidError: mutation.isError,
+        isSaving: mutation.isPending,
+        isPlanBusy,
     };
 }

@@ -16,7 +16,8 @@ const PlannerSettingsPage = lazy(() => import("../../features/settings/planner/P
 const BodyMeasurementsSettingsPage = lazy(() => import("../../features/settings/body/BodyMeasurementsSettingsPage"));
 const AccountSettingsPage = lazy(() => import("../../features/settings/account/AccountSettingsPage"));
 const SecuritySettingsPage = lazy(() => import("../../features/settings/security/SecuritySettingsPage"));
-const RecipesPage = lazy(() => import("../../features/recipes/pages/RecipesPage"));
+const MyFoodsPage = lazy(() => import("../../features/my-foods/pages/MyFoodsPage"));
+const RecipesPage =lazy(() => import("../../features/recipes/pages/RecipesPage"));
 const GroceryListPage = lazy(() => import("../../features/grocery-list/pages/GroceryListPage"));
 const SigninPage = lazy(() => import("../../features/auth/pages/SigninPage"));
 const LandingPage = lazy(() => import("../../pages/LandingPage/LandingPage"));
@@ -36,7 +37,8 @@ export function Routing() {
                         <Route path="account" element={<AccountSettingsPage />} />
                         <Route path="security" element={<SecuritySettingsPage />} />
                     </Route>
-                    <Route path="/recipes" element={<RecipesPage />} />
+                    <Route path="/my-foods" element={<MyFoodsPage />} />
+                    <Route path="/recipes"element={<RecipesPage />} />
                     <Route path="/grocery-list" element={<GroceryListPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>
