@@ -31,6 +31,7 @@ Rules:
 export function buildUserPrompt({
   settings,
   foods,
+  mealPreferences: { likedMealNames, dislikedMealNames },
   mealNamesToAvoid = [],
   overBudgetWeeklyCost,
 }: MealPlanPromptInput): string {
@@ -45,6 +46,12 @@ export function buildUserPrompt({
     `Each meal's share: ${Math.round(settings.targetKcal / mealsPerDay)} kcal, ` +
       `${Math.round(settings.proteinG / mealsPerDay)} g protein, ${Math.round(settings.carbsG / mealsPerDay)} g carbs, ` +
       `${Math.round(settings.fatG / mealsPerDay)} g fat, about ${mealBudget.toFixed(2)} ILS.`,
+    ...describeLikedMeals(
+      likedMealNames,
+      'When the foods and budget allow, include at most one of them per slot, where it fits the time of day. ' +
+        'Make the other meals new.',
+    ),
+    ...describeDislikedMeals(dislikedMealNames),
     ...describeMealsToAvoid(mealNamesToAvoid),
     ...describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
     '',
@@ -60,6 +67,7 @@ export function buildUserPrompt({
 export function buildSwapUserPrompt({
   settings,
   foods,
+  mealPreferences: { likedMealNames, dislikedMealNames },
   slot,
   replacedMealName,
   restOfDayTotals,
@@ -77,6 +85,8 @@ export function buildSwapUserPrompt({
   return [
     `Write 1 meal for the ${slot} slot.`,
     ...replacedMealLine,
+    ...describeLikedMeals(likedMealNames, 'You may write one of them if it fits this slot.'),
+    ...describeDislikedMeals(dislikedMealNames),
     `The rest of this day already has ${Math.round(restOfDayTotals.kcal)} kcal, ` +
       `${Math.round(restOfDayTotals.proteinG)} g protein, ${Math.round(restOfDayTotals.carbsG)} g carbs, ` +
       `${Math.round(restOfDayTotals.fatG)} g fat.`,
@@ -119,6 +129,22 @@ function describeMealsToAvoid(mealNames: string[]): string[] {
   const uniqueNames = [...new Set(mealNames)];
   return [
     `The user wants a different plan. Do not repeat these meals or close variations of them: ${uniqueNames.join(', ')}.`,
+  ];
+}
+
+function describeLikedMeals(mealNames: string[], instruction: string): string[] {
+  if (mealNames.length === 0) {
+    return [];
+  }
+  return [`The user likes these meals: ${mealNames.join(', ')}. ${instruction}`];
+}
+
+function describeDislikedMeals(mealNames: string[]): string[] {
+  if (mealNames.length === 0) {
+    return [];
+  }
+  return [
+    `The user dislikes these meals: ${mealNames.join(', ')}. Do not write them or close variations of them.`,
   ];
 }
 

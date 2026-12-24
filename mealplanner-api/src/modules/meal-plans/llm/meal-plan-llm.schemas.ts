@@ -30,10 +30,17 @@ export type GenerationSettings = Pick<
   | 'weeklyBudget'
 >;
 
+/** Dishes the user rated, by name. Neutral ratings are left out. */
+export type MealPreferences = {
+  likedMealNames: string[];
+  dislikedMealNames: string[];
+};
+
 /** What the user prompt is built from. */
 export type MealPlanPromptInput = {
   settings: GenerationSettings;
   foods: CatalogFood[];
+  mealPreferences: MealPreferences;
   /** Regenerate: the current plan's meal names, so the new plan does not repeat them. */
   mealNamesToAvoid?: string[];
   /** A retry: what the last answer's week cost, which was over the budget. */
@@ -44,6 +51,7 @@ export type MealPlanPromptInput = {
 export type SwapPromptInput = {
   settings: GenerationSettings;
   foods: CatalogFood[];
+  mealPreferences: MealPreferences;
   slot: MealSlot;
   /** The meal being replaced; null for a meal without a name (for example from the seed). */
   replacedMealName: string | null;

@@ -1,4 +1,4 @@
-import type { MealPlan, PlannedMealItem } from '../../../generated/prisma/client';
+import type { MealPlan, MealRating, PlannedMealItem } from '../../../generated/prisma/client';
 import type { MealPlanRow, MealRow } from '../meal-plans.repository';
 import {
   DAYS_PER_WEEK,
@@ -12,6 +12,8 @@ import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } fro
 import { calculateWeeklyCost } from '../calculations/calculate-weekly-totals';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export type RatingsByMealName = Map<string, MealRating>;
 
 /** YYYY-MM-DD of a date-only column (stored at midnight UTC). */
 function toIsoDate(date: Date): string {
@@ -29,12 +31,13 @@ export function toMealPlanSummaryDto(plan: MealPlan): MealPlanSummaryDto {
 }
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
-export function toMealPlanDto(plan: MealPlanRow): MealPlanDto {
+export function toMealPlanDto(plan: MealPlanRow, ratings: RatingsByMealName): MealPlanDto {
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) =>
     toMealPlanDayDto(
       plan.weekStartDate,
       dayIndex,
       plan.plannedMeals.filter((meal) => meal.dayIndex === dayIndex),
+      ratings,
     ),
   );
   return {
@@ -54,8 +57,9 @@ function toMealPlanDayDto(
   weekStartDate: Date,
   dayIndex: number,
   meals: MealRow[],
+  ratings: RatingsByMealName,
 ): MealPlanDayDto {
-  const mealDtos = meals.map(toPlannedMealDto);
+  const mealDtos = meals.map((meal) => toPlannedMealDto(meal, ratings));
   return {
     dayIndex,
     date: toIsoDate(new Date(weekStartDate.getTime() + dayIndex * MILLISECONDS_PER_DAY)),
@@ -65,13 +69,14 @@ function toMealPlanDayDto(
   };
 }
 
-function toPlannedMealDto(meal: MealRow): PlannedMealDto {
+function toPlannedMealDto(meal: MealRow, ratings: RatingsByMealName): PlannedMealDto {
   const items = meal.items.map(toPlannedMealItemDto);
   return {
     id: meal.id,
     slot: meal.slot,
     name: meal.name,
     isConsumed: meal.isConsumed,
+    rating: (meal.name && ratings.get(meal.name)) || 'NEUTRAL',
     items,
     totals: sumNutrition(items.map((item) => item.totals)),
     cost: sumCosts(meal.items.map(calculateItemCost)).toString(),

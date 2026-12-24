@@ -11,6 +11,7 @@ import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
 import { toItemSnapshot } from './mappers/meal-plan-builder';
+import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -267,6 +268,7 @@ describe('AiMealPlansService', () => {
   >;
   let plannerSettingsService: Mocked<Pick<PlannerSettingsService, 'findForPlanning'>>;
   let foodsService: Mocked<Pick<FoodsService, 'listAllowedForPlanning'>>;
+  let mealFeedbackService: Mocked<Pick<MealFeedbackService, 'getMealPreferences' | 'getRatingsForPlan'>>;
 
   beforeEach(async () => {
     fakeModel = new FakeModel();
@@ -283,6 +285,10 @@ describe('AiMealPlansService', () => {
     foodsService = {
       listAllowedForPlanning: vi.fn<FoodsService['listAllowedForPlanning']>(),
     };
+    mealFeedbackService = {
+      getMealPreferences: vi.fn<MealFeedbackService['getMealPreferences']>(),
+      getRatingsForPlan: vi.fn<MealFeedbackService['getRatingsForPlan']>(),
+    };
 
     // By default: the week has no plan yet, the user's settings and foods load, and the
     // new plan is stored. The tests check what was passed to create(), not its result.
@@ -292,6 +298,8 @@ describe('AiMealPlansService', () => {
     mealPlansRepository.replaceMeal.mockResolvedValue(existingMealPlan);
     plannerSettingsService.findForPlanning.mockResolvedValue(storedPlannerSettings);
     foodsService.listAllowedForPlanning.mockResolvedValue(allowedFoods);
+    mealFeedbackService.getMealPreferences.mockResolvedValue({ likedMealNames: [], dislikedMealNames: [] });
+    mealFeedbackService.getRatingsForPlan.mockResolvedValue(new Map());
 
     const module: TestingModule = await Test.createTestingModule({
       // The real AiService on the fake model, so generateObject() validates answers with
@@ -302,6 +310,7 @@ describe('AiMealPlansService', () => {
         { provide: MealPlansRepository, useValue: mealPlansRepository },
         { provide: PlannerSettingsService, useValue: plannerSettingsService },
         { provide: FoodsService, useValue: foodsService },
+        { provide: MealFeedbackService, useValue: mealFeedbackService },
       ],
     }).compile();
 
@@ -365,6 +374,29 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.instructions).toBe(SYSTEM_PROMPT);
       expect(fakeModel.lastCall?.lastUserMessage).toContain(CHICKEN_ID);
       expect(fakeModel.lastCall?.lastUserMessage).toContain(RICE_ID);
+    });
+
+    it('should tell the LLM which meals the user likes and dislikes when they rated some', async () => {
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
+        likedMealNames: ['Tuna pasta'],
+        dislikedMealNames: ['Lentil soup'],
+      });
+      fakeModel.reply({ object: validMealTemplates });
+
+      await service.generate(USER_ID, WEEK_START_DATE);
+
+      expect(mealFeedbackService.getMealPreferences).toHaveBeenCalledWith(USER_ID);
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
+    });
+
+    it('should not mention likes or dislikes when the user rated no meals', async () => {
+      fakeModel.reply({ object: validMealTemplates });
+
+      await service.generate(USER_ID, WEEK_START_DATE);
+
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('The user likes');
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('The user dislikes');
     });
 
     it("should store the plan for the user's week with a copy of their settings when the LLM answers", async () => {
@@ -514,6 +546,19 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Old chicken wrap');
     });
 
+    it('should leave out a liked meal when it is already in the plan being regenerated', async () => {
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
+        likedMealNames: ['Old chicken wrap', 'Tuna pasta'],
+        dislikedMealNames: [],
+      });
+      fakeModel.reply({ object: validMealTemplates });
+
+      await service.regenerate(USER_ID, existingMealPlan.id);
+
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
+    });
+
     it("should replace the plan's meals with a new week for the same week when no meal is eaten", async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(existingMealPlan);
       fakeModel.reply({ object: validMealTemplates });
@@ -610,6 +655,20 @@ describe('AiMealPlansService', () => {
           ],
         },
       });
+    });
+
+    it('should tell the LLM the likes not in the plan and the dislikes when swapping', async () => {
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
+        likedMealNames: ['Old oatmeal bowl', 'Tuna pasta'],
+        dislikedMealNames: ['Lentil soup'],
+      });
+      fakeModel.reply({ object: swappedLunch });
+
+      await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
+
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
     });
 
     it('should size the meal to half an even share when the rest of the day already reaches the target', async () => {

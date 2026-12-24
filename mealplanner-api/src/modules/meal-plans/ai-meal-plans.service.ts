@@ -21,6 +21,7 @@ import {
   type GeneratedMealTemplates,
   type GenerationSettings,
   type MealPlanPromptInput,
+  type MealPreferences,
   type SwappedMeal,
   type SwapPromptInput,
 } from './llm/meal-plan-llm.schemas';
@@ -30,6 +31,8 @@ import { calculateItemNutrition, sumNutrition } from './calculations/calculate-t
 import { calculateWeeklyCost, isWithinBudget } from './calculations/calculate-weekly-totals';
 import { buildMealPlanData, toItemSnapshot } from './mappers/meal-plan-builder';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
+import { listMealNames } from './meal-feedback/list-meal-names';
+import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanRow, type MealRow } from './meal-plans.repository';
 import type { MealPlanDto, NutritionTotals } from './meal-plans.schemas';
 
@@ -53,6 +56,7 @@ export class AiMealPlansService {
     private readonly mealPlansRepository: MealPlansRepository,
     private readonly plannerSettingsService: PlannerSettingsService,
     private readonly foodsService: FoodsService,
+    private readonly mealFeedbackService: MealFeedbackService,
     private readonly ai: AiService,
   ) {}
 
@@ -72,7 +76,7 @@ export class AiMealPlansService {
 
     const planData = await this.buildWeekPlan({ userId, weekStartDate: weekStart });
     const plan = await this.mealPlansRepository.create(planData);
-    return toMealPlanDto(plan);
+    return this.toDtoWithRatings(plan);
   }
 
   /**
@@ -90,11 +94,11 @@ export class AiMealPlansService {
     const planData = await this.buildWeekPlan({
       userId,
       weekStartDate: plan.weekStartDate,
-      mealNamesToAvoid: plan.plannedMeals.flatMap(({ name }) => (name ? [name] : [])),
+      mealNamesToAvoid: listMealNames(plan),
       eatenMeals: plan.plannedMeals.filter(({ isConsumed }) => isConsumed),
     });
     const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, planData);
-    return toMealPlanDto(regeneratedPlan);
+    return this.toDtoWithRatings(regeneratedPlan);
   }
 
   /**
@@ -117,10 +121,12 @@ export class AiMealPlansService {
 
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
+    const mealPreferences = await this.mealFeedbackService.getMealPreferences(userId);
     const restOfDayTotals = calculateRestOfDayTotals(plan, meal);
     const { meal: template } = await this.requestSwappedMeal({
       settings: plan,
       foods,
+      mealPreferences: withoutLikedMeals(mealPreferences, listMealNames(plan)),
       slot: meal.slot,
       replacedMealName: meal.name,
       restOfDayTotals,
@@ -138,7 +144,7 @@ export class AiMealPlansService {
     if (!swappedPlan) {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
     }
-    return toMealPlanDto(swappedPlan);
+    return this.toDtoWithRatings(swappedPlan);
   }
 
   /**
@@ -150,7 +156,7 @@ export class AiMealPlansService {
   private async buildWeekPlan({
     userId,
     weekStartDate,
-    mealNamesToAvoid,
+    mealNamesToAvoid = [],
     eatenMeals = [],
   }: {
     userId: string;
@@ -160,12 +166,14 @@ export class AiMealPlansService {
   }): Promise<NewMealPlan> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
+    const mealPreferences = await this.mealFeedbackService.getMealPreferences(userId);
     let overBudgetWeeklyCost: Prisma.Decimal | undefined;
 
     for (let attempt = 0; attempt <= MAX_BUDGET_RETRIES; attempt++) {
       const { meals: templates } = await this.requestMealTemplates({
         settings,
         foods,
+        mealPreferences: withoutLikedMeals(mealPreferences, mealNamesToAvoid),
         mealNamesToAvoid,
         overBudgetWeeklyCost,
       });
@@ -179,6 +187,10 @@ export class AiMealPlansService {
       overBudgetWeeklyCost = weeklyCost;
     }
     throw new UnprocessableEntityException(OVER_BUDGET_MESSAGE);
+  }
+
+  private async toDtoWithRatings(plan: MealPlanRow): Promise<MealPlanDto> {
+    return toMealPlanDto(plan, await this.mealFeedbackService.getRatingsForPlan(plan));
   }
 
   private async findAllowedFoods(settings: PlannerSettingsWithAvoidedFoods): Promise<CatalogFood[]> {
@@ -248,6 +260,14 @@ function withoutEatenSlots(newMeals: NewMeal[], eatenMeals: MealRow[]): NewMeal[
   return newMeals.filter(
     (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
   );
+}
+
+// A like for a meal already in the plan would contradict asking for different meals.
+function withoutLikedMeals(preferences: MealPreferences, mealNames: string[]): MealPreferences {
+  return {
+    ...preferences,
+    likedMealNames: preferences.likedMealNames.filter((likedMealName) => !mealNames.includes(likedMealName)),
+  };
 }
 
 function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {

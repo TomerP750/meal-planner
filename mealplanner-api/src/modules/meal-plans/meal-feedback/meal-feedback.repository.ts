@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { MealFeedback } from '../../../generated/prisma/client';
+import type { MealFeedback, MealRating } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 
 type NewMealFeedback = Pick<MealFeedback, 'userId' | 'mealName' | 'rating'>;
@@ -14,5 +14,20 @@ export class MealFeedbackRepository {
       create: { userId, mealName, rating },
       update: { rating },
     });
+  }
+
+  findByMealNames(userId: string, mealNames: string[]): Promise<MealFeedback[]> {
+    return this.prisma.mealFeedback.findMany({ where: { userId, mealName: { in: mealNames } } });
+  }
+
+  /** Names of the meals the user gave this rating, most recently rated first. */
+  async findRecentMealNames(userId: string, rating: MealRating, limit: number): Promise<string[]> {
+    const feedback = await this.prisma.mealFeedback.findMany({
+      where: { userId, rating },
+      orderBy: { updatedAt: 'desc' },
+      take: limit,
+      select: { mealName: true },
+    });
+    return feedback.map(({ mealName }) => mealName);
   }
 }

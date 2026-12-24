@@ -2,6 +2,7 @@ import type {
   DietType,
   FoodCategory,
   GoalType,
+  MealRating,
   MealSlot,
   NutritionBasis,
   VarietyStyle,
@@ -47,6 +48,8 @@ export type PlannedMealDto = {
   name: string | null;
   /** The "eaten" checkbox. */
   isConsumed: boolean;
+  /** The user's rating of this dish, by its name; NEUTRAL when they have not rated it. */
+  rating: MealRating;
   items: PlannedMealItemDto[];
   totals: NutritionTotals;
   cost: string;
