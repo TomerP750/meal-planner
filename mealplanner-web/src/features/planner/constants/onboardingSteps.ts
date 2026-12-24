@@ -7,6 +7,7 @@ import GoalStep from "../wizard/step3_goal/GoalStep";
 import EatingStyleStep from "../wizard/step4_eating_style/EatingStyleStep";
 import FoodsStep from "../wizard/step5_foods/FoodsStep";
 import BudgetStep from "../wizard/step6_budget/BudgetStep";
+import type { SignUpFormStepsValues } from "../shared/models/SignUpFormStepsValues";
 
 export type OnboardingStep = {
     /** The :step segment in /auth/sign-up/:step. */
@@ -20,6 +21,8 @@ export type OnboardingStep = {
     icon: LucideIcon;
     /** The step's fields, rendered in the panel's Outlet. */
     component: ComponentType;
+    /** The part of the form this step fills in; Continue is blocked while it has errors. */
+    formField: keyof SignUpFormStepsValues;
 };
 
 /** Sign-up wizard steps, in order (PRD FR-1). The single source of the step routes. */
@@ -31,6 +34,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "Start with the basics. Your plan is saved to this account once you finish the last step.",
         icon: UserRoundIcon,
         component: AccountStep,
+        formField: "account",
     },
     {
         path: "body",
@@ -39,6 +43,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "We use these to estimate how many calories you need each day.",
         icon: PersonStandingIcon,
         component: BodyStep,
+        formField: "bodyMeasurements",
     },
     {
         path: "goal",
@@ -47,6 +52,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "Pick a goal, then set or confirm your daily calories and macros.",
         icon: TargetIcon,
         component: GoalStep,
+        formField: "nutritionTargets",
     },
     {
         path: "eating-style",
@@ -55,6 +61,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "Meals per day, your diet, and how much variety you want across the week.",
         icon: UtensilsIcon,
         component: EatingStyleStep,
+        formField: "eatingStyle",
     },
     {
         path: "foods",
@@ -63,6 +70,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "Everything that fits your diet is included. Tell us what to leave out.",
         icon: BanIcon,
         component: FoodsStep,
+        formField: "foodsToAvoid",
     },
     {
         path: "budget",
@@ -71,6 +79,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         description: "Every plan we build stays within this amount.",
         icon: WalletIcon,
         component: BudgetStep,
+        formField: "weeklyBudget",
     },
 ];
 

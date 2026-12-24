@@ -55,7 +55,7 @@ export default function AccountStep() {
                         placeholder="Create a password"
                         hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
                         error={accountErrors?.password?.message}
-                        {...register("account.password")}
+                        {...register("account.password", { deps: ["account.confirmPassword"] })}
                     />
                     <PasswordInput
                         label="Confirm password"

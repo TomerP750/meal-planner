@@ -30,10 +30,11 @@ export function EstimateTargetsOption({ bodyMeasurements, children }: EstimateTa
 
     const applyEstimate = ({ targetKcal, proteinG, carbsG, fatG }: TargetsEstimateDto["suggestedTargets"]) => {
         const options = { shouldDirty: true, shouldValidate: true };
-        setValue("nutritionTargets.targetKcal", targetKcal, options);
         setValue("nutritionTargets.proteinG", proteinG, options);
         setValue("nutritionTargets.carbsG", carbsG, options);
         setValue("nutritionTargets.fatG", fatG, options);
+        // Last: its check compares the calories with the macros, so those must already be the new ones.
+        setValue("nutritionTargets.targetKcal", targetKcal, options);
     };
 
     // Estimates are calculated on the server (PRD FR-3).
