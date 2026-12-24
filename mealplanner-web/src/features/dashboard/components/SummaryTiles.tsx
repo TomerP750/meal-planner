@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
-import { UtensilsCrossed, Wallet, type LucideIcon } from "lucide-react";
+import { Ruler, Target, UtensilsCrossed, Wallet, Weight, type LucideIcon } from "lucide-react";
 import { DAYS_PER_WEEK } from "@mealplanner/shared";
+import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "../../../shared/ui/Skeleton/Skeleton";
+import plannerService from "../../planner/api/plannerService";
+import { BODY_MEASUREMENTS_QUERY_KEY, PLANNER_SETTINGS_QUERY_KEY } from "../../planner/constants/queryKeys";
+import { GOAL_OPTIONS } from "../../planner/shared/constants/optionLabels";
 import type { DashboardData } from "../types/dashboard";
 import { CALORIES_DISPLAY, MACRO_DISPLAYS } from "../constants/nutritionDisplay";
 import { formatShekels, formatWholeNumber } from "../utils/formatters";
 import { NutritionChip } from "./NutritionChip";
+
+const MISSING_VALUE = "—";
 
 type SummaryTileProps = {
     icon: LucideIcon;
@@ -64,6 +71,47 @@ function BudgetBalance({ weeklyBudgetInShekels, weeklyCostInShekels }: BudgetBal
     return <span>{formatShekels(balanceInShekels)} left</span>;
 }
 
+/** The user's current settings, not the ones the shown week was planned with. */
+function GoalAndBodyTile() {
+    const settingsQuery = useQuery({
+        queryKey: PLANNER_SETTINGS_QUERY_KEY,
+        queryFn: plannerService.getPlannerSettings,
+    });
+    const bodyQuery = useQuery({
+        queryKey: BODY_MEASUREMENTS_QUERY_KEY,
+        queryFn: plannerService.getBodyMeasurements,
+    });
+
+    const goalType = settingsQuery.data?.nutritionTargets.goalType;
+    const body = bodyQuery.data;
+
+    return (
+        <SummaryTile icon={Target} label="Goal and body">
+            <div aria-busy={settingsQuery.isPending || bodyQuery.isPending}>
+                {settingsQuery.isPending ? (
+                    <Skeleton className="h-8 w-32" />
+                ) : (
+                    <p className="text-2xl font-bold">{goalType ? GOAL_OPTIONS[goalType].label : MISSING_VALUE}</p>
+                )}
+                {bodyQuery.isPending ? (
+                    <Skeleton className="mt-1 h-5 w-36" />
+                ) : (
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                        <p className="flex items-center gap-1.5">
+                            <Weight aria-hidden="true" size={16} className="shrink-0" />
+                            <span className="sr-only">Weight:</span> {body ? `${body.weightKg} kg` : MISSING_VALUE}
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                            <Ruler aria-hidden="true" size={16} className="shrink-0" />
+                            <span className="sr-only">Height:</span> {body ? `${body.heightCm} cm` : MISSING_VALUE}
+                        </p>
+                    </div>
+                )}
+            </div>
+        </SummaryTile>
+    );
+}
+
 type SummaryTilesProps = {
     data: DashboardData;
 };
@@ -75,7 +123,7 @@ export function SummaryTiles({ data }: SummaryTilesProps) {
     const mealsPerDayLabel = data.includeSnack ? " meals + snack / day" : " meals / day";
 
     return (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryTile icon={Wallet} label="Weekly cost (estimate)">
                 <p className="text-2xl font-bold">
                     {formatShekels(data.weeklyCostInShekels)}
@@ -107,6 +155,8 @@ export function SummaryTiles({ data }: SummaryTilesProps) {
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">{data.varietyLabel}</p>
             </SummaryTile>
+
+            <GoalAndBodyTile />
         </div>
     );
 }

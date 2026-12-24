@@ -20,8 +20,8 @@ const UNPLANNED_WEEK_TITLE = "No plan for this week";
 
 function WeekPlanSkeleton() {
     return (
-        <div role="status" aria-label="Loading this week's plan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }, (_, index) => (
+        <div role="status" aria-label="Loading this week's plan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
                 <Skeleton key={index} shape="card" className="h-32" />
             ))}
         </div>
