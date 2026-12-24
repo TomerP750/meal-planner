@@ -1,6 +1,6 @@
 import type { CatalogFood } from '../../../generated/prisma/client';
-import type { GeneratedMealTemplate } from '../llm/meal-plan-llm.schemas';
-import { calculateItemNutrition, sumNutrition } from './calculate-totals';
+import type { GeneratedMealTemplate } from './llm/meal-plan-llm.schemas';
+import { calculateItemNutrition, sumNutrition } from '../totals/calculate-totals';
 
 /** One food of a meal and its calculated quantity, with the catalog row its snapshot will be taken from. */
 export type MealPortion = { food: CatalogFood; quantity: number };

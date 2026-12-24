@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { MealRef } from '../dto/meal-item.dto';
-import type { MealPreferences } from '../llm/meal-plan-llm.schemas';
-import type { RatingsByMealName } from '../mappers/meal-plan-dto.mapper';
+import type { MealPreferences } from '../generation/llm/meal-plan-llm.schemas';
+import type { RatingsByMealName } from '../meal-plan-dto.mapper';
 import { MealPlansRepository, type MealPlanRow } from '../meal-plans.repository';
 import type { RateMealDto } from '../meal-plans.schemas';
 import { listMealNames } from './list-meal-names';
@@ -35,11 +35,7 @@ export class MealFeedbackService {
     return { likedMealNames, dislikedMealNames };
   }
 
-  /**
-   * Saves the user's rating of a dish, by its name, replacing any earlier one.
-   * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
-   * @throws UnprocessableEntityException when the meal has no name.
-   */
+  
   async rateMeal({ userId, mealPlanId, mealId, rating }: RateMealInput): Promise<void> {
     const meal = await this.mealPlansRepository.findMealNameForUser(mealId, mealPlanId, userId);
     if (!meal) {

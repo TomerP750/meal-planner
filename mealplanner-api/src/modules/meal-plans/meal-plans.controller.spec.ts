@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { AiMealPlansService } from './ai-meal-plans.service';
+import { AiMealPlansService } from './generation/ai-meal-plans.service';
 import { MealPlansController } from './meal-plans.controller';
 import { MealPlansService } from './meal-plans.service';
 

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { LlmModule } from '../../infrastructure/llm/llm.module';
 import { FoodsModule } from '../foods/foods.module';
 import { PlannerSettingsModule } from '../planner-settings/planner-settings.module';
-import { AiMealPlansService } from './ai-meal-plans.service';
+import { AiMealPlansService } from './generation/ai-meal-plans.service';
 import { MealFeedbackController } from './meal-feedback/meal-feedback.controller';
 import { MealFeedbackRepository } from './meal-feedback/meal-feedback.repository';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';

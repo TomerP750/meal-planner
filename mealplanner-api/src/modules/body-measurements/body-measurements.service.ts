@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { BodyMeasurements } from '../../generated/prisma/client';
+import { toBodyMeasurementsDto } from './body-measurements-dto.mapper';
 import type { BodyMeasurementsDto, UpdateBodyMeasurementsDto } from './body-measurements.schemas';
 import { BodyMeasurementsRepository } from './body-measurements.repository';
 
@@ -27,14 +28,4 @@ export class BodyMeasurementsService {
     }
     return bodyMeasurements;
   }
-}
-
-function toBodyMeasurementsDto({
-  heightCm,
-  weightKg,
-  age,
-  activityLevel,
-  equationOption,
-}: BodyMeasurements): BodyMeasurementsDto {
-  return { heightCm, weightKg, age, activityLevel, equationOption };
 }

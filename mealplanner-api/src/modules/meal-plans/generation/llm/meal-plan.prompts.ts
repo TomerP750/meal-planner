@@ -1,5 +1,5 @@
 import { DAYS_PER_WEEK, mealSlotCount, mealSlotsForDay } from '@mealplanner/shared';
-import type { CatalogFood, Prisma } from '../../../generated/prisma/client';
+import type { CatalogFood, Prisma } from '../../../../generated/prisma/client';
 import {
   MEAL_TEMPLATES_PER_SLOT,
   type GenerationSettings,

@@ -16,8 +16,28 @@ paths:
   - `src/config/`: environment validation and configuration.
   - `src/common/`: cross-cutting HTTP concerns with no feature knowledge (filters, throttling).
   - `src/infrastructure/`: modules wrapping external systems (`database/` for `PrismaService`, `redis/`), injected into features.
-  - `src/modules/<feature>/`: one flat folder per feature (`auth`, `users`, `foods`, `body-measurements`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature.
+  - `src/modules/<feature>/`: one folder per feature (`auth`, `users`, `foods`, `body-measurements`, `planner-settings`, `meal-plans`). Feature-specific helpers, stores, guards and DTOs stay inside their feature. See "Folders inside a feature".
   - `src/generated/prisma/`: generated Prisma client. Never edit by hand.
+
+## Folders inside a feature
+
+- Keep a small feature flat. When it grows, group files by what they do for the user (`generation/`, `meal-feedback/`), not by type of code (no new `helpers/`, `utils/`, `calculations/` or `mappers/`).
+- Add a subfolder only when about 3 or more files belong together, and go at most two levels deep inside a feature. `dto/` and a small folder used by several parts (`totals/`) are fine.
+- A file used by one part lives in that part. A file used by several parts moves up a level.
+- The feature's module, main controller, service, repository, schemas and DTO mapper (`<name>-dto.mapper.ts`) stay at its root. Tests sit next to the file they test.
+
+`meal-plans` is the example to follow:
+
+```
+meal-plans/
+├── meal-plans.module.ts, .controller.ts, .service.ts, .repository.ts, .schemas.ts
+├── meal-plan-dto.mapper.ts   database rows to the API's DTOs
+├── dto/                      what the repository writes
+├── totals/                   nutrition and cost sums, used by the whole feature
+├── generation/               generate, regenerate and swap
+│   └── llm/                  prompts and answer schemas
+└── meal-feedback/            meal ratings
+```
 
 ## Routes and controller handler names
 

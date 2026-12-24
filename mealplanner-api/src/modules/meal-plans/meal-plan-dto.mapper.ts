@@ -1,5 +1,6 @@
-import type { MealPlan, MealRating, PlannedMealItem } from '../../../generated/prisma/client';
-import type { MealPlanRow, MealRow } from '../meal-plans.repository';
+import { addDaysToIsoDate, utcDateToIsoDate } from '@mealplanner/shared';
+import type { MealPlan, MealRating, PlannedMealItem } from '../../generated/prisma/client';
+import type { MealPlanRow, MealRow } from './meal-plans.repository';
 import {
   DAYS_PER_WEEK,
   type MealPlanDayDto,
@@ -7,23 +8,16 @@ import {
   type MealPlanSummaryDto,
   type PlannedMealItemDto,
   type PlannedMealDto,
-} from '../meal-plans.schemas';
-import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } from '../calculations/calculate-totals';
-import { calculateWeeklyCost } from '../calculations/calculate-weekly-totals';
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+} from './meal-plans.schemas';
+import { calculateItemCost, calculateItemNutrition, sumCosts, sumNutrition } from './totals/calculate-totals';
+import { calculateWeeklyCost } from './totals/calculate-weekly-totals';
 
 export type RatingsByMealName = Map<string, MealRating>;
-
-/** YYYY-MM-DD of a date-only column (stored at midnight UTC). */
-function toIsoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
 
 export function toMealPlanSummaryDto(plan: MealPlan): MealPlanSummaryDto {
   return {
     id: plan.id,
-    weekStartDate: toIsoDate(plan.weekStartDate),
+    weekStartDate: utcDateToIsoDate(plan.weekStartDate),
     savedAt: plan.savedAt?.toISOString() ?? null,
     goalType: plan.goalType,
     weeklyBudget: plan.weeklyBudget.toString(),
@@ -62,7 +56,7 @@ function toMealPlanDayDto(
   const mealDtos = meals.map((meal) => toPlannedMealDto(meal, ratings));
   return {
     dayIndex,
-    date: toIsoDate(new Date(weekStartDate.getTime() + dayIndex * MILLISECONDS_PER_DAY)),
+    date: addDaysToIsoDate(utcDateToIsoDate(weekStartDate), dayIndex),
     meals: mealDtos,
     totals: sumNutrition(mealDtos.map((meal) => meal.totals)),
     cost: sumCosts(meals.flatMap((meal) => meal.items.map(calculateItemCost))).toString(),

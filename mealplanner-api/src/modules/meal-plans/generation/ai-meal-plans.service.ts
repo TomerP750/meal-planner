@@ -2,39 +2,41 @@ import {
   addDaysToIsoDate,
   canGenerateWeek,
   isoDateToUtcDate,
-  mealSlotCount,
   mealSlotsForDay,
   utcDateToIsoDate,
 } from '@mealplanner/shared';
 import { AiService } from '@nestjs/ai';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import type { CatalogFood, Prisma } from '../../generated/prisma/client';
-import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithFoods } from '../planner-settings/dto/planner-settings.dto';
-import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
-import type { MealRef, NewMeal } from './dto/meal-item.dto';
-import type { NewMealPlan } from './dto/meal-plan.dto';
+import type { CatalogFood, Prisma } from '../../../generated/prisma/client';
+import { FoodsService } from '../../foods/foods.service';
+import type { PlannerSettingsWithFoods } from '../../planner-settings/dto/planner-settings.dto';
+import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
+import type { MealRef, NewMeal } from '../dto/meal-item.dto';
+import type { NewMealPlan } from '../dto/meal-plan.dto';
 import {
   buildMealTemplatesSchema,
   buildSwappedMealSchema,
   MEAL_TEMPLATES_PER_SLOT,
   type GeneratedMealTemplates,
-  type GenerationSettings,
   type MealPlanPromptInput,
   type MealPreferences,
   type SwappedMeal,
   type SwapPromptInput,
 } from './llm/meal-plan-llm.schemas';
 import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './llm/meal-plan.prompts';
-import { calculatePortions } from './calculations/calculate-portions';
-import { calculateItemNutrition, sumNutrition } from './calculations/calculate-totals';
-import { calculateWeeklyCost, isWithinBudget } from './calculations/calculate-weekly-totals';
-import { buildMealPlanData, toItemSnapshot } from './mappers/meal-plan-builder';
-import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
-import { listMealNames } from './meal-feedback/list-meal-names';
-import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanRow, type MealRow } from './meal-plans.repository';
-import type { MealPlanDto, NutritionTotals } from './meal-plans.schemas';
+import {
+  calculateMealKcalTarget,
+  calculateRestOfDayTotals,
+  calculateSwappedMealKcalTarget,
+} from './calculate-kcal-targets';
+import { calculatePortions } from './calculate-portions';
+import { calculateWeeklyCost, isWithinBudget } from '../totals/calculate-weekly-totals';
+import { buildMealPlanData, toItemSnapshot } from './meal-plan-builder';
+import { toMealPlanDto } from '../meal-plan-dto.mapper';
+import { listMealNames } from '../meal-feedback/list-meal-names';
+import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
+import { MealPlansRepository, type MealPlanRow, type MealRow } from '../meal-plans.repository';
+import type { MealPlanDto } from '../meal-plans.schemas';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
@@ -43,7 +45,6 @@ const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regener
 const WEEK_NOT_OPEN_MESSAGE = 'You can only generate a plan for the current week or the next one';
 const OVER_BUDGET_MESSAGE =
   'We could not find a plan within your weekly budget. Try a higher budget or fewer foods to avoid.';
-const SWAPPED_MEAL_MIN_SHARE = 0.5;
 // Decided 2026-12-21: at most 3 LLM calls per request.
 const MAX_BUDGET_RETRIES = 2;
 const NOT_ENOUGH_FOODS_MESSAGE =
@@ -245,18 +246,6 @@ function assertWeekCanBeGenerated(weekStartDate: string): void {
   }
 }
 
-// Each meal's even share of the daily calories (PRD FR-6).
-function calculateMealKcalTarget(settings: GenerationSettings): number {
-  return settings.targetKcal / mealSlotCount(settings.mealsPerDay, settings.includeSnack);
-}
-
-// What the day still needs, but never under half an even share, so a day whose other
-// meals already reach the target still gets a real meal.
-function calculateSwappedMealKcalTarget(settings: GenerationSettings, restOfDayKcal: number): number {
-  const minimumKcal = calculateMealKcalTarget(settings) * SWAPPED_MEAL_MIN_SHARE;
-  return Math.max(settings.targetKcal - restOfDayKcal, minimumKcal);
-}
-
 // An eaten meal keeps its day and slot, so no new meal goes there.
 function withoutEatenSlots(newMeals: NewMeal[], eatenMeals: MealRow[]): NewMeal[] {
   return newMeals.filter(
@@ -276,13 +265,6 @@ function withoutLikedMeals(preferences: MealPreferences, mealNames: string[]): M
 function listFavoriteFoodNames(offeredFoods: CatalogFood[], settings: PlannerSettingsWithFoods): string[] {
   const favoriteIds = new Set(settings.favoriteCatalogFoods.map(({ id }) => id));
   return offeredFoods.filter(({ id }) => favoriteIds.has(id)).map(({ name }) => name);
-}
-
-function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {
-  const otherItems = plan.plannedMeals
-    .filter(({ id, dayIndex }) => dayIndex === swappedMeal.dayIndex && id !== swappedMeal.id)
-    .flatMap(({ items }) => items);
-  return sumNutrition(otherItems.map(calculateItemNutrition));
 }
 
 // A plan needs at least one protein and one carbohydrate food (PRD FR-5).

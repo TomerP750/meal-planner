@@ -3,16 +3,16 @@ import { FakeModel } from '@nestjs/ai/testing';
 import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
-import { Prisma, type CatalogFood, type PlannedMealItem } from '../../generated/prisma/client';
-import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithFoods } from '../planner-settings/dto/planner-settings.dto';
-import { PlannerSettingsService } from '../planner-settings/planner-settings.service';
+import { Prisma, type CatalogFood, type PlannedMealItem } from '../../../generated/prisma/client';
+import { FoodsService } from '../../foods/foods.service';
+import type { PlannerSettingsWithFoods } from '../../planner-settings/dto/planner-settings.dto';
+import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
-import { toItemSnapshot } from './mappers/meal-plan-builder';
-import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
+import { toItemSnapshot } from './meal-plan-builder';
+import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
+import { MealPlansRepository, type MealPlanRow } from '../meal-plans.repository';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 // 2026-12-20 is a Sunday.

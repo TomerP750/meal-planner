@@ -17,7 +17,7 @@ import { SummaryTiles } from "../components/SummaryTiles";
 import { WeekStrip } from "../components/WeekStrip";
 import { useSelectedDate } from "../hooks/useSelectedDate";
 import { toDashboardData } from "../utils/toDashboardData";
-import { formatDateRange, toIsoDate } from "../utils/formatters";
+import { formatDateRange, toLocalIsoDate } from "../utils/formatters";
 
 const PLANNED_WEEK_TITLE = "Your week is planned";
 const UNPLANNED_WEEK_TITLE = "No plan for this week";
@@ -34,7 +34,7 @@ function WeekPlanSkeleton() {
 
 export default function DashboardPage() {
     // "Today" is the user's local date, so the week flips at their midnight, not the server's.
-    const todayIsoDate = toIsoDate(new Date());
+    const todayIsoDate = toLocalIsoDate(new Date());
     const { selectedDate, selectDate } = useSelectedDate(todayIsoDate);
     const weekStartDate = getWeekStartDate(selectedDate);
     const weekDates = getWeekIsoDates(weekStartDate);

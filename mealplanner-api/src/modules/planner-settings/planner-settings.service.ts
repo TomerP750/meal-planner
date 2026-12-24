@@ -8,6 +8,7 @@ import type {
   TargetsEstimateDto,
   UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
+import { toPlannerSettingsDto } from './planner-settings-dto.mapper';
 import { PlannerSettingsRepository } from './planner-settings.repository';
 import {
   ACTIVITY_FACTORS,
@@ -116,35 +117,4 @@ function assertMacrosMatchKcal({ targetKcal, proteinG, carbsG, fatG }: DailyTarg
   if (!macrosMatchKcal(targetKcal, proteinG, carbsG, fatG)) {
     throw new BadRequestException(MACROS_MISMATCH_MESSAGE);
   }
-}
-
-// Groups the row's columns into the settings sections.
-function toPlannerSettingsDto({
-  goalType,
-  targetKcal,
-  proteinG,
-  carbsG,
-  fatG,
-  mealsPerDay,
-  includeSnack,
-  dietType,
-  varietyStyle,
-  avoidedAllergens,
-  avoidedCatalogFoods,
-  favoriteCatalogFoods,
-  weeklyBudget,
-  isAutoGenerateEnabled,
-}: PlannerSettingsWithFoods): PlannerSettingsDto {
-  return {
-    nutritionTargets: { goalType, targetKcal, proteinG, carbsG, fatG },
-    eatingStyle: { mealsPerDay, includeSnack, dietType, varietyStyle },
-    foodsToAvoid: {
-      allergens: avoidedAllergens,
-      catalogFoodIds: avoidedCatalogFoods.map(({ id }) => id),
-    },
-    favoriteFoodIds: favoriteCatalogFoods.map(({ id }) => id),
-    // Money leaves the API as a decimal string so no precision is lost.
-    weeklyBudget: weeklyBudget.toString(),
-    isAutoGenerateEnabled,
-  };
 }

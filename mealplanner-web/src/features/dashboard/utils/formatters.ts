@@ -25,7 +25,7 @@ export function parseIsoDate(isoDate: string): Date {
 }
 
 /** The local calendar date as YYYY-MM-DD. */
-export function toIsoDate(date: Date): string {
+export function toLocalIsoDate(date: Date): string {
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
     return `${date.getFullYear()}-${month}-${day}`;

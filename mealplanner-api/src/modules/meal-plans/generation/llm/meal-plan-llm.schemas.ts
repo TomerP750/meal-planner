@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { CatalogFood, MealSlot, PlannerSettings, Prisma, VarietyStyle } from '../../../generated/prisma/client';
-import type { NutritionTotals } from '../meal-plans.schemas';
+import type { CatalogFood, MealSlot, PlannerSettings, Prisma, VarietyStyle } from '../../../../generated/prisma/client';
+import type { NutritionTotals } from '../../meal-plans.schemas';
 
 // The contract of the meal plan LLM call: what the prompt is built from, and the shape
 // of the answer.

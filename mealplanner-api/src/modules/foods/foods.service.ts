@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CatalogFood } from '../../generated/prisma/client';
+import { toCatalogFoodDto } from './catalog-food-dto.mapper';
 import { CatalogFoodsRepository, type AllowedFoodsFilter } from './catalog-foods.repository';
 import type { CatalogFoodDto, CatalogFoodsQueryDto } from './foods.schemas';
 
@@ -36,8 +37,4 @@ export class FoodsService {
       throw new BadRequestException('Some foods are not in the catalog');
     }
   }
-}
-
-function toCatalogFoodDto({ id, name, category, dietTypes, allergens }: CatalogFood): CatalogFoodDto {
-  return { id, name, category, dietTypes, allergens };
 }
