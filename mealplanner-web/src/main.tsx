@@ -6,9 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './features/auth/context/AuthContext.tsx'
 import { configureHttpClient } from './shared/api/configureHttpClient.ts'
 import { installAuthHeaderInterceptor } from './features/auth/api/authHeaderInterceptor.ts'
+import { installSessionRefreshInterceptor } from './features/auth/api/sessionRefreshInterceptor.ts'
 
 configureHttpClient()
 installAuthHeaderInterceptor()
+installSessionRefreshInterceptor()
 
 const queryClient = new QueryClient()
 

@@ -1,6 +1,6 @@
 # Meal Planner
 
-> **Status: 🚧 In progress.** The whole API is built, including weekly plan generation by an LLM, regenerate, swap and the budget check. The sign-up, settings and dashboard screens work end to end; connecting the generate, regenerate and swap buttons is next. See [Where it stands](#where-it-stands).
+> **Status: 🚧 In progress.** You can sign up, generate a week of meals with an LLM, regenerate it, swap and rate meals, and tick them as eaten. A saved plans screen is the main feature left, and the app is not deployed yet. See [Where it stands](#where-it-stands).
 
 A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
@@ -24,6 +24,7 @@ So the problem isn't "I need recipes." It is:
 | **The LLM writes the meals, the server owns the numbers** | An LLM is good at proposing meals people would actually eat, and bad at arithmetic. It returns only catalog food ids and rough quantities; the server rejects foods it didn't offer, scales each meal to its calorie share, rounds portions to sensible steps, and calculates every calorie, macro and price itself. |
 | **The budget is a promise, checked by code** | If a generated week costs more than the weekly budget, the LLM is asked again and told what the last week cost, at most twice. If it's still over, nothing is saved and the user is told why. The budget is never raised for them. |
 | **Swap one meal, keep the rest** | Swap writes one new meal for that slot, sized to what the day still needs. Regenerate replaces the week but keeps every meal already ticked as eaten. |
+| **Plans learn from simple feedback** | Users mark favorite foods and like or dislike meals. The next generate, regenerate or swap prompt includes both, so the LLM leans toward what they enjoy and is told not to repeat what they disliked. |
 | **Saved plans are snapshots** | Each planned item copies the food's nutrition and price, so last week's plan keeps its totals even after the catalog or prices change. Totals are calculated from the items, never stored twice. |
 | **Money is never a float** | Prices are `Decimal` in Postgres and travel as decimal strings (`"350.50"`), so costs add up exactly. |
 | **Your entries are never changed for you** | If your calories and macros don't line up (`4P + 4C + 9F` is off by more than 10%), the API rejects them with a clear message. It doesn't "correct" your numbers. |
@@ -46,6 +47,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 **Authentication and security**
 - Short-lived JWT access tokens (15 min) kept in memory in the browser, plus rotating refresh tokens in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/auth`.
 - Refresh tokens live in **Redis** through a custom store. An atomic **Lua script** marks a token as used, so if a stolen token is replayed, only one request wins and the whole sign-in family is revoked. Redis `MULTI` transactions keep multi-key writes all-or-nothing. Only a SHA-256 hash of each token is stored.
+- When the access token expires, the web app refreshes it and retries the failed request once. Requests that fail together share one refresh, because using a refresh token twice would revoke the session.
 - Sign-out ends one device; other devices stay signed in.
 - No account enumeration: wrong password and unknown email answer the same 401 (with a dummy hash check, so timing matches too), sign-out always answers 204, and another user's plan answers 404, not 403.
 - Three rate limiters: per IP, per email + IP on sign-in and sign-up, and per user on the routes that call the paid LLM (`@LlmRateLimit()`, 2 requests per hour per route).
@@ -67,7 +69,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 
 **Testing**
 - End-to-end tests (Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
-- 56 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
+- 83 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
 - The LLM is tested with `@nestjs/ai`'s fake model: no network, no API key. The tests queue its answers and check the prompts it received, so they cover rounding, portion limits, the week rotation, the budget retry and the 422, regenerate keeping eaten meals, and swap sizing.
 - The auth end-to-end tests still run on Jest; moving them is on the list.
 
@@ -82,7 +84,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
 | Testing | Vitest, `@nestjs/ai` fake model, Supertest (e2e still on Jest) |
 
-The architecture diagram is in [`docs/mealplanner-architecture.drawio.png`](docs/mealplanner-architecture.drawio.png).
+The database diagram is in [`docs/database-relations.png`](docs/database-relations.png).
 
 ### Dashboard data flow
 
@@ -98,7 +100,7 @@ meal-planner/
 │   └── test/            # end-to-end tests
 ├── mealplanner-web/     # React app, organised by feature (auth, planner, settings, dashboard, …)
 ├── packages/shared/     # @mealplanner/shared: the API contract both apps use
-├── docs/                # architecture diagram, roadmap, onboarding flow
+├── docs/                # diagrams, roadmap, onboarding flow, deployment plan
 └── PRD.md               # product requirements
 ```
 
@@ -111,9 +113,9 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Auth | `POST auth/sign-up`, `auth/sign-in`, `auth/refresh`, `auth/sign-out` (public) |
 | Account | `GET` / `PATCH` / `DELETE users/me`, `POST users/me/password` |
 | Body measurements | `GET` / `PATCH body-measurements` |
-| Planner settings | `GET` / `PATCH planner/settings`, `POST planner/settings/estimate-targets` (public) |
+| Planner settings | `GET` / `PATCH planner/settings`, `POST` / `DELETE planner/settings/favorite-foods/:catalogFoodId`, `POST planner/settings/estimate-targets` (public) |
 | Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
-| Meal plans | `GET planner/meal-plans` (saved plans), `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed` |
+| Meal plans | `GET planner/meal-plans` (saved plans), `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/rate` (like or dislike) |
 | Meal plans, by LLM (rate limited) | `POST planner/meal-plans` (generate a draft for a week; 409 if it has a plan), `POST :id/regenerate` (keeps eaten meals), `POST :id/meals/:mealId/swap` (409 for an eaten meal); 422 when no plan within budget is found |
 
 ## Where it stands
@@ -126,19 +128,21 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Sign-up wizard (account → body → goal → eating style → foods to avoid → budget) | ✅ Connected to the API |
 | Calorie and macro estimate | ✅ API and wizard |
 | Food catalog (40 seeded foods with allergens, diet types, prices) | ✅ |
-| Saved plans: list, reopen with totals, save, delete, "eaten" checkbox | ✅ API |
 | Dashboard (week by week, today's menu, meal budget, eaten checkbox, copy as text) | ✅ Connected to the API |
-| Plan generation by LLM, regenerate, weekly budget check | ✅ API and unit tests; buttons not connected yet |
-| Swap a meal by LLM | ✅ API and unit tests; button not connected yet |
+| Plan generation by LLM, regenerate, weekly budget check | ✅ API, web and unit tests |
+| Swap a meal by LLM | ✅ API, web and unit tests |
+| Favorite foods and meal ratings, used in the LLM prompts | ✅ API and web |
+| Saved plans: list, reopen, save, delete | 🚧 API done; web screen not built yet (past weeks open from the dashboard) |
 | Automatic weekly generation | ⬜ After the MVP |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
 | Docker Compose for a one-command local run | ✅ (needs an OpenAI API key, see below) |
-| CI, deployment | ⬜ Not started |
+| CI (GitHub Actions: API tests, web lint, builds, Docker image) | ✅ Started by hand |
+| Deployment | ⬜ Planned in [`docs/deployment-plan.md`](docs/deployment-plan.md); the deploy workflow is a skeleton |
 
 ### Next up
 
-1. Connect generate, regenerate and swap in the web app, with loading and error states.
-2. Try generation against the real model and tune the prompt.
+1. Saved plans in the web app: save, list, reopen, delete.
+2. Check the acceptance criteria in the PRD against the running app.
 3. Deploy, then automatic weekly generation.
 
 ## Run with Docker

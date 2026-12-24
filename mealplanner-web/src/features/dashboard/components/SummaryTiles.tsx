@@ -145,7 +145,9 @@ export function SummaryTiles({ data, goalType, isGoalLoading, body, isBodyLoadin
                     {data.mealsPerDay}
                     <span className="text-base font-medium text-muted-foreground">{mealsPerDayLabel}</span>
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">{data.varietyLabel}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {data.dietLabel} · {data.varietyLabel}
+                </p>
             </SummaryTile>
 
             <GoalAndBodyTile goalType={goalType} isGoalLoading={isGoalLoading} body={body} isBodyLoading={isBodyLoading} />

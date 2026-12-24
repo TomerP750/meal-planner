@@ -40,6 +40,7 @@ export type DashboardData = {
     dailyTargets: NutritionTotals;
     mealsPerDay: number;
     includeSnack: boolean;
+    dietLabel: string;
     varietyLabel: string;
     days: DashboardDay[];
 };

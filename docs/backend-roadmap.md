@@ -20,6 +20,9 @@ Last updated: 2026-12-24
     time with `POST` and `DELETE favorite-foods/:catalogFoodId` (204). Picked after sign-up, so not
     in the sign-up body. A food is never on both lists: adding it to one takes it off the other.
     Generate, regenerate and swap prompts ask the LLM to use the favorites it is offered more often.
+- [x] Meal ratings (not in the PRD): `POST api/planner/meal-plans/:id/meals/:mealId/rate` (204)
+  saves a like or dislike by meal name, replacing any earlier one. The most recent likes and
+  dislikes (up to 30 of each) go into the generate, regenerate and swap prompts.
 - [x] Calorie estimate, public, saves nothing (`POST api/planner/settings/estimate-targets`)
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
@@ -58,7 +61,7 @@ Last updated: 2026-12-24
 
 ## Next
 
-1. [ ] **Text export (FR-10), web app only.** Plain text built in the web app (decided
+1. [x] **Text export (FR-10), web app only.** Plain text built in the web app (decided
    2026-12-16): a copy button per meal (`Lunch: <name>` + one
    `- <food>, <quantity> g|unit(s)` line per item, for pasting into a food-logging AI
    reader such as MacroFactor). No export endpoint. A grocery list copy button waits
@@ -76,7 +79,7 @@ Last updated: 2026-12-24
    (409 when the week already has a plan); `POST :id/regenerate` replaces every meal not
    eaten yet with meals named differently (eaten meals stay, and their day and slot get no
    new meal), and makes the plan a draft again.
-   The LLM (Claude Haiku 5.5 via `@nestjs/ai`) writes 2 (meal prep) or 4 (variety)
+   The LLM (OpenAI GPT-6 Luna via `@nestjs/ai`) writes 2 (meal prep) or 4 (variety)
    meal templates per slot; the answer schema is built per request, so only offered food
    ids and the user's slots are allowed. The server scales each meal to an even share of
    the daily calories, rounds to the portion step, clamps to each food's min and max,
@@ -135,7 +138,7 @@ Last updated: 2026-12-24
 
 - [x] Update `PRD.md` (2026-12-21): LLM generation, budget check, swap, regenerate keeping eaten meals, eaten checkbox, copy as text, planner settings, postponed My Foods / My Recipes / grocery list, no tolerances or plan status.
 - [ ] Tests: all unit specs run on Vitest (2026-12-21). Still to move: the auth e2e test, then remove `jest`, `ts-jest` and `@types/jest`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
-- [ ] Docker Compose: pass `ANTHROPIC_API_KEY` to the API container (the API requires it at startup since generation was built), and update the README's Docker section.
+- [x] Docker Compose: `OPENAI_API_KEY` is passed to the API container (the API requires it at startup), and the README's Docker section covers it.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
 
@@ -146,5 +149,5 @@ Last updated: 2026-12-24
 | Activity factors | estimate (built with defaults) | 1.2 / 1.375 / 1.55 / 1.725 / 1.9, version `activity-v1` |
 | Default macro split | estimate (built with defaults) | protein 1.8 g/kg, fat 25% of kcal, carbs the rest |
 | Weekly budget as a hard check | Next 2, 3 | building it hard (2026-12-21): over budget → retry with feedback → 422; may be softened later (plan kept, cost shown against the budget) |
-| LLM provider and model | Next 2, 3 | decided 2026-12-21: the cheapest, Claude Haiku 5.5 (`claude-haiku-5-5`) only, via `@nestjs/ai` |
+| LLM provider and model | Next 2, 3 | OpenAI GPT-6 Luna (`gpt-6-luna`) only, via `@nestjs/ai` and `@ai-sdk/openai` |
 | Generation retry limit | Next 2, 3 | decided 2026-12-21: 2 retries per request (at most 3 LLM calls), separate from the rate limit of 2 requests per user per hour |

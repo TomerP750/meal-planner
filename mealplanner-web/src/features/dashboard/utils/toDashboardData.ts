@@ -1,5 +1,5 @@
 import type { MealPlanDayDto, MealPlanDto, PlannedMealDto, PlannedMealItemDto } from "@mealplanner/shared";
-import { VARIETY_OPTIONS } from "../../planner/shared/constants/optionLabels";
+import { DIET_OPTIONS, VARIETY_OPTIONS } from "../../planner/shared/constants/optionLabels";
 import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
 import type { DashboardData, DashboardDay, DashboardMeal, DashboardMealItem } from "../types/dashboard";
 
@@ -53,6 +53,7 @@ export function toDashboardData(mealPlan: MealPlanDto): DashboardData {
         dailyTargets: mealPlan.targets,
         mealsPerDay: mealPlan.mealsPerDay,
         includeSnack: mealPlan.includeSnack,
+        dietLabel: DIET_OPTIONS[mealPlan.dietType].label,
         varietyLabel: VARIETY_OPTIONS[mealPlan.varietyStyle].label,
         days: mealPlan.days.map(toDashboardDay),
     };

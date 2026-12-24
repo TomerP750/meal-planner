@@ -5,11 +5,11 @@ import axios from "axios";
 import type { AuthDto, SignInDto, SignUpDto, UserDto } from "@mealplanner/shared";
 import authService from "../api/authService";
 import { accessTokenStore } from "../utils/accessTokenStore";
+import { endSession } from "../utils/endSession";
 import { sessionHintStore } from "../utils/sessionHintStore";
 
 const USER_QUERY_KEY = ["auth", "user"] as const;
 const UNAUTHORIZED_STATUS = 401;
-const SIGN_IN_PATH = "/auth/sign-in";
 
 type AuthState = {
     user: UserDto | null;
@@ -73,10 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 // Signing out locally must still happen; the server's session expires on its own.
                 console.error(error);
             } finally {
-                accessTokenStore.remove();
-                sessionHintStore.clear();
-                // A full reload, not navigate(): it wipes the query cache and all other in-memory state at once.
-                window.location.assign(SIGN_IN_PATH);
+                endSession();
             }
         },
     };
