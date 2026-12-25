@@ -42,27 +42,29 @@ export function buildMealPlanData({
 }
 
 /**
- * Lays the meals out over the week: for each slot, day d gets that slot's meal number
- * d mod n (n = the slot's meals), so the meals rotate in the order the LLM wrote them.
+ * Lays the meals out over the week: for each mealtime, day d gets that mealtime's meal number
+ * d mod n (n = the mealtime's meals), so the meals rotate in the order the LLM wrote them.
  */
 export function layOutWeek(mealsWithPortions: MealWithPortions[]): CreateMealData[] {
-  const mealsBySlot = groupBySlot(mealsWithPortions);
+  const mealsByMealTime = groupByMealTime(mealsWithPortions);
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => dayIndex);
   return days.flatMap((dayIndex) =>
-    [...mealsBySlot.values()].map((slotMeals) => toPlannedMeal(slotMeals[dayIndex % slotMeals.length], dayIndex)),
+    [...mealsByMealTime.values()].map((mealsToRotate) =>
+      toPlannedMeal(mealsToRotate[dayIndex % mealsToRotate.length], dayIndex),
+    ),
   );
 }
 
-function groupBySlot(mealsWithPortions: MealWithPortions[]): Map<MealWithPortions['slot'], MealWithPortions[]> {
-  const mealsBySlot = new Map<MealWithPortions['slot'], MealWithPortions[]>();
+function groupByMealTime(mealsWithPortions: MealWithPortions[]): Map<MealWithPortions['mealTime'], MealWithPortions[]> {
+  const mealsByMealTime = new Map<MealWithPortions['mealTime'], MealWithPortions[]>();
   for (const meal of mealsWithPortions) {
-    mealsBySlot.set(meal.slot, [...(mealsBySlot.get(meal.slot) ?? []), meal]);
+    mealsByMealTime.set(meal.mealTime, [...(mealsByMealTime.get(meal.mealTime) ?? []), meal]);
   }
-  return mealsBySlot;
+  return mealsByMealTime;
 }
 
-function toPlannedMeal({ slot, name, items }: MealWithPortions, dayIndex: number): CreateMealData {
-  return { dayIndex, slot, name, items: items.map(toItemSnapshot) };
+function toPlannedMeal({ mealTime, name, items }: MealWithPortions, dayIndex: number): CreateMealData {
+  return { dayIndex, mealTime, name, items: items.map(toItemSnapshot) };
 }
 
 /** Copies the catalog food into the item, so later catalog changes never alter the plan. */

@@ -1,43 +1,33 @@
 import type { CatalogFood } from '../../../../generated/prisma/client';
-import type { GeneratedMealTemplate } from '../../ai/meal-plan-llm.schemas';
+import type { GeneratedMeal } from '../../ai/meal-plan-llm.schemas';
 import { calculateMealItemNutritionValues, sumNutritionValues } from './calculate-totals';
 import { toItemSnapshot } from '../meal-plan-builder';
 
-/** One food of a meal and its calculated quantity, with the catalog row its snapshot will be taken from. */
 export type MealPortion = { food: CatalogFood; quantity: number };
 
-/** A meal template whose quantities are practical portions sized to the meal's calorie share. */
-export type MealWithPortions = Pick<GeneratedMealTemplate, 'slot' | 'name'> & { items: MealPortion[] };
+export type MealWithPortions = Pick<GeneratedMeal, 'mealTime' | 'name'> & { items: MealPortion[] };
 
-/** What the portions are calculated from: the offered foods and each meal's calorie share. */
 type PortionTargets = {
   foods: CatalogFood[];
   mealKcalTarget: number;
 };
 
-/**
- * Sizes every meal to its calorie share. The LLM's quantities are rough, so each meal is
- * scaled by one factor (keeping the model's mix of foods), then every quantity is
- * rounded to its food's portion step and kept between its min and max portion. Clamping
- * can leave a meal off its share; the plan shows each day's totals next to the targets.
- * @throws Error when a template names a food that is not in `foods`; the answer schema
- * allows only offered ids, so this means a bug in the caller.
- */
-export function calculatePortions(templates: GeneratedMealTemplate[],{ foods, mealKcalTarget }: PortionTargets,
+
+export function calculatePortions(generatedMeals: GeneratedMeal[], { foods, mealKcalTarget }: PortionTargets,
 ): MealWithPortions[] {
   const foodsById = new Map(foods.map((food) => [food.id, food]));
-  return templates.map((template) => calculateMealPortions(template, foodsById, mealKcalTarget));
+  return generatedMeals.map((generatedMeal) => calculateMealPortions(generatedMeal, foodsById, mealKcalTarget));
 }
 
 function calculateMealPortions(
-  { slot, name, items }: GeneratedMealTemplate,
+  { mealTime, name, items }: GeneratedMeal,
   foodsById: Map<string, CatalogFood>,
   mealKcalTarget: number,
 ): MealWithPortions {
   const suggestedItems = items.map(({ foodId, quantity }) => ({ food: findFood(foodsById, foodId), quantity }));
   const scale = calculateScale(suggestedItems, mealKcalTarget);
   return {
-    slot,
+    mealTime,
     name,
     items: suggestedItems.map(({ food, quantity }) => ({ food, quantity: roundAndClampPortion(food, quantity * scale) })),
   };

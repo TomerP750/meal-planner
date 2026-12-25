@@ -56,8 +56,8 @@ export const ALLERGENS = [
 ] as const;
 export type Allergen = (typeof ALLERGENS)[number];
 
-// Time-of-day slots, in day order. See mealSlotsForDay for which a day uses.
-export const MEAL_SLOTS = [
+// Mealtimes, in day order. See mealTimesForDay for which a day uses.
+export const MEAL_TIMES = [
   'BREAKFAST',
   'MID_MORNING',
   'LUNCH',
@@ -66,7 +66,7 @@ export const MEAL_SLOTS = [
   'EVENING',
   'SNACK',
 ] as const;
-export type MealSlot = (typeof MEAL_SLOTS)[number];
+export type MealTime = (typeof MEAL_TIMES)[number];
 
 export const MEAL_RATINGS = ['LIKE', 'DISLIKE', 'NEUTRAL'] as const;
 export type MealRating = (typeof MEAL_RATINGS)[number];

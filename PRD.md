@@ -48,7 +48,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - Seven-day plan generation by an LLM, with portions, nutrition, and cost calculated and checked by the server.
 - Daily totals compared with targets, and weekly cost compared with budget.
 - **Regenerate** a plan, keeping the meals already eaten.
-- **Swap a meal:** the LLM writes one new meal for that slot.
+- **Swap a meal:** the LLM writes one new meal for that mealtime.
 - **"Eaten" checkbox** on each meal.
 - **Copy as text:** each meal as plain text for pasting into a tracker.
 - Saving and reopening plans.
@@ -87,7 +87,7 @@ Every onboarding setting can be edited later from the settings screens.
 ### D. Swap a meal
 
 1. In a plan, the user selects a meal that is not eaten yet and chooses "Swap."
-2. The LLM writes one new meal for the same slot, different from the one it replaces. The server sizes it to the calories the day still needs, counting the day's other meals.
+2. The LLM writes one new meal for the same mealtime, different from the one it replaces. The server sizes it to the calories of the meal it replaces.
 3. The new meal replaces the old one in place. The day's other meals are not changed, and the plan shows the new day and week totals.
 
 ### E. Track and export
@@ -162,16 +162,16 @@ The original study developed this equation using adults aged 19–78. Support th
 - **Per-meal budget guide:** the LLM is told each meal's even share of the weekly budget (`weekly budget ÷ 7 ÷ meals per day`, with the snack counted as a meal). The share is a guide, not a cap: a meal or a day may cost more or less than its share.
 - **Cost basis: food eaten.** Plan cost is the quantity of each food used across all planned meals × its estimated catalog price. Label it as an estimate based on food eaten. Package rounding, store totals, and delivery charges are out of scope.
 - Keep full precision during calculation (exact decimals, never floating point) and round only displayed values.
-- **The weekly budget is a hard check on generate and regenerate.** The unrounded weekly cost of a stored plan must not exceed it; on regenerate, the eaten meals that stay count toward that cost.
+- **The weekly budget is a hard check on generate, regenerate, and swap.** The unrounded weekly cost of a stored plan must not exceed it; on regenerate, the eaten meals that stay count toward that cost.
 - When a generated week is over budget, ask the LLM again, telling it the last week's cost, at most two more times. If every attempt is over budget, store nothing and say so (for example "We could not find a plan within your weekly budget. Try a higher budget or fewer foods to avoid."). Never raise the budget automatically, and do not claim no plan exists just because the search failed.
-- A swap is not checked against the budget; the plan shows the week's cost after it.
+- **A swap has the same hard check:** the week's cost with the new meal must not exceed the plan's weekly budget. When it does, ask the LLM again, telling it that cost, at most two more times, then refuse the swap and leave the plan unchanged.
 
 ### FR-5: Food catalog and foods to avoid
 
-- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the meal slots each food suits, the diet types it fits, an estimated ILS price with the quantity it is for, and a portion step with minimum and maximum portions.
+- Provide a seeded food catalog with name, category (protein, carbohydrate, dairy, fat, fruit/vegetable, other), nutrition per 100 g or per unit, the mealtimes each food suits, the diet types it fits, an estimated ILS price with the quantity it is for, and a portion step with minimum and maximum portions.
 - Tag each catalog food with the allergen groups it contains: gluten, milk, eggs, peanuts, tree nuts, fish, shellfish, soy, sesame.
 - **Foods to avoid:** store the allergen groups and individual catalog foods the user avoids. Generation never offers a food that contains an avoided allergen or is avoided by name. Like diet type, this is a planning filter based on catalog tags, not an allergy or medical guarantee; the screen says so.
-- **Meal slots** are times of day: breakfast, mid-morning (about 10:30), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's slots follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack slot.
+- **Mealtimes** are times of day: breakfast, mid-morning (about 10:30), lunch, afternoon (about 16:00), dinner, evening, and snack. A day's mealtimes follow from meals per day: 3 meals = breakfast, lunch, dinner; 4 adds afternoon; 5 adds mid-morning; 6 adds evening. The optional snack is the snack mealtime.
 - **Diet type:** the food catalog shows only foods that fit the user's diet type. Generation never offers a food that conflicts with it. Diet type is a preference filter, not an allergy or medical guarantee.
 - The foods a plan may use are every catalog food that fits the user's diet type and is not avoided. Users don't build the list item by item.
 - Require those foods to include at least one protein-category food and one carbohydrate-category food before generation; otherwise answer with a clear message to avoid fewer foods.
@@ -182,10 +182,10 @@ The original study developed this equation using adults aged 19–78. Support th
 - Each plan contains seven days. Each day follows the user's day structure: 3–6 meals plus an optional snack.
 - A meal is a named combination of catalog foods with portions, typically one protein source with a carbohydrate source and optional extras, suited to its time of day.
 - **Who does what:** the LLM picks foods and writes a short dish name for each meal, using structured output. It returns only catalog food ids and rough quantities. The server checks the answer, sizes every portion, and calculates all nutrition and cost itself from the catalog.
-- **Answer checks:** the answer schema is built for each request, so it allows only the food ids that were offered and the user's own slots, and requires exactly the right number of meals per slot. An answer that does not match is rejected.
-- **Variety style:** the LLM writes a small set of meals per slot, and the server rotates them over the seven days in order:
-  - *Meal-prep friendly:* 2 meals per slot.
-  - *Some variety:* 4 meals per slot.
+- **Answer checks:** the answer schema is built for each request, so it allows only the food ids that were offered and the user's own mealtimes, and requires exactly the right number of meals per mealtime. An answer that does not match is rejected.
+- **Variety style:** the LLM writes a small set of meals per mealtime, and the server rotates them over the seven days in order:
+  - *Meal-prep friendly:* 2 meals per mealtime.
+  - *Some variety:* 4 meals per mealtime.
 - **Meal shares:** every meal, the snack included, takes an even share of the day's calories. The server scales each meal by one factor to reach its share, keeping the LLM's mix of foods.
 - **Practical portions:** each quantity is rounded to its food's portion step (for example 25 g for chicken, 20 g for rice, whole eggs) and kept between that food's minimum and maximum. Rounding and limits can leave a day somewhat off its targets; the plan shows each day's totals next to the targets rather than marking days as passing or failing.
 - **Budget:** see FR-4.
@@ -196,14 +196,14 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - The LLM never sets nutrition values or prices, and its quantities are only a starting point that the server rescales, rounds, and limits.
 - Any food id the LLM was not offered is rejected.
-- Send the LLM only what it needs: the plan settings (targets, meals per day, snack, diet type, variety style, budget), the offered foods' nutrition, prices and portion limits, and, when regenerating or swapping, the meal names to avoid or the rest of the day's totals.
+- Send the LLM only what it needs: the plan settings (targets, meals per day, snack, diet type, variety style, budget), the offered foods' nutrition, prices and portion limits, and, when regenerating or swapping, the meal names to avoid or the replaced meal's nutrition.
 - Never log or return the API key or a raw provider error.
 
 ### FR-8: Swap a meal
 
 - Users can swap any meal not marked as eaten, in a draft or saved plan. An eaten meal cannot be swapped, including one ticked while the swap is running.
-- The LLM writes one new meal for the same slot, told the meal it replaces and the rest of that day's totals. There is no list of alternatives and the user does not pick foods.
-- The new meal's calorie target is what the day still needs (the daily target minus the day's other meals), never under half an even share. Targets come from the plan's own settings snapshot; foods come from the user's current settings, so a food they avoid now is never offered.
+- The LLM writes one new meal for the same mealtime, told the name, calories, and macros of the meal it replaces. There is no list of alternatives and the user does not pick foods.
+- The new meal's calorie target is the replaced meal's calories, and the LLM is asked to match its macros. Portion rounding and limits can leave a small difference. Foods come from the user's current settings, so a food they avoid now is never offered.
 - The day's other meals are not rebalanced. The plan's totals are recalculated from the items.
 
 ### FR-9: Eaten checkbox
@@ -263,9 +263,9 @@ Each meal's share is 800 kcal. The LLM suggests a lunch of 150 g chicken breast 
 | User | ID, first and last name, email, password hash, role, avatar link. |
 | BodyMeasurements | User ID (one per user), height, weight, age, activity level, equation option (all required). |
 | PlannerSettings | User ID (one per user): goal type, daily calories and macros, diet type, meals per day (3–6), snack enabled, variety style, weekly budget (ILS), avoided allergen groups, avoided catalog foods, automatic weekly generation on or off. |
-| CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable slots, diet types it fits, allergen groups, estimated price and its quantity, portion step and limits. |
+| CatalogFood | ID, name, category, nutrition basis (per 100 g or per unit), nutrition values, suitable mealtimes, diet types it fits, allergen groups, estimated price and its quantity, portion step and limits. |
 | MealPlan | ID, owner ID, week start date (one per user per week), saved time (empty for a draft), settings snapshot (goal, targets, budget, structure, diet, variety). |
-| PlannedMeal | Plan ID, day index (0 = Sunday), slot, LLM name, eaten flag. |
+| PlannedMeal | Plan ID, day index (0 = Sunday), mealtime, LLM name, eaten flag. |
 | PlannedMealItem | Planned meal ID, optional catalog food ID, food snapshot (name, category, nutrition basis and values, price and its quantity), quantity. |
 
 Calculations use a consistent quantity basis. The food catalog is maintained as seed data, and no admin interface is required.
@@ -288,11 +288,11 @@ Calculations use a consistent quantity basis. The food catalog is maintained as 
 3. **Nutrition:** Recalculating nutrition from a plan's items matches the displayed totals to display rounding.
 4. **Budget:** A stored generated or regenerated plan's unrounded weekly cost does not exceed the budget. A week that stays over budget after the retries is not stored and the user is told why.
 5. **Allowed foods only:** Every food in a plan fits the user's diet type and contains no avoided allergen or avoided food.
-6. **Variety:** Meal-prep friendly plans use 2 meals per slot, some-variety plans 4, rotated so no slot repeats on consecutive days.
+6. **Variety:** Meal-prep friendly plans use 2 meals per mealtime, some-variety plans 4, rotated so no mealtime repeats on consecutive days.
 7. **Portions:** Every quantity is a multiple of its food's portion step and within its minimum and maximum.
 8. **Estimation:** Given complete valid measurements, the method returns a reproducible estimate and editable macro suggestions.
-9. **Swap:** A swap replaces only that meal, in the same slot. An eaten meal cannot be swapped.
-10. **Regenerate:** Regenerating keeps every eaten meal and replaces all the others; no slot ends up with two meals.
+9. **Swap:** A swap replaces only that meal, in the same mealtime. An eaten meal cannot be swapped.
+10. **Regenerate:** Regenerating keeps every eaten meal and replaces all the others; no mealtime ends up with two meals.
 11. **Copy as text:** A copied meal contains its name and every food and quantity.
 12. **LLM safety:** Nutrition and cost always come from the catalog, never from the LLM, and an offered-foods-only answer schema is enforced.
 13. **Persistence:** A reopened plan keeps its meals, portions, targets, and costs even after catalog prices or profile measurements change.
@@ -304,16 +304,16 @@ Calculations use a consistent quantity basis. The food catalog is maintained as 
 | Decision | Alternatives considered | Why |
 | --- | --- | --- |
 | The LLM writes the meals, the server owns the numbers | A code heuristic picks foods; the LLM writes the whole plan with nutrition | An LLM proposes meals people would actually eat; a heuristic gives odd combinations. But LLMs are unreliable at arithmetic and prices, so the server sizes portions and calculates nutrition and cost from the catalog. |
-| LLM writes a few meal templates per slot; the server lays out the week | The LLM writes all 7 days | Fewer tokens, faster, cheaper, and the variety rule is enforced by code instead of hoped for. |
+| LLM writes a few meal templates per mealtime; the server lays out the week | The LLM writes all 7 days | Fewer tokens, faster, cheaper, and the variety rule is enforced by code instead of hoped for. |
 | Cheapest suitable model (OpenAI GPT-6 Luna), bounded retries, rate limits | A larger model; unlimited retries | Meal ideas don't need a frontier model; the server does the hard part. Bounds keep cost and wait time predictable. |
 | Weekly budget as a hard check with retry | Budget as a guide only; a code optimizer | The budget is the product's main promise. Telling the LLM the last cost usually fixes an over-budget week; failing clearly is better than a plan the user can't afford. |
 | No day tolerances or plan status | Mark days as meeting or missing ±10% / ±20% tolerances | Showing totals next to targets is honest and simpler; a pass/fail label added little and failed plans for small rounding gaps. |
 | Per-meal budget share as a guide, weekly total as the hard limit | Hard cap per meal | Some meals cost more by nature (a chicken dinner against an oat breakfast). |
-| Swap writes one new meal, no rebalancing | A list of alternatives; rebalancing the rest of the day | One button, one result, and the day's other meals stay as the user planned them. The new meal is sized to what the day still needs. |
+| Swap writes one new meal, no rebalancing | A list of alternatives; rebalancing the rest of the day | One button, one result, and the day's other meals stay as the user planned them. The new meal is sized to the calories of the one it replaces. |
 | Regenerate keeps eaten meals | Replace everything; refuse once a meal is eaten | Fits mid-week use: what was eaten stays, the rest of the week is new. |
 | Catalog foods at estimated prices | Users' own prices (My Foods); live prices | Rough prices are enough for a personal planner and keep onboarding short. Own prices and recipes are postponed. |
 | Onboarding asks what to avoid, not what to include | User picks every food they eat | Most people only need to name a few allergens or dislikes; everything else that fits their diet is available. |
-| Even calorie share per meal | Macro emphasis per meal slot | Fewer onboarding choices and a simpler generator. |
+| Even calorie share per meal | Macro emphasis per mealtime | Fewer onboarding choices and a simpler generator. |
 | Weekly cycle with optional automatic generation | Manual generation only | Matches weekly shopping. Users who keep the same settings skip a step each week. |
 | Cost based on food eaten | Cost of full packages bought | Simpler and needs no package data. |
 | Required onboarding | Ask for settings on every plan | The planner needs preferences up front. After onboarding, generating is one click. |

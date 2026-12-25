@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { mealSlotCount, moneySchema, type EatingStyleDto, type PlannerSettingsDto } from "@mealplanner/shared";
+import { mealTimeCount, moneySchema, type EatingStyleDto, type PlannerSettingsDto } from "@mealplanner/shared";
 
 /** Any form that holds the budget at `weeklyBudget`; it reads meals per day from `eatingStyle`. */
 type WeeklyBudgetFormSlice = Pick<PlannerSettingsDto, "weeklyBudget"> & { eatingStyle: EatingStyleDto };
@@ -27,7 +27,7 @@ export function WeeklyBudgetField() {
     const parsedAmount = moneySchema.safeParse(weeklyBudget);
     const weekly = parsedAmount.success ? Number(parsedAmount.data) : 0;
     // The snack counts as a meal (PRD: weekly budget ÷ 7 ÷ meals per day).
-    const mealsPerWeek = 7 * mealSlotCount(mealsPerDay, includeSnack);
+    const mealsPerWeek = 7 * mealTimeCount(mealsPerDay, includeSnack);
 
     return (
         <div className="flex flex-col gap-6">

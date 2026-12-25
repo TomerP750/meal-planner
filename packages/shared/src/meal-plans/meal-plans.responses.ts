@@ -3,7 +3,7 @@ import type {
   FoodCategory,
   GoalType,
   MealRating,
-  MealSlot,
+  MealTime,
   NutritionBasis,
   VarietyStyle,
 } from '../planner/enums';
@@ -44,7 +44,7 @@ export type PlannedMealItemDto = {
 
 export type PlannedMealDto = {
   id: string;
-  slot: MealSlot;
+  mealTime: MealTime;
   name: string | null;
   /** The "eaten" checkbox. */
   isConsumed: boolean;

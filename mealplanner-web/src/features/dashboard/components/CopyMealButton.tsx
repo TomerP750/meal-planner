@@ -4,14 +4,14 @@ import { CopyTextButton } from "./CopyTextButton";
 
 type CopyMealButtonProps = {
     meal: DashboardMeal;
-    slotLabel: string;
+    mealTimeLabel: string;
 };
 
-export function CopyMealButton({ meal, slotLabel }: CopyMealButtonProps) {
+export function CopyMealButton({ meal, mealTimeLabel }: CopyMealButtonProps) {
     return (
         <CopyTextButton
             getText={() => buildMealCopyText(meal)}
-            accessibleLabel={`Copy ${slotLabel.toLowerCase()} as text`}
+            accessibleLabel={`Copy ${mealTimeLabel.toLowerCase()} as text`}
             copiedAnnouncement="Meal copied"
         />
     );

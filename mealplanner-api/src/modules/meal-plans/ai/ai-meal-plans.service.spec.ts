@@ -8,7 +8,7 @@ import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
-import type { GeneratedMealTemplates } from './meal-plan-llm.schemas';
+import type { GeneratedMeal } from './meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './meal-plan.prompts';
 import { toItemSnapshot } from '../utils/meal-plan-builder';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
@@ -55,7 +55,7 @@ const chicken: CatalogFood = {
   proteinG: 31,
   carbsG: 0,
   fatG: 3.6,
-  slots: ['LUNCH', 'DINNER'],
+  mealTimes: ['LUNCH', 'DINNER'],
   dietTypes: ['OMNIVORE'],
   allergens: [],
   estimatedPrice: new Prisma.Decimal('40.00'),
@@ -74,7 +74,7 @@ const rice: CatalogFood = {
   proteinG: 7,
   carbsG: 79,
   fatG: 0.6,
-  slots: ['LUNCH', 'DINNER'],
+  mealTimes: ['LUNCH', 'DINNER'],
   dietTypes: ['OMNIVORE', 'VEGETARIAN', 'VEGAN'],
   allergens: [],
   estimatedPrice: new Prisma.Decimal('9.00'),
@@ -93,7 +93,7 @@ const eggs: CatalogFood = {
   proteinG: 6.3,
   carbsG: 0.4,
   fatG: 4.8,
-  slots: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'SNACK'],
+  mealTimes: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'SNACK'],
   dietTypes: ['OMNIVORE', 'VEGETARIAN'],
   allergens: ['EGGS'],
   estimatedPrice: new Prisma.Decimal('14.00'),
@@ -112,7 +112,7 @@ const oats: CatalogFood = {
   proteinG: 16.9,
   carbsG: 66,
   fatG: 6.9,
-  slots: ['BREAKFAST', 'MID_MORNING'],
+  mealTimes: ['BREAKFAST', 'MID_MORNING'],
   dietTypes: ['OMNIVORE', 'VEGETARIAN', 'VEGAN'],
   allergens: ['GLUTEN'],
   estimatedPrice: new Prisma.Decimal('12.00'),
@@ -149,7 +149,7 @@ function plannedItem(plannedMealId: string, food: CatalogFood, quantity: number)
 }
 
 // A saved plan with two named meals (one already eaten) and one meal without a name.
-// Sunday's breakfast (677 kcal) and dinner (927 kcal) leave about 800 kcal for lunch.
+// Sunday's lunch is 803 kcal.
 const savedMealPlanWithMeals: MealPlanEntity = {
   ...existingMealPlan,
   savedAt: new Date('2026-12-19T12:00:00.000Z'),
@@ -158,7 +158,7 @@ const savedMealPlanWithMeals: MealPlanEntity = {
       id: '00000000-0000-4000-8000-000000000402',
       mealPlanId: existingMealPlan.id,
       dayIndex: 0,
-      slot: 'BREAKFAST',
+      mealTime: 'BREAKFAST',
       name: 'Old oatmeal bowl',
       isConsumed: true,
       items: [
@@ -170,16 +170,19 @@ const savedMealPlanWithMeals: MealPlanEntity = {
       id: '00000000-0000-4000-8000-000000000403',
       mealPlanId: existingMealPlan.id,
       dayIndex: 0,
-      slot: 'LUNCH',
+      mealTime: 'LUNCH',
       name: 'Old chicken wrap',
       isConsumed: false,
-      items: [],
+      items: [
+        plannedItem('00000000-0000-4000-8000-000000000403', chicken, 225),
+        plannedItem('00000000-0000-4000-8000-000000000403', rice, 120),
+      ],
     },
     {
       id: '00000000-0000-4000-8000-000000000404',
       mealPlanId: existingMealPlan.id,
       dayIndex: 0,
-      slot: 'DINNER',
+      mealTime: 'DINNER',
       name: null,
       isConsumed: false,
       items: [
@@ -190,11 +193,11 @@ const savedMealPlanWithMeals: MealPlanEntity = {
   ],
 };
 
-// A valid answer for the settings above: 2 meals for each of the 3 slots, offered foods only.
-const validMealTemplates: GeneratedMealTemplates = {
+// A valid answer for the settings above: 2 meals for each of the 3 mealtimes, offered foods only.
+const validMealTemplates: { meals: GeneratedMeal[] } = {
   meals: [
     {
-      slot: 'BREAKFAST',
+      mealTime: 'BREAKFAST',
       name: 'Oatmeal with eggs',
       items: [
         { foodId: OATS_ID, quantity: 60 },
@@ -202,7 +205,7 @@ const validMealTemplates: GeneratedMealTemplates = {
       ],
     },
     {
-      slot: 'BREAKFAST',
+      mealTime: 'BREAKFAST',
       name: 'Egg and oat pancakes',
       items: [
         { foodId: EGGS_ID, quantity: 3 },
@@ -210,7 +213,7 @@ const validMealTemplates: GeneratedMealTemplates = {
       ],
     },
     {
-      slot: 'LUNCH',
+      mealTime: 'LUNCH',
       name: 'Chicken rice bowl',
       items: [
         { foodId: CHICKEN_ID, quantity: 150 },
@@ -218,7 +221,7 @@ const validMealTemplates: GeneratedMealTemplates = {
       ],
     },
     {
-      slot: 'LUNCH',
+      mealTime: 'LUNCH',
       name: 'Egg fried rice',
       items: [
         { foodId: RICE_ID, quantity: 80 },
@@ -226,7 +229,7 @@ const validMealTemplates: GeneratedMealTemplates = {
       ],
     },
     {
-      slot: 'DINNER',
+      mealTime: 'DINNER',
       name: 'Grilled chicken with rice',
       items: [
         { foodId: CHICKEN_ID, quantity: 200 },
@@ -234,7 +237,7 @@ const validMealTemplates: GeneratedMealTemplates = {
       ],
     },
     {
-      slot: 'DINNER',
+      mealTime: 'DINNER',
       name: 'Chicken and egg rice plate',
       items: [
         { foodId: CHICKEN_ID, quantity: 125 },
@@ -246,14 +249,14 @@ const validMealTemplates: GeneratedMealTemplates = {
 };
 
 // A week of rice and oats only, far under a 100 ILS budget.
-const cheapMealTemplates: GeneratedMealTemplates = {
+const cheapMealTemplates: { meals: GeneratedMeal[] } = {
   meals: [
-    { slot: 'BREAKFAST', name: 'Plain oatmeal', items: [{ foodId: OATS_ID, quantity: 80 }] },
-    { slot: 'BREAKFAST', name: 'Oat porridge', items: [{ foodId: OATS_ID, quantity: 90 }] },
-    { slot: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
-    { slot: 'LUNCH', name: 'Steamed rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
-    { slot: 'DINNER', name: 'Rice bowl', items: [{ foodId: RICE_ID, quantity: 150 }] },
-    { slot: 'DINNER', name: 'Boiled rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
+    { mealTime: 'BREAKFAST', name: 'Plain oatmeal', items: [{ foodId: OATS_ID, quantity: 80 }] },
+    { mealTime: 'BREAKFAST', name: 'Oat porridge', items: [{ foodId: OATS_ID, quantity: 90 }] },
+    { mealTime: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
+    { mealTime: 'LUNCH', name: 'Steamed rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
+    { mealTime: 'DINNER', name: 'Rice bowl', items: [{ foodId: RICE_ID, quantity: 150 }] },
+    { mealTime: 'DINNER', name: 'Boiled rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
   ],
 };
 
@@ -437,14 +440,14 @@ describe('AiMealPlansService', () => {
       });
     });
 
-    it("should rotate each slot's meals over 7 days when the LLM writes 2 meals per slot", async () => {
+    it("should rotate each mealtime's meals over 7 days when the LLM writes 2 meals per mealtime", async () => {
       fakeModel.reply({ object: validMealTemplates });
 
       await service.generate(USER_ID, WEEK_START_DATE);
 
       const { plannedMeals } = storedPlanData();
       expect(plannedMeals).toHaveLength(7 * 3);
-      const breakfastNames = plannedMeals.filter(({ slot }) => slot === 'BREAKFAST').map(({ name }) => name);
+      const breakfastNames = plannedMeals.filter(({ mealTime }) => mealTime === 'BREAKFAST').map(({ name }) => name);
       expect(breakfastNames).toEqual([
         'Oatmeal with eggs',
         'Egg and oat pancakes',
@@ -463,7 +466,7 @@ describe('AiMealPlansService', () => {
 
       // 2400 kcal / 3 meals = 800 kcal. 150 g chicken + 80 g rice = 535.5 kcal, so ×1.49:
       // 224 g chicken → 225 (step 25), 119.5 g rice → 120 (step 20).
-      const sundayLunch = storedPlanData().plannedMeals.find(({ dayIndex, slot }) => dayIndex === 0 && slot === 'LUNCH');
+      const sundayLunch = storedPlanData().plannedMeals.find(({ dayIndex, mealTime }) => dayIndex === 0 && mealTime === 'LUNCH');
       expect(sundayLunch?.items).toEqual([
         expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 225 }),
         expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 120 }),
@@ -477,7 +480,7 @@ describe('AiMealPlansService', () => {
 
       // 60 g oats + 2 eggs = 377.4 kcal, so ×2.12: 127 g oats → max 100, 4.2 eggs → 4.
       const sundayBreakfast = storedPlanData().plannedMeals.find(
-        ({ dayIndex, slot }) => dayIndex === 0 && slot === 'BREAKFAST',
+        ({ dayIndex, mealTime }) => dayIndex === 0 && mealTime === 'BREAKFAST',
       );
       expect(sundayBreakfast?.items).toEqual([
         expect.objectContaining({ catalogFoodId: OATS_ID, quantity: 100 }),
@@ -598,7 +601,7 @@ describe('AiMealPlansService', () => {
       expect(mealPlansRepository.create).not.toHaveBeenCalled();
     });
 
-    it('should create no meal for the day and slot of an eaten meal when regenerating', async () => {
+    it('should create no meal for the day and mealtime of an eaten meal when regenerating', async () => {
       // Sunday's breakfast is eaten in savedMealPlanWithMeals.
       mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
       fakeModel.reply({ object: validMealTemplates });
@@ -608,9 +611,9 @@ describe('AiMealPlansService', () => {
       const [, replacementData] = mealPlansRepository.replaceMeals.mock.calls[0];
       expect(replacementData.plannedMeals).toHaveLength(7 * 3 - 1);
       expect(replacementData.plannedMeals).not.toContainEqual(
-        expect.objectContaining({ dayIndex: 0, slot: 'BREAKFAST' }),
+        expect.objectContaining({ dayIndex: 0, mealTime: 'BREAKFAST' }),
       );
-      expect(replacementData.plannedMeals[0]).toMatchObject({ dayIndex: 0, slot: 'LUNCH' });
+      expect(replacementData.plannedMeals[0]).toMatchObject({ dayIndex: 0, mealTime: 'LUNCH' });
     });
   });
 
@@ -622,7 +625,7 @@ describe('AiMealPlansService', () => {
 
     const swappedLunch = {
       meal: {
-        slot: 'LUNCH' as const,
+        mealTime: 'LUNCH' as const,
         name: 'Chicken rice bowl',
         items: [
           { foodId: CHICKEN_ID, quantity: 150 },
@@ -663,9 +666,9 @@ describe('AiMealPlansService', () => {
       await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).resolves.toMatchObject({ id: existingMealPlan.id });
 
       expect(fakeModel.calls).toHaveLength(1);
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('Write 1 meal for the LUNCH slot.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('Write 1 meal for LUNCH.');
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Old chicken wrap');
-      // 2400 kcal − 1604 kcal for the rest of the day ≈ 800 kcal: 225 g chicken and 120 g rice.
+      expect(fakeModel.lastCall?.lastUserMessage).toContain('803 kcal, 78 g protein, 95 g carbs, 9 g fat');
       expect(mealPlansRepository.replaceMeal).toHaveBeenCalledWith({
         mealPlanId: existingMealPlan.id,
         mealId: UNEATEN_LUNCH_ID,
@@ -706,7 +709,7 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: White rice (dry).");
     });
 
-    it('should size the meal to half an even share when the rest of the day already reaches the target', async () => {
+    it("should keep the replaced meal's calories when the day's other meals already reach the target", async () => {
       const [breakfast, lunch, dinner] = savedMealPlanWithMeals.plannedMeals;
       // Dinner alone is 2070 kcal, so breakfast and dinner pass the 2400 kcal target.
       const heavyDinner = {
@@ -721,18 +724,50 @@ describe('AiMealPlansService', () => {
 
       await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
 
-      // Floor: 800 kcal / 2 = 400 kcal, so 100 g chicken and 60 g rice.
       expect(mealPlansRepository.replaceMeal).toHaveBeenCalledWith(
         expect.objectContaining({
           meal: {
             name: 'Chicken rice bowl',
             items: [
-              expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 100 }),
-              expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 60 }),
+              expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 225 }),
+              expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 120 }),
             ],
           },
         }),
       );
+    });
+
+    describe('with a 25 ILS weekly budget', () => {
+      const cheapLunch = {
+        meal: { mealTime: 'LUNCH' as const, name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
+      };
+
+      beforeEach(() => {
+        mealPlansRepository.findByIdForUser.mockResolvedValue({
+          ...savedMealPlanWithMeals,
+          weeklyBudget: new Prisma.Decimal('25'),
+        });
+      });
+
+      it('should ask the LLM again with the week cost when the new meal puts the week over budget', async () => {
+        fakeModel.reply({ object: swappedLunch }, { object: cheapLunch });
+
+        await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
+
+        expect(fakeModel.calls).toHaveLength(2);
+        expect(fakeModel.calls[0].lastUserMessage).not.toContain('over the');
+        expect(fakeModel.lastCall?.lastUserMessage).toContain('29.03 ILS, over the 25.00 ILS budget');
+        expect(mealPlansRepository.replaceMeal.mock.calls[0][0].meal.name).toBe('Plain rice');
+      });
+
+      it('should throw UnprocessableEntityException after 2 retries when every new meal is over budget', async () => {
+        fakeModel.reply({ object: swappedLunch }, { object: swappedLunch }, { object: swappedLunch });
+
+        await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(UnprocessableEntityException);
+
+        expect(fakeModel.calls).toHaveLength(3);
+        expect(mealPlansRepository.replaceMeal).not.toHaveBeenCalled();
+      });
     });
 
     it('should throw ConflictException when the meal is marked as eaten while the LLM answers', async () => {

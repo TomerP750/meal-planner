@@ -90,10 +90,10 @@ The suffix says what a type is, so a reader knows it without opening it:
 | `XEntity` | What a repository reads: a database row with its `include`, defined in the repository next to it | `MealPlanEntity` |
 | `CreateXData`, `ReplaceXData` | What a repository writes, when no request DTO already has the same fields (`<feature>.types.ts`) | `CreateMealPlanData` |
 | `XInput` | A function's parameter object | `MealPlanPromptInput` |
-| `GeneratedX`, `SwappedX` | What the LLM answers | `GeneratedMealTemplates` |
+| `GeneratedX` | What the LLM answers | `GeneratedMeal` |
 
 - Export a type only when another file uses it. A type used by one file stays unexported; a private method's parameters stay inline.
-- Do not declare a second type for the same fields. Build on the existing one (`GenerationSettings & Pick<PlannerSettings, 'goalType'>`).
+- Do not declare a second type for the same fields. Build on the existing one (`Omit<PlannerSettings, 'avoidedAllergens' | 'isAutoGenerateEnabled'>`).
 - Write functions as `function` declarations; no separate function types for a single function.
 
 ## Functions and reuse

@@ -1,5 +1,5 @@
 import type { DashboardMeal, DashboardMealItem } from "../types/dashboard";
-import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
+import { MEAL_TIME_DISPLAY } from "../constants/mealTimeDisplay";
 import { formatWholeNumber } from "./formatters";
 
 /** "250g" for foods measured in grams, "×3" for foods counted in units. */
@@ -23,7 +23,7 @@ function formatItemAmountForCopy(item: DashboardMealItem): string {
  * a "Lunch: <name>" line, then one "- <food>, <amount>" line per item.
  */
 export function buildMealCopyText(meal: DashboardMeal): string {
-    const headerLine = `${MEAL_SLOT_DISPLAY[meal.slot].label}: ${meal.name}`;
+    const headerLine = `${MEAL_TIME_DISPLAY[meal.mealTime].label}: ${meal.name}`;
     const itemLines = meal.items.map((item) => `- ${item.name}, ${formatItemAmountForCopy(item)}`);
     return [headerLine, ...itemLines].join("\n");
 }

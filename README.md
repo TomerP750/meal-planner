@@ -37,7 +37,7 @@ So the problem isn't "I need recipes." It is:
 | **Targets are an input, not something the app owns** | My tracking app already handles adaptive targets well. You enter this week's numbers, or estimate them (Mifflin–St Jeor × activity factor) if you don't have any yet. |
 | **The LLM writes the meals, the server owns the numbers** | An LLM is good at proposing meals people would actually eat, and bad at arithmetic. It returns only catalog food ids and rough quantities; the server rejects foods it didn't offer, scales each meal to its calorie share, rounds portions to sensible steps, and calculates every calorie, macro and price itself. |
 | **The budget is a promise, checked by code** | If a generated week costs more than the weekly budget, the LLM is asked again and told what the last week cost, at most twice. If it's still over, nothing is saved and the user is told why. The budget is never raised for them. |
-| **Swap one meal, keep the rest** | Swap writes one new meal for that slot, sized to what the day still needs. Regenerate replaces the week but keeps every meal already ticked as eaten. |
+| **Swap one meal, keep the rest** | Swap writes one new meal for that mealtime, sized to the calories of the meal it replaces. Regenerate replaces the week but keeps every meal already ticked as eaten. |
 | **Plans learn from simple feedback** | Users mark favorite foods and like or dislike meals. The next generate, regenerate or swap prompt includes both, so the LLM leans toward what they enjoy and is told not to repeat what they disliked. |
 | **Saved plans are snapshots** | Each planned item copies the food's nutrition and price, so last week's plan keeps its totals even after the catalog or prices change. Totals are calculated from the items, never stored twice. |
 | **Money is never a float** | Prices are `Decimal` in Postgres and travel as decimal strings (`"350.50"`), so costs add up exactly. |
@@ -50,8 +50,8 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 ## How a week is generated
 
 1. The server loads the user's planner settings and the catalog foods they can eat (their diet, minus avoided allergens and foods).
-2. It builds a Zod answer schema **for this request**: food ids and meal slots become enums, so the LLM (OpenAI GPT-6 Luna through `@nestjs/ai`, with structured output) can only name foods it was offered, and must write exactly 2 or 4 meals per slot.
-3. The LLM writes a few meal templates per slot: a dish name, food ids and rough quantities. No nutrition, no prices.
+2. It builds a Zod answer schema **for this request**: food ids and mealtimes become enums, so the LLM (OpenAI GPT-6 Luna through `@nestjs/ai`, with structured output) can only name foods it was offered, and must write exactly 2 or 4 meals per mealtime.
+3. The LLM writes a few meal templates per mealtime: a dish name, food ids and rough quantities. No nutrition, no prices.
 4. The server scales each meal by one factor to its share of the daily calories, rounds every quantity to the food's portion step, and keeps it between the food's minimum and maximum.
 5. It rotates the templates over the 7 days, copies each food's nutrition and price into the plan (a snapshot), and adds up the week's cost as an exact decimal.
 6. Over budget? It asks again with the last week's cost in the prompt, at most twice, then answers 422. Within budget, it stores the plan as a draft.

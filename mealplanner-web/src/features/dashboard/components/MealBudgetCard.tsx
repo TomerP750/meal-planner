@@ -1,4 +1,4 @@
-import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
+import { MEAL_TIME_DISPLAY } from "../constants/mealTimeDisplay";
 import type { DashboardDay, DashboardMealItem } from "../types/dashboard";
 import { findCurrentMeal } from "../utils/currentMeal";
 import { formatLongWeekday, formatShekels } from "../utils/formatters";
@@ -49,7 +49,7 @@ export function MealBudgetCard({ day, isToday }: MealBudgetCardProps) {
         );
     }
 
-    const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[shownMeal.slot];
+    const { label: mealTimeLabel, icon: MealTimeIcon } = MEAL_TIME_DISPLAY[shownMeal.mealTime];
     const shareOfDayPercent = calculateSharePercent(shownMeal.costInShekels, day.costInShekels);
     const nextMealLabel = isToday ? "Next meal" : "First meal not eaten";
     const dayPossessive = isToday ? "today's" : `${formatLongWeekday(day.date)}'s`;
@@ -57,14 +57,14 @@ export function MealBudgetCard({ day, isToday }: MealBudgetCardProps) {
     return (
         <DashboardCard title="Meal budget" meta={formatShekels(shownMeal.costInShekels)} className="max-h-fit">
             <div className="flex items-center gap-3 border-b border-divider pb-3">
-                <SlotIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
+                <MealTimeIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-muted-foreground">{nextMeal ? nextMealLabel : "Last meal"}</p>
-                    <p className="truncate font-semibold">{slotLabel}</p>
+                    <p className="truncate font-semibold">{mealTimeLabel}</p>
                 </div>
             </div>
 
-            <ul aria-label={`Cost of each food in ${slotLabel.toLowerCase()}`}>
+            <ul aria-label={`Cost of each food in ${mealTimeLabel.toLowerCase()}`}>
                 {sortItemsByCostDescending(shownMeal.items).map((item) => (
                     <ItemCostRow key={item.name} item={item} mealCostInShekels={shownMeal.costInShekels} />
                 ))}

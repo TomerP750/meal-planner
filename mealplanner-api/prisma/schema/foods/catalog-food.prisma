@@ -10,7 +10,7 @@ model CatalogFood {
   proteinG    Float          @map("protein_g")
   carbsG      Float          @map("carbs_g")
   fatG        Float          @map("fat_g")
-  slots       MealSlot[] // meal kinds this food suits
+  mealTimes   MealTime[]     @map("slots") // mealtimes this food suits
   dietTypes   DietType[]     @map("diet_types") // diets this food fits
   allergens   Allergen[] // allergen groups this food contains
   // Rough ILS price for estimatedPriceQuantity of the food (grams or units,

@@ -75,7 +75,7 @@ describe('MealPlansService', () => {
     });
 
     it('should return the rating on every day with the dish, and NEUTRAL when the meal is not rated', async () => {
-      const lunch = { mealPlanId: MEAL_PLAN_ID, slot: 'LUNCH' as const, isConsumed: false, items: [] };
+      const lunch = { mealPlanId: MEAL_PLAN_ID, mealTime: 'LUNCH' as const, isConsumed: false, items: [] };
       mealPlansRepository.findByWeekForUser.mockResolvedValue({
         ...storedMealPlan,
         plannedMeals: [

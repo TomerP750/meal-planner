@@ -2,33 +2,33 @@ import { z } from 'zod';
 import { moneySchema } from '../common/money.schemas';
 import { foodsToAvoidSchema } from '../foods/foods.schemas';
 import { nutritionTargetsSchema } from '../nutrition-targets/nutrition-targets.schemas';
-import { DIET_TYPES, VARIETY_STYLES, type MealSlot } from '../planner/enums';
+import { DIET_TYPES, VARIETY_STYLES, type MealTime } from '../planner/enums';
 
 export const MEALS_PER_DAY = { min: 3, max: 6 } as const;
 // Every allowed meals-per-day value, for pickers. Keep in step with MEALS_PER_DAY.
 export const MEAL_COUNT_OPTIONS = [3, 4, 5, 6] as const;
 
-// Which time-of-day slots a day has for each number of meals, in day order.
-const MEAL_SLOTS_BY_COUNT: Record<number, readonly MealSlot[]> = {
+// Which mealtimes a day has for each number of meals, in day order.
+const MEAL_TIMES_BY_COUNT: Record<number, readonly MealTime[]> = {
   3: ['BREAKFAST', 'LUNCH', 'DINNER'],
   4: ['BREAKFAST', 'LUNCH', 'AFTERNOON', 'DINNER'],
   5: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER'],
   6: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING'],
 };
 
-/** A day's meal slots in order, snack last when included. Throws for meals outside 3–6. */
-export function mealSlotsForDay(mealsPerDay: number, includeSnack: boolean): MealSlot[] {
-  const slots = MEAL_SLOTS_BY_COUNT[mealsPerDay];
-  if (!slots) {
+/** A day's mealtimes in order, snack last when included. Throws for meals outside 3–6. */
+export function mealTimesForDay(mealsPerDay: number, includeSnack: boolean): MealTime[] {
+  const mealTimes = MEAL_TIMES_BY_COUNT[mealsPerDay];
+  if (!mealTimes) {
     throw new RangeError(
       `mealsPerDay must be ${MEALS_PER_DAY.min}–${MEALS_PER_DAY.max}, got ${mealsPerDay}`,
     );
   }
-  return includeSnack ? [...slots, 'SNACK'] : [...slots];
+  return includeSnack ? [...mealTimes, 'SNACK'] : [...mealTimes];
 }
 
-/** Number of meal slots in a day: the meals plus the snack when included. */
-export function mealSlotCount(mealsPerDay: number, includeSnack: boolean): number {
+/** Number of mealtimes in a day: the meals plus the snack when included. */
+export function mealTimeCount(mealsPerDay: number, includeSnack: boolean): number {
   return mealsPerDay + (includeSnack ? 1 : 0);
 }
 

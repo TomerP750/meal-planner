@@ -1,4 +1,4 @@
-import type { FoodCategory, MealRating, MealSlot, NutritionBasis, NutritionValues } from "@mealplanner/shared";
+import type { FoodCategory, MealRating, MealTime, NutritionBasis, NutritionValues } from "@mealplanner/shared";
 
 export type NutritionKey = keyof NutritionValues;
 
@@ -16,7 +16,7 @@ export type DashboardMealItem = {
 
 export type DashboardMeal = {
     id: string;
-    slot: MealSlot;
+    mealTime: MealTime;
     name: string;
     isConsumed: boolean;
     /** Null for a meal without a name, which can't be rated. */

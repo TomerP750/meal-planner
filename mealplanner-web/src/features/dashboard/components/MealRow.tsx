@@ -1,7 +1,7 @@
 import type { MealRating } from "@mealplanner/shared";
 import { ArrowLeftRight, Check, Loader2Icon } from "lucide-react";
 import type { DashboardMeal } from "../types/dashboard";
-import { MEAL_SLOT_DISPLAY } from "../constants/mealSlotDisplay";
+import { MEAL_TIME_DISPLAY } from "../constants/mealTimeDisplay";
 import { NUTRITION_DISPLAYS } from "../constants/nutritionDisplay";
 import { formatShekels } from "../utils/formatters";
 import { CopyMealButton } from "./CopyMealButton";
@@ -10,13 +10,13 @@ import { MealRatingButtons } from "./MealRatingButtons";
 import { NutritionChip } from "./NutritionChip";
 
 type EatenToggleProps = {
-    slotLabel: string;
+    mealTimeLabel: string;
     isConsumed: boolean;
     isDisabled: boolean;
     onToggle: () => void;
 };
 
-function EatenToggle({ slotLabel, isConsumed, isDisabled, onToggle }: EatenToggleProps) {
+function EatenToggle({ mealTimeLabel, isConsumed, isDisabled, onToggle }: EatenToggleProps) {
     const stateClassName = isConsumed
         ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-strong"
         : "border-divider bg-surface text-muted-foreground hover:border-primary hover:text-primary";
@@ -25,7 +25,7 @@ function EatenToggle({ slotLabel, isConsumed, isDisabled, onToggle }: EatenToggl
         <button
             type="button"
             aria-pressed={isConsumed}
-            aria-label={`${slotLabel} eaten`}
+            aria-label={`${mealTimeLabel} eaten`}
             title={isConsumed ? "Eaten" : "Mark as eaten"}
             onClick={onToggle}
             disabled={isDisabled}
@@ -65,13 +65,13 @@ export function MealRow({
     isSwapping,
     isDisabled,
 }: MealRowProps) {
-    const { label: slotLabel, icon: SlotIcon } = MEAL_SLOT_DISPLAY[meal.slot];
+    const { label: mealTimeLabel, icon: MealTimeIcon } = MEAL_TIME_DISPLAY[meal.mealTime];
 
     return (
         <li className="flex flex-col gap-3 border-t border-divider py-4 sm:flex-row sm:items-center sm:gap-4">
             <div className="flex items-center gap-3 sm:w-36 sm:shrink-0">
-                <SlotIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
-                <span className="text-sm font-semibold text-muted-foreground">{slotLabel}</span>
+                <MealTimeIcon aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0 text-primary" />
+                <span className="text-sm font-semibold text-muted-foreground">{mealTimeLabel}</span>
             </div>
 
             <div className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ export function MealRow({
                 {/* An eaten meal can't be swapped; "invisible" keeps the row's width so nothing shifts. */}
                 <button
                     type="button"
-                    aria-label={`Swap ${slotLabel.toLowerCase()}`}
+                    aria-label={`Swap ${mealTimeLabel.toLowerCase()}`}
                     aria-busy={isSwapping || undefined}
                     onClick={() => onSwap(meal.id)}
                     disabled={isDisabled}
@@ -129,9 +129,9 @@ export function MealRow({
                     )}
                     {isSwapping ? "Swapping…" : "Swap"}
                 </button>
-                <CopyMealButton meal={meal} slotLabel={slotLabel} />
+                <CopyMealButton meal={meal} mealTimeLabel={mealTimeLabel} />
                 <EatenToggle
-                    slotLabel={slotLabel}
+                    mealTimeLabel={mealTimeLabel}
                     isConsumed={meal.isConsumed}
                     isDisabled={isDisabled}
                     onToggle={() => onToggleConsumed(meal.id)}

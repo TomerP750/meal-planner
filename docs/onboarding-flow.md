@@ -52,7 +52,7 @@ flowchart TD
 
     subgraph plan["Plan"]
         MP[("MealPlan<br/>week start (Sunday), copied inputs,<br/>status, saved or draft")]
-        PM[("PlannedMeal<br/>day 0–6, slot, name, steps")]
+        PM[("PlannedMeal<br/>day 0–6, mealtime, name, steps")]
         PMI[("PlannedMealItem<br/>copied food, quantity, price")]
         MP --> PM --> PMI
     end
@@ -108,7 +108,7 @@ erDiagram
         FoodCategory category
         NutritionBasis measuredPer "per 100 g or per unit"
         float kcal_proteinG_carbsG_fatG
-        MealSlot_list slots
+        MealTime_list mealTimes
         DietType_list dietTypes
         Allergen_list allergens
         decimal estimatedPrice

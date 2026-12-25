@@ -71,7 +71,7 @@ function toPlannedMealDto(meal: PlannedMealEntity, ratings: RatingsByMealName): 
   const items = meal.items.map(toPlannedMealItemDto);
   return {
     id: meal.id,
-    slot: meal.slot,
+    mealTime: meal.mealTime,
     name: meal.name,
     isConsumed: meal.isConsumed,
     rating: (meal.name && ratings.get(meal.name)) || 'NEUTRAL',

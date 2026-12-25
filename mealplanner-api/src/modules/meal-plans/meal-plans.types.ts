@@ -1,4 +1,7 @@
-import type { MealPlan, PlannedMeal, PlannedMealItem } from '../../generated/prisma/client';
+import type { MealPlan, PlannedMeal, PlannedMealItem, PlannerSettings } from '../../generated/prisma/client';
+
+// Without the two settings a saved plan doesn't have, so a plan can be used as settings too.
+export type GenerationSettings = Omit<PlannerSettings, 'avoidedAllergens' | 'isAutoGenerateEnabled'>;
 
 /** One food in a meal, with its quantity, nutrition and price. */
 export type MealItem = Omit<PlannedMealItem, 'id' | 'plannedMealId'>;

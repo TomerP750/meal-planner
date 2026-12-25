@@ -5,7 +5,7 @@ import type {
     EquationOption,
     FoodCategory,
     GoalType,
-    MealSlot,
+    MealTime,
     VarietyStyle,
 } from "@mealplanner/shared";
 
@@ -30,7 +30,7 @@ export const GOAL_OPTIONS: Record<GoalType, { label: string; description: string
     GAIN_MUSCLE: { label: "Gain muscle", description: "Build muscle over time" },
 };
 
-export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
+export const MEAL_TIME_LABELS: Record<MealTime, string> = {
     BREAKFAST: "Breakfast",
     MID_MORNING: "Mid-morning",
     LUNCH: "Lunch",

@@ -3,10 +3,10 @@ import { Prisma, type MealPlan } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import type { ReplaceMealData, CreateMealData, CreateMealPlanData } from './meal-plans.types';
 
-// Meals by day, then slot (enum order: breakfast first); items by name.
+// Meals by day, then mealtime (enum order: breakfast first); items by name.
 const mealPlanInclude = {
   plannedMeals: {
-    orderBy: [{ dayIndex: 'asc' }, { slot: 'asc' }],
+    orderBy: [{ dayIndex: 'asc' }, { mealTime: 'asc' }],
     include: { items: { orderBy: { name: 'asc' } } },
   },
 } satisfies Prisma.MealPlanInclude;

@@ -27,7 +27,7 @@ Last updated: 2026-12-24
 - [x] Catalog list, public, optional diet filter (`GET api/planner/foods/catalog`)
 - [x] Meal plan data model (`prisma/schema/meal-plans/`): `MealPlan` (one per user per
   week, week starts Sunday, `savedAt` null = draft, daily target and
-  weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `slot`, LLM `name`),
+  weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `mealTime`, LLM `name`),
   `PlannedMealItem` (optional catalog link, food and price
   snapshot, quantity). Totals are calculated from items, not stored.
 - [x] Saved plans (`api/planner/meal-plans`): list saved plans (`GET`), reopen one with
@@ -77,29 +77,29 @@ Last updated: 2026-12-24
    shows each day's totals next to the targets. Adds regenerate (FR-11).
    **Built (2026-12-21):** `POST api/planner/meal-plans` generates and stores a draft
    (409 when the week already has a plan); `POST :id/regenerate` replaces every meal not
-   eaten yet with meals named differently (eaten meals stay, and their day and slot get no
+   eaten yet with meals named differently (eaten meals stay, and their day and mealtime get no
    new meal), and makes the plan a draft again.
    The LLM (OpenAI GPT-6 Luna via `@nestjs/ai`) writes 2 (meal prep) or 4 (variety)
-   meal templates per slot; the answer schema is built per request, so only offered food
-   ids and the user's slots are allowed. The server scales each meal to an even share of
+   meal templates per mealtime; the answer schema is built per request, so only offered food
+   ids and the user's mealtimes are allowed. The server scales each meal to an even share of
    the daily calories, rounds to the portion step, clamps to each food's min and max,
    and rotates the templates over the 7 days. 422 when the avoided foods leave no protein
    or no carbohydrate food; LLM failures answer 503 / 502 (`AiExceptionFilter`).
    The weekly budget is a hard check on generate and regenerate (built 2026-12-21): the
    week's cost (eaten meals kept by regenerate included) must be at most the budget; when it
    is not, the LLM is asked again, told the last week's cost, at most 2 times, then 422.
-   Swap is not checked against the budget.
+   Swap has the same check and retries (added 2026-12-25), against the plan's own budget.
    Generate accepts only the current week and the next one (built 2026-12-23), else 422. The
    check allows a day either side of the server's UTC date, since the user's date can differ.
 3. [x] **Swap a meal by LLM (FR-8, changed 2026-12-16, built 2026-12-21).** A "Swap" button
-   on the meal: the LLM writes one new meal for that slot. No list of alternatives, no
+   on the meal: the LLM writes one new meal for that mealtime. No list of alternatives, no
    user-picked foods, and the day's other meals are not rebalanced.
    `POST :id/meals/:mealId/swap` (no body, returns the whole plan): 404 when the meal is
    not in the user's plan, 409 when it is eaten, including when it is ticked while the LLM
    answers (the write only replaces a meal that is still not eaten). The prompt has the
-   slot, the replaced meal's name and the day's other meals' totals; targets come from the
-   plan's snapshot, foods from the user's current settings. The meal is sized to what the
-   day still needs (target minus the other meals), never under half an even share. Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
+   mealtime and the replaced meal's name, calories and macros; foods come from the user's
+   current settings. The new meal is sized to the replaced meal's calories (changed
+   2026-12-25). Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
    (2 requests per user per hour, per route).
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.

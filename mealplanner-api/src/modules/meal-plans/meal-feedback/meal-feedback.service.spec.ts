@@ -20,7 +20,7 @@ const tunaPastaLike: MealFeedback = {
   updatedAt: new Date('2026-12-24T00:00:00.000Z'),
 };
 
-const lunch = { mealPlanId: MEAL_PLAN_ID, slot: 'LUNCH' as const, isConsumed: false, items: [] };
+const lunch = { mealPlanId: MEAL_PLAN_ID, mealTime: 'LUNCH' as const, isConsumed: false, items: [] };
 
 const storedMealPlan: MealPlanEntity = {
   id: MEAL_PLAN_ID,

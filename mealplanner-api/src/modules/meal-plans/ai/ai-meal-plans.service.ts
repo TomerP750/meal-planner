@@ -2,7 +2,7 @@ import {
   addDaysToIsoDate,
   canGenerateWeek,
   isoDateToUtcDate,
-  mealSlotsForDay,
+  mealTimesForDay,
   utcDateToIsoDate,
 } from '@mealplanner/shared';
 import { AiService } from '@nestjs/ai';
@@ -11,29 +11,23 @@ import type { CatalogFood, Prisma } from '../../../generated/prisma/client';
 import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
-import type { MealRef, CreateMealData, CreateMealPlanData } from '../meal-plans.types';
+import type { MealRef, CreateMealData, CreateMealPlanData, ReplaceMealData } from '../meal-plans.types';
+import { buildGeneratedMealsSchema, buildSwappedMealSchema, type GeneratedMeal } from './meal-plan-llm.schemas';
 import {
-  buildMealTemplatesSchema,
-  buildSwappedMealSchema,
-  MEAL_TEMPLATES_PER_SLOT,
-  type GeneratedMealTemplates,
+  buildSwapUserPrompt,
+  buildUserPrompt,
+  DIFFERENT_MEALS_PER_MEAL_TIME,
+  SYSTEM_PROMPT,
   type MealPlanPromptInput,
-  type MealPreferences,
-  type SwappedMeal,
   type SwapPromptInput,
-} from './meal-plan-llm.schemas';
-import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './meal-plan.prompts';
-import {
-  calculateMealKcalTarget,
-  calculateRestOfDayTotals,
-  calculateSwappedMealKcalTarget,
-} from '../utils/calculations/calculate-kcal-targets';
+} from './meal-plan.prompts';
+import { calculateMealKcalTarget } from '../utils/calculations/calculate-kcal-targets';
 import { calculatePortions } from '../utils/calculations/calculate-portions';
-import { calculateMealsCost } from '../utils/calculations/calculate-totals';
+import { calculateMealNutritionValues, calculateMealsCost } from '../utils/calculations/calculate-totals';
 import { buildMealPlanData, toItemSnapshot } from '../utils/meal-plan-builder';
 import { toMealPlanDto } from '../meal-plan-dto.mapper';
 import { listMealNames } from '../meal-feedback/list-meal-names';
-import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
+import { MealFeedbackService, type MealPreferences } from '../meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity, type PlannedMealEntity } from '../meal-plans.repository';
 import type { MealPlanDto } from '../meal-plans.schemas';
 
@@ -44,6 +38,8 @@ const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regener
 const WEEK_NOT_OPEN_MESSAGE = 'You can only generate a plan for the current week or the next one';
 const OVER_BUDGET_MESSAGE =
   'We could not find a plan within your weekly budget. Try a higher budget or fewer foods to avoid.';
+const SWAP_OVER_BUDGET_MESSAGE =
+  'We could not find a new meal within your weekly budget, so your plan was not changed.';
 // Decided 2026-12-21: at most 3 LLM calls per request.
 const MAX_BUDGET_RETRIES = 2;
 const NOT_ENOUGH_FOODS_MESSAGE =
@@ -81,7 +77,7 @@ export class AiMealPlansService {
 
   /**
    * Replaces every meal not eaten yet with meals different from the old ones. Eaten meals
-   * stay, and their day and slot get no new meal.
+   * stay, and their day and mealtime get no new meal.
    * @throws NotFoundException when the plan is not the user's.
    * @throws UnprocessableEntityException when the week stays over budget or the foods cannot make meals.
    */
@@ -102,12 +98,11 @@ export class AiMealPlansService {
   }
 
   /**
-   * Replaces one meal with a new one for the same slot, sized to the calories the day still
-   * needs. Targets come from the plan's snapshot; foods come from the user's current
-   * settings, so a food they avoid now is never offered.
+   * Replaces one meal with a new one for the same mealtime, sized to the old meal's calories.
+   * Foods come from the user's current settings, so a food they avoid now is never offered.
    * @throws NotFoundException when the meal is not in the user's plan.
    * @throws ConflictException when the meal is already eaten.
-   * @throws UnprocessableEntityException when the allowed foods cannot make meals.
+   * @throws UnprocessableEntityException when the week would stay over budget or the foods cannot make meals.
    */
   async swapMeal({ userId, mealPlanId, mealId }: MealRef): Promise<MealPlanDto> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
@@ -119,33 +114,51 @@ export class AiMealPlansService {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
     }
 
-    const settings = await this.plannerSettingsService.findForPlanning(userId);
-    const foods = await this.findAllowedFoods(settings);
-    const mealPreferences = await this.mealFeedbackService.getMealPreferences(userId);
-    const restOfDayTotals = calculateRestOfDayTotals(plan, meal);
-    const { meal: template } = await this.requestSwappedMeal({
-      settings: plan,
-      foods,
-      mealPreferences: withoutLikedMeals(mealPreferences, listMealNames(plan)),
-      favoriteFoodNames: listFavoriteFoodNames(foods, settings),
-      slot: meal.slot,
-      replacedMealName: meal.name,
-      restOfDayTotals,
-    });
-    const [mealWithPortions] = calculatePortions([template], {
-      foods,
-      mealKcalTarget: calculateSwappedMealKcalTarget(plan, restOfDayTotals.kcal),
-    });
+    const newMeal = await this.buildSwappedMeal(plan, meal);
     const swappedPlan = await this.mealPlansRepository.replaceMeal({
       mealPlanId: plan.id,
       mealId: meal.id,
-      meal: { name: mealWithPortions.name, items: mealWithPortions.items.map(toItemSnapshot) },
+      meal: newMeal,
     });
     // The user can tick "eaten" while the LLM is answering.
     if (!swappedPlan) {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
     }
     return this.toDtoWithRatings(swappedPlan);
+  }
+
+  // Like buildWeekPlan, asks the LLM again while the week with the new meal is over budget.
+  private async buildSwappedMeal(plan: MealPlanEntity, replacedMeal: PlannedMealEntity): Promise<ReplaceMealData> {
+    const settings = await this.plannerSettingsService.findForPlanning(plan.userId);
+    const foods = await this.findAllowedFoods(settings);
+    const mealPreferences = await this.mealFeedbackService.getMealPreferences(plan.userId);
+    const replacedMealNutrition = calculateMealNutritionValues(replacedMeal);
+    const otherMeals = plan.plannedMeals.filter(({ id }) => id !== replacedMeal.id);
+    let overBudgetWeeklyCost: Prisma.Decimal | undefined;
+
+    for (let attempt = 0; attempt <= MAX_BUDGET_RETRIES; attempt++) {
+      const generatedMeal = await this.requestSwappedMeal({
+        settings: plan,
+        foods,
+        mealPreferences: withoutLikedMeals(mealPreferences, listMealNames(plan)),
+        favoriteFoodNames: listFavoriteFoodNames(foods, settings),
+        mealTime: replacedMeal.mealTime,
+        replacedMealName: replacedMeal.name,
+        replacedMealNutrition,
+        overBudgetWeeklyCost,
+      });
+      const [mealWithPortions] = calculatePortions([generatedMeal], {
+        foods,
+        mealKcalTarget: replacedMealNutrition.kcal,
+      });
+      const newMeal = { name: mealWithPortions.name, items: mealWithPortions.items.map(toItemSnapshot) };
+      const weeklyCost = calculateMealsCost([...otherMeals, newMeal]);
+      if (weeklyCost.lte(plan.weeklyBudget)) {
+        return newMeal;
+      }
+      overBudgetWeeklyCost = weeklyCost;
+    }
+    throw new UnprocessableEntityException(SWAP_OVER_BUDGET_MESSAGE);
   }
 
   /**
@@ -171,7 +184,7 @@ export class AiMealPlansService {
     let overBudgetWeeklyCost: Prisma.Decimal | undefined;
 
     for (let attempt = 0; attempt <= MAX_BUDGET_RETRIES; attempt++) {
-      const { meals: templates } = await this.requestMealTemplates({
+      const generatedMeals = await this.requestGeneratedMeals({
         settings,
         foods,
         mealPreferences: withoutLikedMeals(mealPreferences, mealNamesToAvoid),
@@ -179,9 +192,12 @@ export class AiMealPlansService {
         mealNamesToAvoid,
         overBudgetWeeklyCost,
       });
-      const mealsWithPortions = calculatePortions(templates, { foods, mealKcalTarget: calculateMealKcalTarget(settings) });
+      const mealsWithPortions = calculatePortions(generatedMeals, {
+        foods,
+        mealKcalTarget: calculateMealKcalTarget(settings),
+      });
       const planData = buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
-      const plannedMeals = withoutEatenSlots(planData.plannedMeals, eatenMeals);
+      const plannedMeals = withoutEatenMealTimes(planData.plannedMeals, eatenMeals);
       const weeklyCost = calculateMealsCost([...plannedMeals, ...eatenMeals]);
       if (weeklyCost.lte(settings.weeklyBudget)) {
         return { ...planData, plannedMeals };
@@ -205,34 +221,34 @@ export class AiMealPlansService {
     return foods;
   }
 
-  private async requestSwappedMeal(input: SwapPromptInput): Promise<SwappedMeal> {
+  private async requestSwappedMeal(input: SwapPromptInput): Promise<GeneratedMeal> {
     const { object } = await this.ai.generateObject({
       schema: buildSwappedMealSchema(
         input.foods.map(({ id }) => id),
-        input.slot,
+        input.mealTime,
       ),
       schemaName: 'swapped_meal',
       instructions: SYSTEM_PROMPT,
       prompt: buildSwapUserPrompt(input),
       label: 'swap-meal',
     });
-    return object;
+    return object.meal;
   }
 
-  private async requestMealTemplates(input: MealPlanPromptInput): Promise<GeneratedMealTemplates> {
+  private async requestGeneratedMeals(input: MealPlanPromptInput): Promise<GeneratedMeal[]> {
     const { settings, foods } = input;
     const { object } = await this.ai.generateObject({
-      schema: buildMealTemplatesSchema({
-        offeredFoodIds: foods.map(({ id }) => id),
-        slots: mealSlotsForDay(settings.mealsPerDay, settings.includeSnack),
-        mealsPerSlot: MEAL_TEMPLATES_PER_SLOT[settings.varietyStyle],
-      }),
+      schema: buildGeneratedMealsSchema(
+        foods.map(({ id }) => id),
+        mealTimesForDay(settings.mealsPerDay, settings.includeSnack),
+        DIFFERENT_MEALS_PER_MEAL_TIME[settings.varietyStyle],
+      ),
       schemaName: 'meal_templates',
       instructions: SYSTEM_PROMPT,
       prompt: buildUserPrompt(input),
       label: 'generate-meal-plan',
     });
-    return object;
+    return object.meals;
   }
 }
 
@@ -245,10 +261,11 @@ function assertWeekCanBeGenerated(weekStartDate: string): void {
   }
 }
 
-// An eaten meal keeps its day and slot, so no new meal goes there.
-function withoutEatenSlots(newMeals: CreateMealData[], eatenMeals: PlannedMealEntity[]): CreateMealData[] {
+// An eaten meal keeps its day and mealtime, so no new meal goes there.
+function withoutEatenMealTimes(newMeals: CreateMealData[], eatenMeals: PlannedMealEntity[]): CreateMealData[] {
   return newMeals.filter(
-    (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
+    (newMeal) =>
+      !eatenMeals.some(({ dayIndex, mealTime }) => dayIndex === newMeal.dayIndex && mealTime === newMeal.mealTime),
   );
 }
 

@@ -28,11 +28,11 @@ enum Allergen {
   SESAME
 }
 
-// Time-of-day meal slots, used as tags for which meals a food suits.
-// A day's slots follow from meals per day (mealSlotsForDay in
+// Mealtimes, used as tags for which meals a food suits.
+// A day's mealtimes follow from meals per day (mealTimesForDay in
 // @mealplanner/shared): 3 = breakfast, lunch, dinner; 4 adds afternoon;
 // 5 adds mid-morning; 6 adds evening; SNACK is the optional snack.
-enum MealSlot {
+enum MealTime {
   BREAKFAST // morning
   MID_MORNING // about 10:00
   LUNCH
@@ -40,4 +40,6 @@ enum MealSlot {
   DINNER
   EVENING // late meal
   SNACK
+
+  @@map("MealSlot")
 }

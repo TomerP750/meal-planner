@@ -12,7 +12,7 @@ import {
   PrismaClient,
   type Allergen,
   type DietType,
-  type MealSlot,
+  type MealTime,
   type Prisma,
 } from '../src/generated/prisma/client';
 import { seedSamplePlan } from './seed-sample-plan';
@@ -30,10 +30,10 @@ const VEGETARIAN: DietType[] = ['OMNIVORE', 'VEGETARIAN', 'PESCATARIAN'];
 const FISH: DietType[] = ['OMNIVORE', 'PESCATARIAN'];
 const MEAT: DietType[] = ['OMNIVORE'];
 
-// Meal slots a food suits.
-const MAIN: MealSlot[] = ['LUNCH', 'DINNER', 'EVENING'];
-const LIGHT: MealSlot[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
-const ANY: MealSlot[] = [...LIGHT, ...MAIN];
+// Mealtimes a food suits.
+const MAIN: MealTime[] = ['LUNCH', 'DINNER', 'EVENING'];
+const LIGHT: MealTime[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
+const ANY: MealTime[] = [...LIGHT, ...MAIN];
 
 type Food = Omit<Prisma.CatalogFoodCreateInput, 'avoidedBy' | 'plannedMealItems'>;
 
@@ -45,7 +45,7 @@ function food(
   category: Food['category'],
   measuredPer: Food['measuredPer'],
   [kcal, proteinG, carbsG, fatG]: Macros,
-  slots: MealSlot[],
+  mealTimes: MealTime[],
   dietTypes: DietType[],
   allergens: Allergen[],
   [estimatedPrice, estimatedPriceQuantity]: [string, number],
@@ -59,7 +59,7 @@ function food(
     proteinG,
     carbsG,
     fatG,
-    slots,
+    mealTimes,
     dietTypes,
     allergens,
     estimatedPrice,

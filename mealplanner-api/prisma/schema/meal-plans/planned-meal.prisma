@@ -4,10 +4,10 @@ model PlannedMeal {
   mealPlanId String   @map("meal_plan_id") @db.Uuid
   mealPlan   MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
   dayIndex   Int      @map("day_index") // 0 = Sunday … 6 = Saturday, from the plan's weekStartDate
-  slot       MealSlot
+  mealTime   MealTime @map("slot")
 
   // Written by the LLM with the plan. Nullable so a meal without one (for example
-  // from the dev seed) shows its slot and ingredient list instead.
+  // from the dev seed) shows its mealtime and ingredient list instead.
   name String? @db.VarChar(100)
 
   // The meal card's "eaten" checkbox. A plan checkmark only: amounts are not
@@ -16,7 +16,7 @@ model PlannedMeal {
 
   items PlannedMealItem[]
 
-  // One meal per slot per day. Also serves "this plan's meals" queries.
-  @@unique([mealPlanId, dayIndex, slot])
+  // One meal per mealtime per day. Also serves "this plan's meals" queries.
+  @@unique([mealPlanId, dayIndex, mealTime])
   @@map("planned_meals")
 }

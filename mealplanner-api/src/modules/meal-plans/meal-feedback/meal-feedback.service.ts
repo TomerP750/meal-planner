@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { MealRef } from '../meal-plans.types';
-import type { MealPreferences } from '../ai/meal-plan-llm.schemas';
 import type { RatingsByMealName } from '../meal-plan-dto.mapper';
 import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 import type { RateMealDto } from '../meal-plans.schemas';
@@ -10,6 +9,8 @@ import { MealFeedbackRepository } from './meal-feedback.repository';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const UNNAMED_MEAL_MESSAGE = 'A meal without a name cannot be rated';
 const MAX_MEALS_PER_RATING_IN_PROMPT = 30;
+
+export type MealPreferences = { likedMealNames: string[]; dislikedMealNames: string[] };
 
 type RateMealInput = MealRef & RateMealDto;
 

@@ -31,6 +31,10 @@ export function sumNutritionValues(nutritionValues: NutritionValues[]): Nutritio
   return totalNutritionValues;
 }
 
+export function calculateMealNutritionValues(meal: { items: MealItem[] }): NutritionValues {
+  return sumNutritionValues(meal.items.map(calculateMealItemNutritionValues));
+}
+
 export function calculateMealItemCost(mealItem: MealItem): Prisma.Decimal {
   return mealItem.price.mul(mealItem.quantity).div(mealItem.priceQuantity);
 }

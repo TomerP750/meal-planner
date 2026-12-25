@@ -2,10 +2,10 @@
 // plan features (save, reopen, swap, grocery list) can be built before LLM
 // generation exists.
 //
-// The plan follows that user's planner settings (meal slots, diet, foods to avoid)
+// The plan follows that user's planner settings (mealtimes, diet, foods to avoid)
 // and replaces their plan for the current week if one exists. Portions are fixed,
 // not fitted to the targets, and the plan is stored as a draft.
-import { DAYS_PER_WEEK, mealSlotsForDay, type MealSlot } from '@mealplanner/shared';
+import { DAYS_PER_WEEK, mealTimesForDay, type MealTime } from '@mealplanner/shared';
 import type {
   CatalogFood,
   PlannerSettings,
@@ -14,7 +14,7 @@ import type {
 } from '../src/generated/prisma/client';
 import { DEV_ADMIN_EMAIL } from './seed-users';
 
-const LIGHT_SLOTS: readonly MealSlot[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
+const LIGHT_MEAL_TIMES: readonly MealTime[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 
 /** A food from the catalog by name, with its amount in grams or units (per its measuredPer). */
 type TemplateItem = { foodName: string; quantity: number };
@@ -113,25 +113,25 @@ function copySettingsSnapshot(settings: PlannerSettings) {
 }
 
 /**
- * Seven days of the user's meal slots, each filled from the templates whose foods
- * are all allowed. VARIETY rotates templates by day; MEAL_PREP repeats each slot's
+ * Seven days of the user's mealtimes, each filled from the templates whose foods
+ * are all allowed. VARIETY rotates templates by day; MEAL_PREP repeats each mealtime's
  * meal all week.
  */
 function buildPlannedMeals(
   settings: PlannerSettings,
   foodsByName: Map<string, CatalogFood>,
 ): Prisma.PlannedMealCreateWithoutMealPlanInput[] {
-  const slots = mealSlotsForDay(settings.mealsPerDay, settings.includeSnack);
+  const mealTimes = mealTimesForDay(settings.mealsPerDay, settings.includeSnack);
   const plannedMeals: Prisma.PlannedMealCreateWithoutMealPlanInput[] = [];
 
   for (let dayIndex = 0; dayIndex < DAYS_PER_WEEK; dayIndex++) {
-    slots.forEach((slot, slotIndex) => {
-      const templates = allowedTemplates(slot, foodsByName);
-      const rotation = settings.varietyStyle === 'VARIETY' ? dayIndex + slotIndex : slotIndex;
+    mealTimes.forEach((mealTime, mealTimeIndex) => {
+      const templates = allowedTemplates(mealTime, foodsByName);
+      const rotation = settings.varietyStyle === 'VARIETY' ? dayIndex + mealTimeIndex : mealTimeIndex;
       const template = templates[rotation % templates.length];
       plannedMeals.push({
         dayIndex,
-        slot,
+        mealTime,
         name: template.name,
         items: { create: template.items.map((item) => snapshotItem(item, foodsByName)) },
       });
@@ -140,13 +140,13 @@ function buildPlannedMeals(
   return plannedMeals;
 }
 
-function allowedTemplates(slot: MealSlot, foodsByName: Map<string, CatalogFood>): MealTemplate[] {
-  const candidates = LIGHT_SLOTS.includes(slot) ? LIGHT_MEALS : MAIN_MEALS;
+function allowedTemplates(mealTime: MealTime, foodsByName: Map<string, CatalogFood>): MealTemplate[] {
+  const candidates = LIGHT_MEAL_TIMES.includes(mealTime) ? LIGHT_MEALS : MAIN_MEALS;
   const allowed = candidates.filter((template) =>
     template.items.every((item) => foodsByName.has(item.foodName)),
   );
   if (allowed.length === 0) {
-    throw new Error(`No sample meal fits this user's diet and foods to avoid for ${slot}.`);
+    throw new Error(`No sample meal fits this user's diet and foods to avoid for ${mealTime}.`);
   }
   return allowed;
 }
