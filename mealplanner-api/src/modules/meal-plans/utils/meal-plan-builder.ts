@@ -1,7 +1,6 @@
 import { DAYS_PER_WEEK } from '@mealplanner/shared';
-import type { PlannerSettings } from '../../../generated/prisma/client';
-import type { MealWithPortions, MealPortion } from './calculations/calculate-portions';
-import type { CreateMealData, CreateMealPlanData, MealItem } from '../meal-plans.types';
+import type { CatalogFood, PlannerSettings } from '../../../generated/prisma/client';
+import type { CreateMealData, CreateMealPlanData, MealItem, SizedMeal } from '../meal-plans.types';
 
 /** What a generated week is built from. */
 type BuildMealPlanInput = {
@@ -9,7 +8,7 @@ type BuildMealPlanInput = {
   /** The week's Sunday at midnight UTC. */
   weekStartDate: Date;
   settings: PlannerSettings;
-  mealsWithPortions: MealWithPortions[];
+  sizedMeals: SizedMeal[];
 };
 
 /**
@@ -20,7 +19,7 @@ export function buildMealPlanData({
   userId,
   weekStartDate,
   settings,
-  mealsWithPortions,
+  sizedMeals,
 }: BuildMealPlanInput): CreateMealPlanData {
   const { goalType, targetKcal, proteinG, carbsG, fatG, weeklyBudget, mealsPerDay, includeSnack, dietType, varietyStyle } =
     settings;
@@ -37,7 +36,7 @@ export function buildMealPlanData({
     includeSnack,
     dietType,
     varietyStyle,
-    plannedMeals: layOutWeek(mealsWithPortions),
+    plannedMeals: layOutWeek(sizedMeals),
   };
 }
 
@@ -45,8 +44,8 @@ export function buildMealPlanData({
  * Lays the meals out over the week: for each mealtime, day d gets that mealtime's meal number
  * d mod n (n = the mealtime's meals), so the meals rotate in the order the LLM wrote them.
  */
-export function layOutWeek(mealsWithPortions: MealWithPortions[]): CreateMealData[] {
-  const mealsByMealTime = groupByMealTime(mealsWithPortions);
+export function layOutWeek(sizedMeals: SizedMeal[]): CreateMealData[] {
+  const mealsByMealTime = groupByMealTime(sizedMeals);
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => dayIndex);
   return days.flatMap((dayIndex) =>
     [...mealsByMealTime.values()].map((mealsToRotate) =>
@@ -55,20 +54,20 @@ export function layOutWeek(mealsWithPortions: MealWithPortions[]): CreateMealDat
   );
 }
 
-function groupByMealTime(mealsWithPortions: MealWithPortions[]): Map<MealWithPortions['mealTime'], MealWithPortions[]> {
-  const mealsByMealTime = new Map<MealWithPortions['mealTime'], MealWithPortions[]>();
-  for (const meal of mealsWithPortions) {
+function groupByMealTime(sizedMeals: SizedMeal[]): Map<SizedMeal['mealTime'], SizedMeal[]> {
+  const mealsByMealTime = new Map<SizedMeal['mealTime'], SizedMeal[]>();
+  for (const meal of sizedMeals) {
     mealsByMealTime.set(meal.mealTime, [...(mealsByMealTime.get(meal.mealTime) ?? []), meal]);
   }
   return mealsByMealTime;
 }
 
-function toPlannedMeal({ mealTime, name, items }: MealWithPortions, dayIndex: number): CreateMealData {
-  return { dayIndex, mealTime, name, items: items.map(toItemSnapshot) };
+function toPlannedMeal({ mealTime, name, items }: SizedMeal, dayIndex: number): CreateMealData {
+  return { dayIndex, mealTime, name, items };
 }
 
 /** Copies the catalog food into the item, so later catalog changes never alter the plan. */
-export function toItemSnapshot({ food, quantity }: MealPortion): MealItem {
+export function toMealItem(food: CatalogFood, quantity: number): MealItem {
   return {
     catalogFoodId: food.id,
     name: food.name,

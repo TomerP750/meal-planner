@@ -24,7 +24,7 @@ import {
 import { calculateMealKcalTarget } from '../utils/calculations/calculate-kcal-targets';
 import { calculatePortions } from '../utils/calculations/calculate-portions';
 import { calculateMealNutritionValues, calculateMealsCost } from '../utils/calculations/calculate-totals';
-import { buildMealPlanData, toItemSnapshot } from '../utils/meal-plan-builder';
+import { buildMealPlanData } from '../utils/meal-plan-builder';
 import { toMealPlanDto } from '../meal-plan-dto.mapper';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import { MealFeedbackService, type MealPreferences } from '../meal-feedback/meal-feedback.service';
@@ -147,11 +147,8 @@ export class AiMealPlansService {
         replacedMealNutrition,
         overBudgetWeeklyCost,
       });
-      const [mealWithPortions] = calculatePortions([generatedMeal], {
-        foods,
-        mealKcalTarget: replacedMealNutrition.kcal,
-      });
-      const newMeal = { name: mealWithPortions.name, items: mealWithPortions.items.map(toItemSnapshot) };
+      const [sizedMeal] = calculatePortions([generatedMeal], foods, replacedMealNutrition.kcal);
+      const newMeal = { name: sizedMeal.name, items: sizedMeal.items };
       const weeklyCost = calculateMealsCost([...otherMeals, newMeal]);
       if (weeklyCost.lte(plan.weeklyBudget)) {
         return newMeal;
@@ -192,11 +189,8 @@ export class AiMealPlansService {
         mealNamesToAvoid,
         overBudgetWeeklyCost,
       });
-      const mealsWithPortions = calculatePortions(generatedMeals, {
-        foods,
-        mealKcalTarget: calculateMealKcalTarget(settings),
-      });
-      const planData = buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
+      const sizedMeals = calculatePortions(generatedMeals, foods, calculateMealKcalTarget(settings));
+      const planData = buildMealPlanData({ userId, weekStartDate, settings, sizedMeals });
       const plannedMeals = withoutEatenMealTimes(planData.plannedMeals, eatenMeals);
       const weeklyCost = calculateMealsCost([...plannedMeals, ...eatenMeals]);
       if (weeklyCost.lte(settings.weeklyBudget)) {

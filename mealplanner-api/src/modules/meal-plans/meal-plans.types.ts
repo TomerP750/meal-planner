@@ -11,6 +11,9 @@ export type CreateMealPlanData = Omit<MealPlan, 'id' | 'savedAt' | 'createdAt' |
   plannedMeals: CreateMealData[];
 };
 
+// A meal with its final quantities, before it gets a day.
+export type SizedMeal = Omit<CreateMealData, 'dayIndex'>;
+
 /** A swap changes only the meal's name and items. */
 export type ReplaceMealData = Pick<CreateMealData, 'name' | 'items'>;
 

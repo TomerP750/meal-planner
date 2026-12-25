@@ -10,7 +10,7 @@ import { PlannerSettingsService } from '../../planner-settings/planner-settings.
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMeal } from './meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './meal-plan.prompts';
-import { toItemSnapshot } from '../utils/meal-plan-builder';
+import { toMealItem } from '../utils/meal-plan-builder';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 
@@ -145,7 +145,7 @@ const existingMealPlan: MealPlanEntity = {
 };
 
 function plannedItem(plannedMealId: string, food: CatalogFood, quantity: number): PlannedMealItem {
-  return { id: `${plannedMealId}-${food.id}`, plannedMealId, ...toItemSnapshot({ food, quantity }) };
+  return { id: `${plannedMealId}-${food.id}`, plannedMealId, ...toMealItem(food, quantity) };
 }
 
 // A saved plan with two named meals (one already eaten) and one meal without a name.
