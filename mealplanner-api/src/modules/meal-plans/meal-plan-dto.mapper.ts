@@ -10,10 +10,10 @@ import {
   type PlannedMealDto,
 } from './meal-plans.schemas';
 import {
-  calculateItemCost,
-  calculateItemNutrition,
+  calculateMealItemCost,
+  calculateMealItemNutritionValues,
   calculateMealsCost,
-  sumNutrition,
+  sumNutritionValues,
 } from './utils/calculations/calculate-totals';
 
 export type RatingsByMealName = Map<string, MealRating>;
@@ -46,7 +46,7 @@ export function toMealPlanDto(plan: MealPlanEntity, ratings: RatingsByMealName):
     dietType: plan.dietType,
     varietyStyle: plan.varietyStyle,
     days,
-    weeklyTotals: sumNutrition(days.map((day) => day.totals)),
+    weeklyTotals: sumNutritionValues(days.map((day) => day.totals)),
     weeklyCost: calculateMealsCost(plan.plannedMeals).toString(),
   };
 }
@@ -62,7 +62,7 @@ function toMealPlanDayDto(
     dayIndex,
     date: addDaysToIsoDate(utcDateToIsoDate(weekStartDate), dayIndex),
     meals: mealDtos,
-    totals: sumNutrition(mealDtos.map((meal) => meal.totals)),
+    totals: sumNutritionValues(mealDtos.map((meal) => meal.totals)),
     cost: calculateMealsCost(meals).toString(),
   };
 }
@@ -76,7 +76,7 @@ function toPlannedMealDto(meal: PlannedMealEntity, ratings: RatingsByMealName): 
     isConsumed: meal.isConsumed,
     rating: (meal.name && ratings.get(meal.name)) || 'NEUTRAL',
     items,
-    totals: sumNutrition(items.map((item) => item.totals)),
+    totals: sumNutritionValues(items.map((item) => item.totals)),
     cost: calculateMealsCost([meal]).toString(),
   };
 }
@@ -95,7 +95,7 @@ function toPlannedMealItemDto(item: PlannedMealItem): PlannedMealItemDto {
     price: item.price.toString(),
     priceQuantity: item.priceQuantity,
     quantity: item.quantity,
-    totals: calculateItemNutrition(item),
-    cost: calculateItemCost(item).toString(),
+    totals: calculateMealItemNutritionValues(item),
+    cost: calculateMealItemCost(item).toString(),
   };
 }

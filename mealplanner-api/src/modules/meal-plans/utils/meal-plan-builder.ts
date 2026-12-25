@@ -1,6 +1,6 @@
 import { DAYS_PER_WEEK } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../../generated/prisma/client';
-import type { MealWithPortions, MealPortion } from './calculate-portions';
+import type { MealWithPortions, MealPortion } from './calculations/calculate-portions';
 import type { CreateMealData, CreateMealPlanData, MealItem } from '../meal-plans.types';
 
 /** What a generated week is built from. */

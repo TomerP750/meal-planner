@@ -8,9 +8,9 @@ import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
-import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
-import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
-import { toItemSnapshot } from './meal-plan-builder';
+import type { GeneratedMealTemplates } from './meal-plan-llm.schemas';
+import { SYSTEM_PROMPT } from './meal-plan.prompts';
+import { toItemSnapshot } from '../utils/meal-plan-builder';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { MealRef } from '../meal-plans.types';
-import type { MealPreferences } from '../generation/llm/meal-plan-llm.schemas';
+import type { MealPreferences } from '../ai/meal-plan-llm.schemas';
 import type { RatingsByMealName } from '../meal-plan-dto.mapper';
 import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 import type { RateMealDto } from '../meal-plans.schemas';

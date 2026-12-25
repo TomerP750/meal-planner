@@ -14,7 +14,7 @@ import type {
 // not rounded; the web app rounds for display only. Money is a decimal string.
 
 /** Calories and macros eaten, in kcal and grams. */
-export type NutritionTotals = {
+export type NutritionValues = {
   kcal: number;
   proteinG: number;
   carbsG: number;
@@ -38,7 +38,7 @@ export type PlannedMealItemDto = {
   priceQuantity: number;
   /** Grams for PER_100G foods, units for PER_UNIT foods. */
   quantity: number;
-  totals: NutritionTotals;
+  totals: NutritionValues;
   cost: string;
 };
 
@@ -51,7 +51,7 @@ export type PlannedMealDto = {
   /** The user's rating of this dish, by its name; NEUTRAL when they have not rated it. */
   rating: MealRating;
   items: PlannedMealItemDto[];
-  totals: NutritionTotals;
+  totals: NutritionValues;
   cost: string;
 };
 
@@ -61,7 +61,7 @@ export type MealPlanDayDto = {
   /** ISO date, YYYY-MM-DD. */
   date: string;
   meals: PlannedMealDto[];
-  totals: NutritionTotals;
+  totals: NutritionValues;
   cost: string;
 };
 
@@ -78,13 +78,13 @@ export type MealPlanSummaryDto = {
 
 /** A whole plan (GET /api/planner/meal-plans/:id). Targets are the daily ones it was built for. */
 export type MealPlanDto =MealPlanSummaryDto & {
-  targets: NutritionTotals;
+  targets: NutritionValues;
   mealsPerDay: number;
   includeSnack: boolean;
   dietType: DietType;
   varietyStyle: VarietyStyle;
   days: MealPlanDayDto[];
-  weeklyTotals: NutritionTotals;
+  weeklyTotals: NutritionValues;
   weeklyCost: string;
 };
 

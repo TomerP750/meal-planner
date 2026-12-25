@@ -1,6 +1,6 @@
-import type { FoodCategory, MealRating, MealSlot, NutritionBasis, NutritionTotals } from "@mealplanner/shared";
+import type { FoodCategory, MealRating, MealSlot, NutritionBasis, NutritionValues } from "@mealplanner/shared";
 
-export type NutritionKey = keyof NutritionTotals;
+export type NutritionKey = keyof NutritionValues;
 
 export type DashboardMealItem = {
     id: string;
@@ -22,14 +22,14 @@ export type DashboardMeal = {
     /** Null for a meal without a name, which can't be rated. */
     rating: MealRating | null;
     items: DashboardMealItem[];
-    totals: NutritionTotals;
+    totals: NutritionValues;
     costInShekels: number;
 };
 
 export type DashboardDay = {
     date: string;
     meals: DashboardMeal[];
-    totals: NutritionTotals;
+    totals: NutritionValues;
     costInShekels: number;
 };
 
@@ -37,7 +37,7 @@ export type DashboardData = {
     mealPlanId: string;
     weeklyBudgetInShekels: number;
     weeklyCostInShekels: number;
-    dailyTargets: NutritionTotals;
+    dailyTargets: NutritionValues;
     mealsPerDay: number;
     includeSnack: boolean;
     dietLabel: string;

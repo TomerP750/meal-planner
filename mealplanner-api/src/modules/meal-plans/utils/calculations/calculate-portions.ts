@@ -1,7 +1,7 @@
-import type { CatalogFood } from '../../../generated/prisma/client';
-import type { GeneratedMealTemplate } from './llm/meal-plan-llm.schemas';
-import { calculateItemNutrition, sumNutrition } from '../utils/calculations/calculate-totals';
-import { toItemSnapshot } from './meal-plan-builder';
+import type { CatalogFood } from '../../../../generated/prisma/client';
+import type { GeneratedMealTemplate } from '../../ai/meal-plan-llm.schemas';
+import { calculateMealItemNutritionValues, sumNutritionValues } from './calculate-totals';
+import { toItemSnapshot } from '../meal-plan-builder';
 
 /** One food of a meal and its calculated quantity, with the catalog row its snapshot will be taken from. */
 export type MealPortion = { food: CatalogFood; quantity: number };
@@ -45,7 +45,7 @@ function calculateMealPortions(
 
 // The factor that brings the meal's calories to the target; 1 for a meal with no calories.
 function calculateScale(items: MealPortion[], mealKcalTarget: number): number {
-  const { kcal } = sumNutrition(items.map((item) => calculateItemNutrition(toItemSnapshot(item))));
+  const { kcal } = sumNutritionValues(items.map((item) => calculateMealItemNutritionValues(toItemSnapshot(item))));
   return kcal > 0 ? mealKcalTarget / kcal : 1;
 }
 

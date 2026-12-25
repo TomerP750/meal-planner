@@ -21,7 +21,8 @@ paths:
 
 ## Folders inside a feature
 
-- Keep a small feature flat. When it grows, group files by what they do for the user (`generation/`, `meal-feedback/`), not by type of code (no `helpers/` or `mappers/`). The exception is `utils/`, for pure helpers such as `utils/calculations/`.
+- Keep a small feature flat. When it grows, group files by what they do (`ai/`, `meal-feedback/`), not by type of code (no `helpers/` or `mappers/`). The exception is `utils/`, for pure helpers such as `utils/calculations/`.
+- `ai/` holds only what talks to the LLM: the service that calls it, prompts and answer schemas. The server's own math never goes there.
 - Add a subfolder only when about 3 or more files belong together, and go at most two levels deep inside a feature. No `dto/` folders: DTOs live in the shared package, internal types in `<feature>.types.ts`.
 - A file used by one part lives in that part. A file used by several parts moves up a level.
 - The feature's module, main controller, service, repository, schemas and DTO mapper (`<name>-dto.mapper.ts`) stay at its root. Tests sit next to the file they test.
@@ -33,9 +34,9 @@ meal-plans/
 ├── meal-plans.module.ts, .controller.ts, .service.ts, .repository.ts, .schemas.ts
 ├── meal-plan-dto.mapper.ts   database rows to the API's DTOs
 ├── meal-plans.types.ts       internal types, such as what the repository writes
-├── utils/calculations/       nutrition and cost math, used by the whole feature
-├── generation/               generate, regenerate and swap
-│   └── llm/                  prompts and answer schemas
+├── ai/                       generate, regenerate and swap: the LLM service, prompts and answer schemas
+├── utils/                    pure helpers, such as the week layout (meal-plan-builder.ts)
+│   └── calculations/         nutrition, cost, calorie target and portion math
 └── meal-feedback/            meal ratings
 ```
 

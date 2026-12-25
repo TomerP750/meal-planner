@@ -6,6 +6,12 @@ Applies to every package: `mealplanner-api`, `mealplanner-web`, and `packages/sh
 
 - Give every variable, function, class, file, and test a name that says what it holds or does. A reader should not need to open the body to know its purpose.
 - Functions are verbs (`calculateDailyCalories`, `findUserByEmail`); booleans read as questions (`isVerified`, `hasReachedBudget`); collections are plural (`meals`, `foodIds`).
+- A name answers "does what, on what?". If a reader can still ask "total what?" or "which item?", add the missing word.
+  - Functions: action + what it works on + result (`calculateMealItemCost`, not `calculateCost` or `calculateItem`).
+  - Variables: say what the value is of (`totalMealsCost`, not `total`; `mealItem`, not `item`).
+  - `reduce` callbacks: `currentTotal<What>` for the running total and `next<What>` for the next element (`currentTotalCost`, `nextMealItem`), never `acc`, `sum` or `next` alone.
+  - Use the same word for the same thing everywhere: a function that returns `NutritionValues` says `NutritionValues`, not `Totals`.
+- Store a multi-line `reduce` or a long chain in a named variable before returning it, so its name explains the result.
 - No unclear abbreviations or single letters, except short loop indexes and well-known terms (`id`, `url`, `kcal`).
 - Keep units in names when a value has one and the type does not say it (`priceInCents`, `weightGrams`, `timeoutMs`).
 - Test names describe the behavior and the condition: `it('rejects a plan whose cost exceeds the weekly budget')`, not `it('works')` or `it('test 2')`. `describe` blocks name the unit under test.

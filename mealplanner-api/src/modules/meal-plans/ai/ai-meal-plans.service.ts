@@ -21,16 +21,16 @@ import {
   type MealPreferences,
   type SwappedMeal,
   type SwapPromptInput,
-} from './llm/meal-plan-llm.schemas';
-import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './llm/meal-plan.prompts';
+} from './meal-plan-llm.schemas';
+import { buildSwapUserPrompt, buildUserPrompt, SYSTEM_PROMPT } from './meal-plan.prompts';
 import {
   calculateMealKcalTarget,
   calculateRestOfDayTotals,
   calculateSwappedMealKcalTarget,
-} from './calculate-kcal-targets';
-import { calculatePortions } from './calculate-portions';
+} from '../utils/calculations/calculate-kcal-targets';
+import { calculatePortions } from '../utils/calculations/calculate-portions';
 import { calculateMealsCost } from '../utils/calculations/calculate-totals';
-import { buildMealPlanData, toItemSnapshot } from './meal-plan-builder';
+import { buildMealPlanData, toItemSnapshot } from '../utils/meal-plan-builder';
 import { toMealPlanDto } from '../meal-plan-dto.mapper';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';

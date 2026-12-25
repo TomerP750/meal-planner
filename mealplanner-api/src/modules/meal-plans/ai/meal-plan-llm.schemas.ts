@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { CatalogFood, MealSlot, PlannerSettings, Prisma, VarietyStyle } from '../../../../generated/prisma/client';
-import type { NutritionTotals } from '../../meal-plans.schemas';
+import type { CatalogFood, MealSlot, PlannerSettings, Prisma, VarietyStyle } from '../../../generated/prisma/client';
+import type { NutritionValues } from '../meal-plans.schemas';
 
 // The contract of the meal plan LLM call: what the prompt is built from, and the shape
 // of the answer.
@@ -60,7 +60,7 @@ export type SwapPromptInput = {
   /** The meal being replaced; null for a meal without a name (for example from the seed). */
   replacedMealName: string | null;
   /** Calories and macros of the day's other meals, which stay as they are. */
-  restOfDayTotals: NutritionTotals;
+  restOfDayTotals: NutritionValues;
 };
 
 // ---- Output ----

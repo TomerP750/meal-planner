@@ -9,7 +9,7 @@ import {
   type MealPlanSummaryDto,
   type WeeklyMealPlanDto,
 } from './meal-plans.schemas';
-import { AiMealPlansService } from './generation/ai-meal-plans.service';
+import { AiMealPlansService } from './ai/ai-meal-plans.service';
 import { MealPlansService } from './meal-plans.service';
 
 @Controller('api/planner/meal-plans')
