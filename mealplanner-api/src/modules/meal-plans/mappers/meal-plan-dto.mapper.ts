@@ -1,6 +1,6 @@
 import { addDaysToIsoDate, utcDateToIsoDate } from '@mealplanner/shared';
-import type { MealPlan, MealRating, PlannedMealItem } from '../../generated/prisma/client';
-import type { MealPlanEntity, PlannedMealEntity } from './meal-plans.repository';
+import type { MealPlan, MealRating, PlannedMealItem } from '../../../generated/prisma/client';
+import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
 import {
   DAYS_PER_WEEK,
   type MealPlanDayDto,
@@ -8,13 +8,13 @@ import {
   type MealPlanSummaryDto,
   type PlannedMealItemDto,
   type PlannedMealDto,
-} from './meal-plans.schemas';
+} from '../meal-plans.schemas';
 import {
   calculateMealItemCost,
   calculateMealItemNutritionValues,
   calculateMealsCost,
   sumNutritionValues,
-} from './utils/calculations/calculate-totals';
+} from '../utils/calculations/calculate-totals';
 
 export type RatingsByMealName = Map<string, MealRating>;
 

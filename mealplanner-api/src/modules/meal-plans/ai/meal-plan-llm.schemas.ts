@@ -5,7 +5,7 @@ import type { MealTime } from '../../../generated/prisma/client';
 export const MEAL_NAME_MAX_LENGTH = 100;
 const ITEMS_PER_MEAL_MAX = 5;
 
-function buildGeneratedMealSchema(offeredFoodIds: string[], mealTimes: MealTime[]) {
+function buildOneMealSchema(offeredFoodIds: string[], mealTimes: MealTime[]) {
   return z.strictObject({
     mealTime: z.enum(mealTimes).describe('The mealtime this meal is for.'),
     name: z.string().min(1).max(MEAL_NAME_MAX_LENGTH).describe('A short dish name, for example "Chicken rice bowl".'),
@@ -25,28 +25,24 @@ function buildGeneratedMealSchema(offeredFoodIds: string[], mealTimes: MealTime[
   });
 }
 
-export type GeneratedMeal = z.infer<ReturnType<typeof buildGeneratedMealSchema>>;
+export type GeneratedMeal = z.infer<ReturnType<typeof buildOneMealSchema>>;
 
 export function buildGeneratedMealsSchema(offeredFoodIds: string[], mealTimes: MealTime[], mealsPerMealTime: number) {
   return z.strictObject({
     meals: z
-      .array(buildGeneratedMealSchema(offeredFoodIds, mealTimes))
+      .array(buildOneMealSchema(offeredFoodIds, mealTimes))
       .min(1)
       .describe('The requested number of different meals for every mealtime.')
-      .superRefine((meals, context) => {
-        for (const mealTime of mealTimes) {
-          const mealCount = meals.filter((meal) => meal.mealTime === mealTime).length;
-          if (mealCount !== mealsPerMealTime) {
-            context.addIssue({ code: 'custom', message: `${mealTime} has ${mealCount} meals; write exactly ${mealsPerMealTime}.` });
-          }
-        }
+      .refine((meals) => hasRightMealCount(meals, mealTimes, mealsPerMealTime), {
+        message: `Every mealtime needs exactly ${mealsPerMealTime} meals.`,
       }),
   });
 }
 
-// Structured output needs an object at the root, so the meal is wrapped.
-export function buildSwappedMealSchema(offeredFoodIds: string[], mealTime: MealTime) {
-  return z.strictObject({
-    meal: buildGeneratedMealSchema(offeredFoodIds, [mealTime]).describe('The one new meal for the requested mealtime.'),
-  });
+function hasRightMealCount(meals: GeneratedMeal[], mealTimes: MealTime[], mealsPerMealTime: number): boolean {
+  return mealTimes.every((mealTime) => countMealsForMealTime(meals, mealTime) === mealsPerMealTime);
+}
+
+function countMealsForMealTime(meals: GeneratedMeal[], mealTime: MealTime): number {
+  return meals.filter((meal) => meal.mealTime === mealTime).length;
 }

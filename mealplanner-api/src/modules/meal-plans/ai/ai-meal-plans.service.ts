@@ -12,7 +12,7 @@ import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import type { MealRef, CreateMealData, CreateMealPlanData, ReplaceMealData } from '../meal-plans.types';
-import { buildGeneratedMealsSchema, buildSwappedMealSchema, type GeneratedMeal } from './meal-plan-llm.schemas';
+import { buildGeneratedMealsSchema, type GeneratedMeal } from './meal-plan-llm.schemas';
 import {
   buildSwapUserPrompt,
   buildUserPrompt,
@@ -25,7 +25,7 @@ import { calculateMealKcalTarget } from '../utils/calculations/calculate-kcal-ta
 import { calculatePortions } from '../utils/calculations/calculate-portions';
 import { calculateMealNutritionValues, calculateMealsCost } from '../utils/calculations/calculate-totals';
 import { buildMealPlanData } from '../utils/meal-plan-builder';
-import { toMealPlanDto } from '../meal-plan-dto.mapper';
+import { toMealPlanDto } from '../mappers/meal-plan-dto.mapper';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import { MealFeedbackService, type MealPreferences } from '../meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity, type PlannedMealEntity } from '../meal-plans.repository';
@@ -190,7 +190,7 @@ export class AiMealPlansService {
         overBudgetWeeklyCost,
       });
       const sizedMeals = calculatePortions(generatedMeals, foods, calculateMealKcalTarget(settings));
-      const planData = buildMealPlanData({ userId, weekStartDate, settings, sizedMeals });
+      const planData = buildMealPlanData(settings, weekStartDate, sizedMeals);
       const plannedMeals = withoutEatenMealTimes(planData.plannedMeals, eatenMeals);
       const weeklyCost = calculateMealsCost([...plannedMeals, ...eatenMeals]);
       if (weeklyCost.lte(settings.weeklyBudget)) {
@@ -217,16 +217,17 @@ export class AiMealPlansService {
 
   private async requestSwappedMeal(input: SwapPromptInput): Promise<GeneratedMeal> {
     const { object } = await this.ai.generateObject({
-      schema: buildSwappedMealSchema(
+      schema: buildGeneratedMealsSchema(
         input.foods.map(({ id }) => id),
-        input.mealTime,
+        [input.mealTime],
+        1,
       ),
       schemaName: 'swapped_meal',
       instructions: SYSTEM_PROMPT,
       prompt: buildSwapUserPrompt(input),
       label: 'swap-meal',
     });
-    return object.meal;
+    return object.meals[0];
   }
 
   private async requestGeneratedMeals(input: MealPlanPromptInput): Promise<GeneratedMeal[]> {

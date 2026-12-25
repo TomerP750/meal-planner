@@ -10,7 +10,7 @@ import { PlannerSettingsService } from '../../planner-settings/planner-settings.
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMeal } from './meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './meal-plan.prompts';
-import { toMealItem } from '../utils/meal-plan-builder';
+import { toMealItem } from '../mappers/meal-item.mapper';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 
@@ -623,15 +623,17 @@ describe('AiMealPlansService', () => {
     const UNEATEN_LUNCH_ID = '00000000-0000-4000-8000-000000000403';
     const mealRef = (mealId: string) => ({ userId: USER_ID, mealPlanId: existingMealPlan.id, mealId });
 
-    const swappedLunch = {
-      meal: {
-        mealTime: 'LUNCH' as const,
-        name: 'Chicken rice bowl',
-        items: [
-          { foodId: CHICKEN_ID, quantity: 150 },
-          { foodId: RICE_ID, quantity: 80 },
-        ],
-      },
+    const swappedLunch: { meals: GeneratedMeal[] } = {
+      meals: [
+        {
+          mealTime: 'LUNCH',
+          name: 'Chicken rice bowl',
+          items: [
+            { foodId: CHICKEN_ID, quantity: 150 },
+            { foodId: RICE_ID, quantity: 80 },
+          ],
+        },
+      ],
     };
 
     it("should throw NotFoundException without calling the LLM when the plan is not the user's", async () => {
@@ -738,8 +740,8 @@ describe('AiMealPlansService', () => {
     });
 
     describe('with a 25 ILS weekly budget', () => {
-      const cheapLunch = {
-        meal: { mealTime: 'LUNCH' as const, name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
+      const cheapLunch: { meals: GeneratedMeal[] } = {
+        meals: [{ mealTime: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] }],
       };
 
       beforeEach(() => {

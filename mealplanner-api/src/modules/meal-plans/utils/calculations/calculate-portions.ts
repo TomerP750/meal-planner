@@ -2,7 +2,7 @@ import type { CatalogFood } from '../../../../generated/prisma/client';
 import type { GeneratedMeal } from '../../ai/meal-plan-llm.schemas';
 import type { MealItem, SizedMeal } from '../../meal-plans.types';
 import { calculateMealNutritionValues } from './calculate-totals';
-import { toMealItem } from '../meal-plan-builder';
+import { toMealItem } from '../../mappers/meal-item.mapper';
 
 export function calculatePortions(
   generatedMeals: GeneratedMeal[],
