@@ -24,5 +24,3 @@ export const accountSchema = z.strictObject({
       error: `Use at most ${PASSWORD_MAX_LENGTH} characters`,
     }),
 });
-
-export type AccountDto = z.infer<typeof accountSchema>;

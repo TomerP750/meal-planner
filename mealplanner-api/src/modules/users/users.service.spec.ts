@@ -4,7 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { UserDto } from '@mealplanner/shared';
 import type { User } from '../../generated/prisma/client';
-import { UsersRepository } from './users.repository';
+import { UsersRepository, type UserEntity } from './users.repository';
 import type { ChangePasswordDto } from './users.schemas';
 import { UsersService } from './users.service';
 
@@ -14,7 +14,7 @@ const NEW_PASSWORD_HASH = 'new-hash';
 
 const CREATED_AT_ISO = '2026-01-01T00:00:00.000Z';
 
-const storedUser: Omit<User, 'passwordHash'> = {
+const storedUser: UserEntity = {
   id: USER_ID,
   firstName: 'test',
   lastName: 'user',

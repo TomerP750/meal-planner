@@ -4,8 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FAVORITE_FOODS_MAX } from '@mealplanner/shared';
 import { Prisma } from '../../generated/prisma/client';
 import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
-import { PlannerSettingsRepository } from './planner-settings.repository';
+import { PlannerSettingsRepository, type PlannerSettingsEntity } from './planner-settings.repository';
 import type { PlannerSettingsDto, UpdatePlannerSettingsDto } from './planner-settings.schemas';
 import { PlannerSettingsService } from './planner-settings.service';
 
@@ -15,7 +14,7 @@ const ORANGE_ID = '00000000-0000-4000-8000-000000000104';
 const BANANA_ID = '00000000-0000-4000-8000-000000000105';
 
 // Targets: 4 × 150 + 4 × 250 + 9 × 89 = 2401 kcal, within 10% of 2400.
-const storedPlannerSettings: PlannerSettingsWithFoods = {
+const storedPlannerSettings: PlannerSettingsEntity = {
   id: '00000000-0000-4000-8000-000000000010',
   userId: USER_ID,
   goalType: 'MAINTAIN',

@@ -1,8 +1,8 @@
 import { mealSlotCount } from '@mealplanner/shared';
 import type { GenerationSettings } from './llm/meal-plan-llm.schemas';
-import type { MealPlanRow, MealRow } from '../meal-plans.repository';
+import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
 import type { NutritionTotals } from '../meal-plans.schemas';
-import { calculateItemNutrition, sumNutrition } from '../totals/calculate-totals';
+import { calculateItemNutrition, sumNutrition } from '../utils/calculations/calculate-totals';
 
 const SWAPPED_MEAL_MIN_SHARE = 0.5;
 
@@ -18,7 +18,7 @@ export function calculateSwappedMealKcalTarget(settings: GenerationSettings, res
   return Math.max(settings.targetKcal - restOfDayKcal, minimumKcal);
 }
 
-export function calculateRestOfDayTotals(plan: MealPlanRow, swappedMeal: MealRow): NutritionTotals {
+export function calculateRestOfDayTotals(plan: MealPlanEntity, swappedMeal: PlannedMealEntity): NutritionTotals {
   const otherItems = plan.plannedMeals
     .filter(({ id, dayIndex }) => dayIndex === swappedMeal.dayIndex && id !== swappedMeal.id)
     .flatMap(({ items }) => items);

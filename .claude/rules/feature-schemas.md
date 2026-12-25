@@ -24,4 +24,4 @@ Examples: `src/modules/users/users.schemas.ts`, `src/modules/auth/auth.schemas.t
 ## What does not go in it
 
 - Prisma types, response mapping, or business rules.
-- Repository data types (`dto/` holds those, such as `CreateUserData`).
+- Repository data types (`<feature>.types.ts` holds those, such as `CreateMealPlanData`).

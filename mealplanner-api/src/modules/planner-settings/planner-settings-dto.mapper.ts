@@ -1,4 +1,4 @@
-import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
+import type { PlannerSettingsEntity } from './planner-settings.repository';
 import type { PlannerSettingsDto } from './planner-settings.schemas';
 
 // Groups the row's columns into the settings sections.
@@ -17,7 +17,7 @@ export function toPlannerSettingsDto({
   favoriteCatalogFoods,
   weeklyBudget,
   isAutoGenerateEnabled,
-}: PlannerSettingsWithFoods): PlannerSettingsDto {
+}: PlannerSettingsEntity): PlannerSettingsDto {
   return {
     nutritionTargets: { goalType, targetKcal, proteinG, carbsG, fatG },
     eatingStyle: { mealsPerDay, includeSnack, dietType, varietyStyle },

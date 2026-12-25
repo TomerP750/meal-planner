@@ -5,14 +5,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type CatalogFood, type PlannedMealItem } from '../../../generated/prisma/client';
 import { FoodsService } from '../../foods/foods.service';
-import type { PlannerSettingsWithFoods } from '../../planner-settings/dto/planner-settings.dto';
+import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import { AiMealPlansService } from './ai-meal-plans.service';
 import type { GeneratedMealTemplates } from './llm/meal-plan-llm.schemas';
 import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
 import { toItemSnapshot } from './meal-plan-builder';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanRow } from '../meal-plans.repository';
+import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 // 2026-12-20 is a Sunday.
@@ -25,7 +25,7 @@ const PLANNED_MEAL_ID = '00000000-0000-4000-8000-000000000401';
 
 // 3 meals a day, no snack, MEAL_PREP: the LLM is asked for 2 meals for each of
 // BREAKFAST, LUNCH and DINNER.
-const storedPlannerSettings: PlannerSettingsWithFoods = {
+const storedPlannerSettings: PlannerSettingsEntity = {
   id: '00000000-0000-4000-8000-000000000010',
   userId: USER_ID,
   goalType: 'MAINTAIN',
@@ -124,7 +124,7 @@ const oats: CatalogFood = {
 
 const allowedFoods: CatalogFood[] = [chicken, rice, eggs, oats];
 
-const existingMealPlan: MealPlanRow = {
+const existingMealPlan: MealPlanEntity = {
   id: '00000000-0000-4000-8000-000000000201',
   userId: USER_ID,
   weekStartDate: new Date('2026-12-20T00:00:00.000Z'),
@@ -150,7 +150,7 @@ function plannedItem(plannedMealId: string, food: CatalogFood, quantity: number)
 
 // A saved plan with two named meals (one already eaten) and one meal without a name.
 // Sunday's breakfast (677 kcal) and dinner (927 kcal) leave about 800 kcal for lunch.
-const savedMealPlanWithMeals: MealPlanRow = {
+const savedMealPlanWithMeals: MealPlanEntity = {
   ...existingMealPlan,
   savedAt: new Date('2026-12-19T12:00:00.000Z'),
   plannedMeals: [

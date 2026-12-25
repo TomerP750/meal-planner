@@ -1,20 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type User } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import type { SignUpDto } from '@mealplanner/shared';
-import type { UpdateUserData } from './dto/user.dto';
+import type { SignUpDto, UpdateAccountDto } from '@mealplanner/shared';
 
-// Every read omits passwordHash, except findCredentialsByEmail and the *WithPassword methods.
+export type UserEntity = Omit<User, 'passwordHash'>;
+
+// Every read omits passwordHash,except findCredentialsByEmail and the *WithPassword methods.
 // Services map these rows to the shared UserDto before they leave the API.
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findById(userId: string): Promise<Omit<User, 'passwordHash'> | null> {
+  findById(userId: string): Promise<UserEntity | null> {
     return this.prisma.user.findUnique({ where: { id: userId }, omit: { passwordHash: true } });
   }
 
-  findByEmail(email: string): Promise<Omit<User, 'passwordHash'> | null> {
+  findByEmail(email: string): Promise<UserEntity | null> {
     return this.prisma.user.findUnique({ where: { email }, omit: { passwordHash: true } });
   }
 
@@ -32,7 +33,7 @@ export class UsersRepository {
    * runs as a single transaction. The plain password is dropped; only passwordHash
    * is stored. Returns null when the email is already taken.
    */
-  async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<Omit<User, 'passwordHash'> | null> {
+  async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<UserEntity | null> {
     const { account, bodyMeasurements, plannerSettings } = signUp;
     const { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget, isAutoGenerateEnabled } = plannerSettings;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -65,7 +66,7 @@ export class UsersRepository {
     }
   }
 
-  update(userId: string, data: UpdateUserData): Promise<Omit<User, 'passwordHash'>> {
+  update(userId: string, data: UpdateAccountDto): Promise<UserEntity> {
     return this.prisma.user.update({ where: { id: userId }, data, omit: { passwordHash: true } });
   }
 

@@ -1,8 +1,7 @@
 import type { UserDto } from '@mealplanner/shared';
-import type { User } from '../../generated/prisma/client';
+import type { UserEntity } from './users.repository';
 
-/** Maps a user row (read without passwordHash) to the shared contract, with dates as ISO strings. */
-export function toUserDto(user: Omit<User, 'passwordHash'>): UserDto {
+export function toUserDto(user: UserEntity): UserDto {
   return {
     id: user.id,
     firstName: user.firstName,

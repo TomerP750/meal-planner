@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import type { MealRef } from '../dto/meal-item.dto';
+import type { MealRef } from '../meal-plans.types';
 import type { MealPreferences } from '../generation/llm/meal-plan-llm.schemas';
 import type { RatingsByMealName } from '../meal-plan-dto.mapper';
-import { MealPlansRepository, type MealPlanRow } from '../meal-plans.repository';
+import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 import type { RateMealDto } from '../meal-plans.schemas';
 import { listMealNames } from './list-meal-names';
 import { MealFeedbackRepository } from './meal-feedback.repository';
@@ -21,7 +21,7 @@ export class MealFeedbackService {
   ) {}
 
   /** The owner's ratings of the plan's meals. Meals they have not rated are missing from the map. */
-  async getRatingsForPlan(plan: MealPlanRow): Promise<RatingsByMealName> {
+  async getRatingsForPlan(plan: MealPlanEntity): Promise<RatingsByMealName> {
     const feedback = await this.mealFeedbackRepository.findByMealNames(plan.userId, listMealNames(plan));
     return new Map(feedback.map(({ mealName, rating }) => [mealName, rating]));
   }

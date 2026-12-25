@@ -2,7 +2,7 @@ import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type MealFeedback } from '../../../generated/prisma/client';
-import { MealPlansRepository, type MealPlanRow } from '../meal-plans.repository';
+import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
 import { MealFeedbackRepository } from './meal-feedback.repository';
 import { MealFeedbackService } from './meal-feedback.service';
 
@@ -22,7 +22,7 @@ const tunaPastaLike: MealFeedback = {
 
 const lunch = { mealPlanId: MEAL_PLAN_ID, slot: 'LUNCH' as const, isConsumed: false, items: [] };
 
-const storedMealPlan: MealPlanRow = {
+const storedMealPlan: MealPlanEntity = {
   id: MEAL_PLAN_ID,
   userId: USER_ID,
   weekStartDate: new Date('2026-12-20T00:00:00.000Z'),

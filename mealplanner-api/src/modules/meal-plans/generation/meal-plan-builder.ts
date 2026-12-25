@@ -1,8 +1,7 @@
 import { DAYS_PER_WEEK } from '@mealplanner/shared';
 import type { PlannerSettings } from '../../../generated/prisma/client';
 import type { MealWithPortions, MealPortion } from './calculate-portions';
-import type { NewMeal, NewMealItem } from '../dto/meal-item.dto';
-import type { NewMealPlan } from '../dto/meal-plan.dto';
+import type { CreateMealData, CreateMealPlanData, MealItem } from '../meal-plans.types';
 
 /** What a generated week is built from. */
 type BuildMealPlanInput = {
@@ -22,7 +21,7 @@ export function buildMealPlanData({
   weekStartDate,
   settings,
   mealsWithPortions,
-}: BuildMealPlanInput): NewMealPlan {
+}: BuildMealPlanInput): CreateMealPlanData {
   const { goalType, targetKcal, proteinG, carbsG, fatG, weeklyBudget, mealsPerDay, includeSnack, dietType, varietyStyle } =
     settings;
   return {
@@ -46,7 +45,7 @@ export function buildMealPlanData({
  * Lays the meals out over the week: for each slot, day d gets that slot's meal number
  * d mod n (n = the slot's meals), so the meals rotate in the order the LLM wrote them.
  */
-export function layOutWeek(mealsWithPortions: MealWithPortions[]): NewMeal[] {
+export function layOutWeek(mealsWithPortions: MealWithPortions[]): CreateMealData[] {
   const mealsBySlot = groupBySlot(mealsWithPortions);
   const days = Array.from({ length: DAYS_PER_WEEK }, (_, dayIndex) => dayIndex);
   return days.flatMap((dayIndex) =>
@@ -62,12 +61,12 @@ function groupBySlot(mealsWithPortions: MealWithPortions[]): Map<MealWithPortion
   return mealsBySlot;
 }
 
-function toPlannedMeal({ slot, name, items }: MealWithPortions, dayIndex: number): NewMeal {
+function toPlannedMeal({ slot, name, items }: MealWithPortions, dayIndex: number): CreateMealData {
   return { dayIndex, slot, name, items: items.map(toItemSnapshot) };
 }
 
 /** Copies the catalog food into the item, so later catalog changes never alter the plan. */
-export function toItemSnapshot({ food, quantity }: MealPortion): NewMealItem {
+export function toItemSnapshot({ food, quantity }: MealPortion): MealItem {
   return {
     catalogFoodId: food.id,
     name: food.name,

@@ -1,8 +1,8 @@
 import { isoDateToUtcDate } from '@mealplanner/shared';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { MealRef } from './dto/meal-item.dto';
+import type { MealRef } from './meal-plans.types';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanRow } from './meal-plans.repository';
+import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
 import type { MealPlanDto, MealPlanSummaryDto, WeeklyMealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto, toMealPlanSummaryDto } from './meal-plan-dto.mapper';
 
@@ -76,12 +76,12 @@ export class MealPlansService {
     }
   }
 
-  private async toDtoWithRatings(plan: MealPlanRow): Promise<MealPlanDto> {
+  private async toDtoWithRatings(plan: MealPlanEntity): Promise<MealPlanDto> {
     return toMealPlanDto(plan, await this.mealFeedbackService.getRatingsForPlan(plan));
   }
 
   // Another user's plan answers 404, not 403, so ids of other users' plans are not revealed.
-  private async findOwnedPlanOrThrow(userId: string, mealPlanId: string): Promise<MealPlanRow> {
+  private async findOwnedPlanOrThrow(userId: string, mealPlanId: string): Promise<MealPlanEntity> {
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
     if (!plan) {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);

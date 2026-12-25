@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type MealPlan } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import type { MealReplacement, NewMeal } from './dto/meal-item.dto';
-import type { NewMealPlan } from './dto/meal-plan.dto';
+import type { ReplaceMealData, CreateMealData, CreateMealPlanData } from './meal-plans.types';
 
 // Meals by day, then slot (enum order: breakfast first); items by name.
 const mealPlanInclude = {
@@ -13,8 +12,8 @@ const mealPlanInclude = {
 } satisfies Prisma.MealPlanInclude;
 
 /** A plan as the repository reads it: with its meals and their items. */
-export type MealPlanRow = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
-export type MealRow = MealPlanRow['plannedMeals'][number];
+export type MealPlanEntity = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
+export type PlannedMealEntity = MealPlanEntity['plannedMeals'][number];
 
 @Injectable()
 export class MealPlansRepository {
@@ -27,11 +26,11 @@ export class MealPlansRepository {
     });
   }
 
-  findByIdForUser(id: string, userId: string): Promise<MealPlanRow | null> {
+  findByIdForUser(id: string, userId: string): Promise<MealPlanEntity | null> {
     return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
   }
 
-  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanRow | null> {
+  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanEntity | null> {
     return this.prisma.mealPlan.findUnique({
       where: { userId_weekStartDate: { userId, weekStartDate } },
       include: mealPlanInclude,
@@ -39,7 +38,7 @@ export class MealPlansRepository {
   }
 
   /** Creates a draft in one statement. A second plan for the same week fails with P2002 (409). */
-  create({ plannedMeals, ...plan }: NewMealPlan): Promise<MealPlanRow> {
+  create({ plannedMeals, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.create({
       data: { ...plan, plannedMeals: { create: toNestedMealsCreate(plannedMeals) } },
       include: mealPlanInclude,
@@ -50,8 +49,8 @@ export class MealPlansRepository {
   replaceMeals(
     id: string,
     // The owner and week never change.
-    { plannedMeals, userId: _userId, weekStartDate: _weekStartDate, ...snapshot }: NewMealPlan,
-  ): Promise<MealPlanRow> {
+    { plannedMeals, userId: _userId, weekStartDate: _weekStartDate, ...snapshot }: CreateMealPlanData,
+  ): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.update({
       where: { id },
       data: {
@@ -74,8 +73,8 @@ export class MealPlansRepository {
   }: {
     mealPlanId: string;
     mealId: string;
-    meal: MealReplacement;
-  }): Promise<MealPlanRow | null> {
+    meal: ReplaceMealData;
+  }): Promise<MealPlanEntity | null> {
     try {
       return await this.prisma.mealPlan.update({
         where: { id: mealPlanId },
@@ -97,7 +96,7 @@ export class MealPlansRepository {
     }
   }
 
-  markSaved(id: string): Promise<MealPlanRow> {
+  markSaved(id: string): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.update({
       where: { id },
       data: { savedAt: new Date() },
@@ -139,7 +138,7 @@ export class MealPlansRepository {
   }
 }
 
-function toNestedMealsCreate(plannedMeals: NewMeal[]) {
+function toNestedMealsCreate(plannedMeals: CreateMealData[]) {
   return plannedMeals.map(({ items, ...meal }) => ({ ...meal, items: { create: items } }));
 }
 

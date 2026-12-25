@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { FAVORITE_FOODS_MAX, MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
 import { FoodsService } from '../foods/foods.service';
-import type { PlannerSettingsWithFoods } from './dto/planner-settings.dto';
 import type {
   BodyMeasurementsDto,
   PlannerSettingsDto,
@@ -9,7 +8,7 @@ import type {
   UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { toPlannerSettingsDto } from './planner-settings-dto.mapper';
-import { PlannerSettingsRepository } from './planner-settings.repository';
+import { PlannerSettingsRepository, type PlannerSettingsEntity } from './planner-settings.repository';
 import {
   ACTIVITY_FACTORS,
   TARGETS_ESTIMATE_METHOD_VERSION,
@@ -36,7 +35,7 @@ export class PlannerSettingsService {
    * needs the exact Decimal budget and the avoided and favorite food ids. Never return it from a route.
    * @throws NotFoundException when the user has no settings.
    */
-  findForPlanning(userId: string): Promise<PlannerSettingsWithFoods> {
+  findForPlanning(userId: string): Promise<PlannerSettingsEntity> {
     return this.findByUserIdOrThrow(userId);
   }
 
@@ -102,7 +101,7 @@ export class PlannerSettingsService {
     };
   }
 
-  private async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsWithFoods> {
+  private async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsEntity> {
     const plannerSettings = await this.plannerSettingsRepository.findByUserId(userId);
     if (!plannerSettings) {
       throw new NotFoundException('Planner settings not found');

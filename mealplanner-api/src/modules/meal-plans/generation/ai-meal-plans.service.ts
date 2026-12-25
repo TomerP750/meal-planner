@@ -9,10 +9,9 @@ import { AiService } from '@nestjs/ai';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { CatalogFood, Prisma } from '../../../generated/prisma/client';
 import { FoodsService } from '../../foods/foods.service';
-import type { PlannerSettingsWithFoods } from '../../planner-settings/dto/planner-settings.dto';
+import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
-import type { MealRef, NewMeal } from '../dto/meal-item.dto';
-import type { NewMealPlan } from '../dto/meal-plan.dto';
+import type { MealRef, CreateMealData, CreateMealPlanData } from '../meal-plans.types';
 import {
   buildMealTemplatesSchema,
   buildSwappedMealSchema,
@@ -30,12 +29,12 @@ import {
   calculateSwappedMealKcalTarget,
 } from './calculate-kcal-targets';
 import { calculatePortions } from './calculate-portions';
-import { calculateWeeklyCost, isWithinBudget } from '../totals/calculate-weekly-totals';
+import { calculateMealsCost } from '../utils/calculations/calculate-totals';
 import { buildMealPlanData, toItemSnapshot } from './meal-plan-builder';
 import { toMealPlanDto } from '../meal-plan-dto.mapper';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanRow, type MealRow } from '../meal-plans.repository';
+import { MealPlansRepository, type MealPlanEntity, type PlannedMealEntity } from '../meal-plans.repository';
 import type { MealPlanDto } from '../meal-plans.schemas';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
@@ -164,8 +163,8 @@ export class AiMealPlansService {
     userId: string;
     weekStartDate: Date;
     mealNamesToAvoid?: string[];
-    eatenMeals?: MealRow[];
-  }): Promise<NewMealPlan> {
+    eatenMeals?: PlannedMealEntity[];
+  }): Promise<CreateMealPlanData> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
     const mealPreferences = await this.mealFeedbackService.getMealPreferences(userId);
@@ -183,8 +182,8 @@ export class AiMealPlansService {
       const mealsWithPortions = calculatePortions(templates, { foods, mealKcalTarget: calculateMealKcalTarget(settings) });
       const planData = buildMealPlanData({ userId, weekStartDate, settings, mealsWithPortions });
       const plannedMeals = withoutEatenSlots(planData.plannedMeals, eatenMeals);
-      const weeklyCost = calculateWeeklyCost([...plannedMeals, ...eatenMeals]);
-      if (isWithinBudget(weeklyCost, settings.weeklyBudget)) {
+      const weeklyCost = calculateMealsCost([...plannedMeals, ...eatenMeals]);
+      if (weeklyCost.lte(settings.weeklyBudget)) {
         return { ...planData, plannedMeals };
       }
       overBudgetWeeklyCost = weeklyCost;
@@ -192,11 +191,11 @@ export class AiMealPlansService {
     throw new UnprocessableEntityException(OVER_BUDGET_MESSAGE);
   }
 
-  private async toDtoWithRatings(plan: MealPlanRow): Promise<MealPlanDto> {
+  private async toDtoWithRatings(plan: MealPlanEntity): Promise<MealPlanDto> {
     return toMealPlanDto(plan, await this.mealFeedbackService.getRatingsForPlan(plan));
   }
 
-  private async findAllowedFoods(settings: PlannerSettingsWithFoods): Promise<CatalogFood[]> {
+  private async findAllowedFoods(settings: PlannerSettingsEntity): Promise<CatalogFood[]> {
     const foods = await this.foodsService.listAllowedForPlanning({
       dietType: settings.dietType,
       avoidedAllergens: settings.avoidedAllergens,
@@ -247,7 +246,7 @@ function assertWeekCanBeGenerated(weekStartDate: string): void {
 }
 
 // An eaten meal keeps its day and slot, so no new meal goes there.
-function withoutEatenSlots(newMeals: NewMeal[], eatenMeals: MealRow[]): NewMeal[] {
+function withoutEatenSlots(newMeals: CreateMealData[], eatenMeals: PlannedMealEntity[]): CreateMealData[] {
   return newMeals.filter(
     (newMeal) => !eatenMeals.some(({ dayIndex, slot }) => dayIndex === newMeal.dayIndex && slot === newMeal.slot),
   );
@@ -262,7 +261,7 @@ function withoutLikedMeals(preferences: MealPreferences, mealNames: string[]): M
 }
 
 // Only offered foods: a favorite can still contain an avoided allergen or not fit the diet.
-function listFavoriteFoodNames(offeredFoods: CatalogFood[], settings: PlannerSettingsWithFoods): string[] {
+function listFavoriteFoodNames(offeredFoods: CatalogFood[], settings: PlannerSettingsEntity): string[] {
   const favoriteIds = new Set(settings.favoriteCatalogFoods.map(({ id }) => id));
   return offeredFoods.filter(({ id }) => favoriteIds.has(id)).map(({ name }) => name);
 }
