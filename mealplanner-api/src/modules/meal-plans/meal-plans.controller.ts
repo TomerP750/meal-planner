@@ -35,7 +35,6 @@ export class MealPlansController {
     return this.mealPlansService.getById(userId, id);
   }
 
-  // The planner's "Generate weekly meal plan" button: builds and stores a draft for the week.
   @LlmRateLimit()
   @Post()
   create(
@@ -45,7 +44,6 @@ export class MealPlansController {
     return this.aiMealPlansService.generatePlan(userId, body.weekStartDate);
   }
 
-  // Replaces the plan's meals with new ones from the current settings. No body.
   @LlmRateLimit()
   @Post(':id/regenerate')
   @HttpCode(200)
@@ -59,7 +57,6 @@ export class MealPlansController {
     return this.mealPlansService.save(userId, id);
   }
 
-  // The meal card's "eaten" checkbox: flips it and returns the new value (true or false). No body.
   @Post(':id/meals/:mealId/toggle-consumed')
   @HttpCode(200)
   toggleMealConsumed(
@@ -70,8 +67,6 @@ export class MealPlansController {
     return this.mealPlansService.toggleMealConsumed({ userId, mealPlanId: id, mealId });
   }
 
-  // The meal card's "Swap" button: replaces the meal with a new one. No body. Returns the
-  // whole plan, since the day's and the week's totals change.
   @LlmRateLimit()
   @Post(':id/meals/:mealId/swap')
   @HttpCode(200)

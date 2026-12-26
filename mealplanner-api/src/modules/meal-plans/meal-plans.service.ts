@@ -20,22 +20,12 @@ export class MealPlansService {
     return this.buildMealPlanDto(plan);
   }
 
-  /**
-   * The user's plan for one week, saved or draft, with calculated totals. A week with
-   * no plan is an expected state (the dashboard's empty week), so it returns
-   * `{ mealPlan: null }` instead of throwing.
-   * @param weekStartDate the week's Sunday as an ISO date (YYYY-MM-DD), already validated.
-   */
   async getByWeek(userId: string, weekStartDate: string): Promise<WeeklyMealPlanDto> {
     const plan = await this.mealPlansRepository.findByWeekForUser(userId, weekStartDate);
     return { mealPlan: plan ? await this.buildMealPlanDto(plan) : null };
   }
 
-  /**
-   * Saves a draft plan (PRD FR-11). Saving a plan that is already saved keeps its
-   * original saved time.
-   * @throws NotFoundException when the plan does not exist or belongs to someone else.
-   */
+  // Saving again keeps the original saved time.
   async save(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
     if (plan.savedAt) {
@@ -45,11 +35,6 @@ export class MealPlansService {
     return this.buildMealPlanDto(savedPlan);
   }
 
-  /**
-   * Flips a meal's "eaten" checkbox. Works on drafts and saved plans.
-   * @returns the checkbox after the flip.
-   * @throws NotFoundException when the meal is not in that plan or the plan belongs to someone else.
-   */
   async toggleMealConsumed({ userId, mealPlanId, mealId }: MealRef): Promise<boolean> {
     const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
     if (!meal) {
@@ -58,10 +43,6 @@ export class MealPlansService {
     return this.mealPlansRepository.updateIsConsumed(mealId, !meal.isConsumed);
   }
 
-  /**
-   * Deletes a plan with its meals and items, saved or draft.
-   * @throws NotFoundException when the plan does not exist or belongs to someone else.
-   */
   async delete(userId: string, mealPlanId: string): Promise<void> {
     const deletedCount = await this.mealPlansRepository.deleteByIdForUser(mealPlanId, userId);
     if (deletedCount === 0) {

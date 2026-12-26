@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import type { MealFeedback, MealRating } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 
-type NewMealFeedback = Pick<MealFeedback, 'userId' | 'mealName' | 'rating'>;
+type CreateMealFeedbackData = Pick<MealFeedback, 'userId' | 'mealName' | 'rating'>;
 
 @Injectable()
 export class MealFeedbackRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async upsert({ userId, mealName, rating }: NewMealFeedback): Promise<void> {
+  async upsert({ userId, mealName, rating }: CreateMealFeedbackData): Promise<void> {
     await this.prisma.mealFeedback.upsert({
       where: { userId_mealName: { userId, mealName } },
       create: { userId, mealName, rating },

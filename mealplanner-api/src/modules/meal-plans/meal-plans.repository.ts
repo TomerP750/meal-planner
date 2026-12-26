@@ -4,7 +4,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import type { ReplaceMealData, CreateMealData, CreateMealPlanData, WeekPlanData } from './meal-plans.types';
 
-// Meals by day, then mealtime (enum order: breakfast first); items by name.
+// Sorting by mealTime follows the enum's order, so breakfast comes first.
 const mealPlanInclude = {
   plannedMeals: {
     orderBy: [{ dayIndex: 'asc' }, { mealTime: 'asc' }],
@@ -12,7 +12,6 @@ const mealPlanInclude = {
   },
 } satisfies Prisma.MealPlanInclude;
 
-/** A plan as the repository reads it: with its meals and their items. */
 export type MealPlanEntity = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
 export type PlannedMealEntity = MealPlanEntity['plannedMeals'][number];
 
@@ -31,7 +30,7 @@ export class MealPlansRepository {
     });
   }
 
-  /** Creates a draft in one statement. A second plan for the same week fails with P2002 (409). */
+  // A second plan for the same week fails with P2002 (409).
   create({ plannedMeals, weekStartDate, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.create({
       data: {
@@ -43,7 +42,7 @@ export class MealPlansRepository {
     });
   }
 
-  /** Replaces the settings and every meal not eaten yet in one statement, and makes the plan a draft again. */
+  // Eaten meals stay, and the plan becomes a draft again.
   replaceMeals(
     id: string,
     // The owner never changes.
@@ -60,10 +59,7 @@ export class MealPlansRepository {
     });
   }
 
-  /**
-   * Replaces one meal's name and items in one statement and returns the whole plan.
-   * Returns null when the meal was marked as eaten after the caller checked it.
-   */
+  // Returns null when the meal was marked as eaten after the caller checked it.
   async replaceMeal({
     mealPlanId,
     mealId,
@@ -129,7 +125,6 @@ export class MealPlansRepository {
     return meal.isConsumed;
   }
 
-  /** Returns how many plans were deleted (0 or 1); meals and items go with it (cascade). */
   async deleteByIdForUser(id: string, userId: string): Promise<number> {
     const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
     return count;
