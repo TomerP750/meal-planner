@@ -9,7 +9,7 @@ export const DIFFERENT_MEALS_PER_MEAL_TIME: Record<VarietyStyle, number> = {
   VARIETY: 4,
 };
 
-export type MealPlanPromptInput = {
+export type MealPlanPromptData = {
   settings: GenerationSettings;
   foods: CatalogFood[];
   mealPreferences: MealPreferences;
@@ -18,7 +18,7 @@ export type MealPlanPromptInput = {
   overBudgetWeeklyCost?: Prisma.Decimal;
 };
 
-export type SwapPromptInput = Omit<MealPlanPromptInput, 'mealNamesToAvoid'> & {
+export type SwapPromptData = Omit<MealPlanPromptData, 'mealNamesToAvoid'> & {
   mealTime: MealTime;
   replacedMealName: string | null;
   replacedMealNutrition: NutritionValues;
@@ -52,7 +52,7 @@ export function buildUserPrompt({
   favoriteFoodNames,
   mealNamesToAvoid = [],
   overBudgetWeeklyCost,
-}: MealPlanPromptInput): string {
+}: MealPlanPromptData): string {
   const mealTimes = mealTimesForDay(settings.mealsPerDay, settings.includeSnack);
 
   const mealsPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
@@ -89,7 +89,7 @@ export function buildSwapUserPrompt({
   replacedMealName,
   replacedMealNutrition,
   overBudgetWeeklyCost,
-}: SwapPromptInput): string {
+}: SwapPromptData): string {
   const replacedMealLine = replacedMealName
     ? [`It replaces "${replacedMealName}"; do not repeat it or a close variation of it.`]
     : [];

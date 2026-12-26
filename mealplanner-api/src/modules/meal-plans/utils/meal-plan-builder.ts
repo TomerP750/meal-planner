@@ -1,11 +1,11 @@
 import { DAYS_PER_WEEK, mealTimesForDay, type MealTime } from '@mealplanner/shared';
-import type { PlannerSettings } from '../../../generated/prisma/client';
-import type { CreateMealData, CreateMealPlanData, SizedMeal } from '../meal-plans.types';
+import type { PlannedMealEntity } from '../meal-plans.repository';
+import type { CreateMealData, CreateMealPlanData, GenerationSettings, SizedMeal } from '../meal-plans.types';
 
 /** Copies the settings into the plan, so later settings changes never alter it (PRD FR-11). */
 export function buildMealPlanData(
-  settings: PlannerSettings,
-  weekStartDate: Date,
+  settings: GenerationSettings,
+  weekStartDate: string,
   sizedMeals: SizedMeal[],
 ): CreateMealPlanData {
   return {
@@ -23,6 +23,18 @@ export function buildMealPlanData(
     varietyStyle: settings.varietyStyle,
     plannedMeals: layOutWeek(sizedMeals, mealTimesForDay(settings.mealsPerDay, settings.includeSnack)),
   };
+}
+
+/** Example: Sunday's lunch was eaten, so the new Sunday lunch is dropped and the eaten one stays. */
+export function skipAlreadyEatenMealTimes(
+  newMeals: CreateMealData[],
+  eatenMeals: PlannedMealEntity[],
+): CreateMealData[] {
+  return newMeals.filter((newMeal) => !eatenMeals.some((eatenMeal) => isSameDayAndMealTime(newMeal, eatenMeal)));
+}
+
+function isSameDayAndMealTime(newMeal: CreateMealData, eatenMeal: PlannedMealEntity): boolean {
+  return newMeal.dayIndex === eatenMeal.dayIndex && newMeal.mealTime === eatenMeal.mealTime;
 }
 
 /**

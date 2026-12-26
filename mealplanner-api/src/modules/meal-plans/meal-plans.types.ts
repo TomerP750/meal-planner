@@ -7,7 +7,8 @@ export type GenerationSettings = Omit<PlannerSettings, 'avoidedAllergens' | 'isA
 export type MealItem = Omit<PlannedMealItem, 'id' | 'plannedMealId'>;
 
 export type CreateMealData = Omit<PlannedMeal, 'id' | 'mealPlanId' | 'isConsumed'> & { items: MealItem[] };
-export type CreateMealPlanData = Omit<MealPlan, 'id' | 'savedAt' | 'createdAt' | 'updatedAt'> & {
+export type CreateMealPlanData = Omit<MealPlan, 'id' | 'weekStartDate' | 'savedAt' | 'createdAt' | 'updatedAt'> & {
+  weekStartDate: string;
   plannedMeals: CreateMealData[];
 };
 

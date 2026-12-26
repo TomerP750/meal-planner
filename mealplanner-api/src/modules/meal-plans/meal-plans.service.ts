@@ -1,10 +1,9 @@
-import { isoDateToUtcDate } from '@mealplanner/shared';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { MealRef } from './meal-plans.types';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
-import type { MealPlanDto, MealPlanSummaryDto, WeeklyMealPlanDto } from './meal-plans.schemas';
-import { toMealPlanDto, toMealPlanSummaryDto } from './mappers/meal-plan-dto.mapper';
+import type { MealPlanDto, WeeklyMealPlanDto } from './meal-plans.schemas';
+import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
@@ -16,15 +15,9 @@ export class MealPlansService {
     private readonly mealFeedbackService: MealFeedbackService,
   ) {}
 
-  /** The user's saved plans (drafts excluded), newest week first. */
-  async getSavedMealPlans(userId: string): Promise<MealPlanSummaryDto[]> {
-    const plans = await this.mealPlansRepository.findSavedByUserId(userId);
-    return plans.map(toMealPlanSummaryDto);
-  }
-
   async getById(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
-    return this.toDtoWithRatings(plan);
+    return this.buildMealPlanDto(plan);
   }
 
   /**
@@ -34,8 +27,8 @@ export class MealPlansService {
    * @param weekStartDate the week's Sunday as an ISO date (YYYY-MM-DD), already validated.
    */
   async getByWeek(userId: string, weekStartDate: string): Promise<WeeklyMealPlanDto> {
-    const plan = await this.mealPlansRepository.findByWeekForUser(userId, isoDateToUtcDate(weekStartDate));
-    return { mealPlan: plan ? await this.toDtoWithRatings(plan) : null };
+    const plan = await this.mealPlansRepository.findByWeekForUser(userId, weekStartDate);
+    return { mealPlan: plan ? await this.buildMealPlanDto(plan) : null };
   }
 
   /**
@@ -46,10 +39,10 @@ export class MealPlansService {
   async save(userId: string, mealPlanId: string): Promise<MealPlanDto> {
     const plan = await this.findOwnedPlanOrThrow(userId, mealPlanId);
     if (plan.savedAt) {
-      return this.toDtoWithRatings(plan);
+      return this.buildMealPlanDto(plan);
     }
     const savedPlan = await this.mealPlansRepository.markSaved(plan.id);
-    return this.toDtoWithRatings(savedPlan);
+    return this.buildMealPlanDto(savedPlan);
   }
 
   /**
@@ -76,8 +69,9 @@ export class MealPlansService {
     }
   }
 
-  private async toDtoWithRatings(plan: MealPlanEntity): Promise<MealPlanDto> {
-    return toMealPlanDto(plan, await this.mealFeedbackService.getRatingsForPlan(plan));
+  async buildMealPlanDto(plan: MealPlanEntity): Promise<MealPlanDto> {
+    const ratings = await this.mealFeedbackService.getRatingsForPlan(plan);
+    return toMealPlanDto(plan, ratings);
   }
 
   // Another user's plan answers 404, not 403, so ids of other users' plans are not revealed.

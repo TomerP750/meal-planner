@@ -99,15 +99,12 @@ describe('MealPlansService', () => {
       await expect(service.getByWeek(USER_ID, WEEK_START_DATE)).resolves.toEqual({ mealPlan: null });
     });
 
-    it("should look up the signed-in user's plan by the week's Sunday at midnight UTC when given its ISO date", async () => {
+    it("should look up the signed-in user's plan when given the week's Sunday", async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
 
       await service.getByWeek(USER_ID, WEEK_START_DATE);
 
-      expect(mealPlansRepository.findByWeekForUser).toHaveBeenCalledWith(
-        USER_ID,
-        new Date('2026-12-20T00:00:00.000Z'),
-      );
+      expect(mealPlansRepository.findByWeekForUser).toHaveBeenCalledWith(USER_ID, WEEK_START_DATE);
     });
   });
 });

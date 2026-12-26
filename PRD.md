@@ -80,9 +80,9 @@ Every onboarding setting can be edited later from the settings screens.
 
 1. The user opens the planner, which shows their current targets, budget, and preferences, with a link to settings for changing them before generating.
 2. They select "Generate weekly meal plan". In later weeks, if automatic weekly generation is on, the week's plan is already waiting. They see seven days of named meals with portions, daily totals compared with targets, and the weekly cost compared with the budget.
-3. A new plan is a draft. They save it to keep it in their saved plans, and can reopen it later.
+3. A new plan is a draft. Past weeks can be reopened from the dashboard. A saved plans list is out of the MVP.
 4. If they don't like the week, they select "Regenerate": every meal not eaten yet is replaced with different meals, and the plan becomes a draft again.
-5. When a new week starts, the previous plan stays in saved plans, and the new week starts from the full weekly budget.
+5. When a new week starts, the previous plan stays available from the dashboard, and the new week starts from the full weekly budget.
 
 ### D. Swap a meal
 
@@ -221,7 +221,7 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - Display the plan day by day, with each meal's foods, portions, macros, and cost.
 - Show daily targets compared with actual nutrition, and the budget compared with the weekly cost.
-- A generated or regenerated plan is a draft. Saving it adds it to the user's saved plans; drafts are not listed there. Saved and draft plans can both be reopened by week.
+- A generated or regenerated plan is a draft. Saving it marks it as saved. Saved and draft plans can both be reopened by week. There is no list of saved plans in the MVP.
 - Store the targets, goal type, budget, day structure, diet type, and variety style the plan was built for with each plan.
 - Snapshot each item's food name, category, nutrition, and price, so later catalog changes do not alter a plan's totals. Totals are calculated from the items, never stored.
 - Allow regeneration with current settings: every meal not eaten yet is replaced. A plan remains available until the user regenerates or deletes it.
@@ -236,7 +236,7 @@ The original study developed this equation using adults aged 19–78. Support th
 - Users can turn on automatic weekly generation in settings. When it is on, the server generates and saves the coming week's plan from the current settings before that week starts.
 - An automatically generated plan follows the same rules as a manual one: the same checks, swap, and regeneration.
 - Automatic generation never changes the user's settings, targets, or budget.
-- Plans from previous weeks remain available as saved plans.
+- Plans from previous weeks remain available, week by week, from the dashboard.
 
 ## 7. Main screens
 
@@ -246,7 +246,6 @@ The original study developed this equation using adults aged 19–78. Support th
 | Onboarding wizard | Account → body measurements → goal and targets → eating style → foods to avoid → budget. |
 | Settings | Edit account, body measurements, targets, eating style, foods to avoid, budget, and automatic generation. |
 | Dashboard / weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus generate, save, regenerate, swap, the eaten checkbox, and copy as text. |
-| Saved plans | Reopen previous plans. |
 
 Forms must preserve entered values after validation or generation errors and show loading, empty, success, and failure states. While a generate, regenerate, or swap request runs, that plan's buttons and checkboxes are disabled.
 

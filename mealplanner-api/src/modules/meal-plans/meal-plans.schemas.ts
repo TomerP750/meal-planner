@@ -6,7 +6,6 @@ export {
   type GenerateMealPlanDto,
   type MealPlanDayDto,
   type MealPlanDto,
-  type MealPlanSummaryDto,
   type NutritionValues,
   type PlannedMealItemDto,
   type PlannedMealDto,

@@ -65,8 +65,8 @@ export type MealPlanDayDto = {
   cost: string;
 };
 
-/** A plan in the saved plans list (GET /api/planner/meal-plans). */
-export type MealPlanSummaryDto = {
+/** A whole plan (GET /api/planner/meal-plans/:id). Targets are the daily ones it was built for. */
+export type MealPlanDto = {
   id: string;
   /** ISO date of the week's Sunday, YYYY-MM-DD. */
   weekStartDate: string;
@@ -74,10 +74,6 @@ export type MealPlanSummaryDto = {
   savedAt: string | null;
   goalType: GoalType;
   weeklyBudget: string;
-};
-
-/** A whole plan (GET /api/planner/meal-plans/:id). Targets are the daily ones it was built for. */
-export type MealPlanDto =MealPlanSummaryDto & {
   targets: NutritionValues;
   mealsPerDay: number;
   includeSnack: boolean;

@@ -1,6 +1,6 @@
 # Meal Planner
 
-> **Status: 🚧 In progress.** You can sign up, generate a week of meals with an LLM, regenerate it, swap and rate meals, and tick them as eaten. A saved plans screen is the main feature left, and the app is not deployed yet. See [Where it stands](#where-it-stands).
+> **Status: 🚧 In progress.** You can sign up, generate a week of meals with an LLM, regenerate it, swap and rate meals, and tick them as eaten. The app is not deployed yet. See [Where it stands](#where-it-stands).
 
 A web app that turns your daily calorie and macro targets, plus a weekly food budget, into a 7-day meal plan you can actually cook. When your targets change, you generate a new plan.
 
@@ -129,7 +129,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Body measurements | `GET` / `PATCH body-measurements` |
 | Planner settings | `GET` / `PATCH planner/settings`, `POST` / `DELETE planner/settings/favorite-foods/:catalogFoodId`, `POST planner/settings/estimate-targets` (public) |
 | Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
-| Meal plans | `GET planner/meal-plans` (saved plans), `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/rate` (like or dislike) |
+| Meal plans | `GET planner/meal-plans/week/:weekStartDate` (`{ mealPlan: null }` when the week has none), `GET` / `DELETE planner/meal-plans/:id`, `POST :id/save`, `POST :id/meals/:mealId/toggle-consumed`, `POST :id/meals/:mealId/rate` (like or dislike) |
 | Meal plans, by LLM (rate limited) | `POST planner/meal-plans` (generate a draft for a week; 409 if it has a plan), `POST :id/regenerate` (keeps eaten meals), `POST :id/meals/:mealId/swap` (409 for an eaten meal); 422 when no plan within budget is found |
 
 ## Where it stands
@@ -146,7 +146,8 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Plan generation by LLM, regenerate, weekly budget check | ✅ API, web and unit tests |
 | Swap a meal by LLM | ✅ API, web and unit tests |
 | Favorite foods and meal ratings, used in the LLM prompts | ✅ API and web |
-| Saved plans: list, reopen, save, delete | 🚧 API done; web screen not built yet (past weeks open from the dashboard) |
+| Save and delete a plan | 🚧 API done, not in the web app yet |
+| Saved plans list | ⬜ After the MVP (past weeks open from the dashboard) |
 | Automatic weekly generation | ⬜ After the MVP |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
 | Docker Compose for a one-command local run | ✅ (needs an OpenAI API key, see below) |
@@ -155,7 +156,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 
 ### Next up
 
-1. Saved plans in the web app: save, list, reopen, delete.
+1. Save and delete a plan in the web app.
 2. Check the acceptance criteria in the PRD against the running app.
 3. Deploy, then automatic weekly generation.
 

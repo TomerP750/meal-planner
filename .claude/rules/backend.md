@@ -34,7 +34,8 @@ meal-plans/
 ├── meal-plans.module.ts, .controller.ts, .service.ts, .repository.ts, .schemas.ts
 ├── meal-plans.types.ts       internal types, such as what the repository writes
 ├── mappers/                  database rows to the API's DTOs, catalog foods to meal items
-├── ai/                       generate, regenerate and swap: the LLM service, prompts and answer schemas
+├── ai/                       generate, regenerate and swap: the service, the week generator, the meal swapper,
+│                             the LLM calls, prompts and answer schemas
 ├── utils/                    pure helpers, such as the week layout (meal-plan-builder.ts)
 │   └── calculations/         nutrition, cost, calorie target and portion math
 └── meal-feedback/            meal ratings
@@ -89,7 +90,7 @@ The suffix says what a type is, so a reader knows it without opening it:
 | `XDto` | What travels between the web app and the API, either way (shared package) | `MealPlanDto` |
 | `XEntity` | What a repository reads: a database row with its `include`, defined in the repository next to it | `MealPlanEntity` |
 | `CreateXData`, `ReplaceXData` | What a repository writes, when no request DTO already has the same fields (`<feature>.types.ts`) | `CreateMealPlanData` |
-| `XInput` | A function's parameter object | `MealPlanPromptInput` |
+| `XInput` | A function's parameter object | `RateMealInput` |
 | `GeneratedX` | What the LLM answers | `GeneratedMeal` |
 
 - Export a type only when another file uses it. A type used by one file stays unexported; a private method's parameters stay inline.

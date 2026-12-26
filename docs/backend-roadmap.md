@@ -30,7 +30,8 @@ Last updated: 2026-12-24
   weekly budget snapshots), `PlannedMeal` (`dayIndex` 0 = Sunday, `mealTime`, LLM `name`),
   `PlannedMealItem` (optional catalog link, food and price
   snapshot, quantity). Totals are calculated from items, not stored.
-- [x] Saved plans (`api/planner/meal-plans`): list saved plans (`GET`), reopen one with
+- [x] Saved plans (`api/planner/meal-plans`; the list route was removed on 2026-12-25, it is
+  not in the MVP and the web app never used it): reopen one with
   per-item, per-meal, per-day and weekly totals and costs calculated from the
   snapshots (`GET :id`), save a draft (`POST :id/save`), delete (`DELETE :id`). Every
   query is scoped to the owner; another user's plan answers 404.

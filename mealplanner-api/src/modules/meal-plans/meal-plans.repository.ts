@@ -1,5 +1,6 @@
+import { isoDateToUtcDate } from '@mealplanner/shared';
 import { Injectable } from '@nestjs/common';
-import { Prisma, type MealPlan } from '../../generated/prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import type { ReplaceMealData, CreateMealData, CreateMealPlanData } from './meal-plans.types';
 
@@ -19,28 +20,25 @@ export type PlannedMealEntity = MealPlanEntity['plannedMeals'][number];
 export class MealPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findSavedByUserId(userId: string): Promise<MealPlan[]> {
-    return this.prisma.mealPlan.findMany({
-      where: { userId, savedAt: { not: null } },
-      orderBy: { weekStartDate: 'desc' },
-    });
-  }
-
   findByIdForUser(id: string, userId: string): Promise<MealPlanEntity | null> {
     return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
   }
 
-  findByWeekForUser(userId: string, weekStartDate: Date): Promise<MealPlanEntity | null> {
+  findByWeekForUser(userId: string, weekStartDate: string): Promise<MealPlanEntity | null> {
     return this.prisma.mealPlan.findUnique({
-      where: { userId_weekStartDate: { userId, weekStartDate } },
+      where: { userId_weekStartDate: { userId, weekStartDate: isoDateToUtcDate(weekStartDate) } },
       include: mealPlanInclude,
     });
   }
 
   /** Creates a draft in one statement. A second plan for the same week fails with P2002 (409). */
-  create({ plannedMeals, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
+  create({ plannedMeals, weekStartDate, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.create({
-      data: { ...plan, plannedMeals: { create: toNestedMealsCreate(plannedMeals) } },
+      data: {
+        ...plan,
+        weekStartDate: isoDateToUtcDate(weekStartDate),
+        plannedMeals: { create: toNestedMealsCreate(plannedMeals) },
+      },
       include: mealPlanInclude,
     });
   }

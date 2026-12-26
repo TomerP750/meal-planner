@@ -6,7 +6,6 @@ import {
   weekStartDateParamSchema,
   type GenerateMealPlanDto,
   type MealPlanDto,
-  type MealPlanSummaryDto,
   type WeeklyMealPlanDto,
 } from './meal-plans.schemas';
 import { AiMealPlansService } from './ai/ai-meal-plans.service';
@@ -18,11 +17,6 @@ export class MealPlansController {
     private readonly mealPlansService: MealPlansService,
     private readonly aiMealPlansService: AiMealPlansService,
   ) {}
-
-  @Get()
-  list(@CurrentUserId() userId: string): Promise<MealPlanSummaryDto[]> {
-    return this.mealPlansService.getSavedMealPlans(userId);
-  }
 
   // Declared before ':id' so "week" is never read as a plan id.
   @Get('week/:weekStartDate')
@@ -48,7 +42,7 @@ export class MealPlansController {
     @CurrentUserId() userId: string,
     @Body({ schema: generateMealPlanSchema }) body: GenerateMealPlanDto,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.generate(userId, body.weekStartDate);
+    return this.aiMealPlansService.generatePlan(userId, body.weekStartDate);
   }
 
   // Replaces the plan's meals with new ones from the current settings. No body.
@@ -56,7 +50,7 @@ export class MealPlansController {
   @Post(':id/regenerate')
   @HttpCode(200)
   regenerate(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<MealPlanDto> {
-    return this.aiMealPlansService.regenerate(userId, id);
+    return this.aiMealPlansService.regeneratePlan(userId, id);
   }
 
   @Post(':id/save')
