@@ -3,7 +3,7 @@ import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
-import type { CreateMealPlanData } from '../meal-plans.types';
+import type { WeekPlanData } from '../meal-plans.types';
 import { calculateMealKcalTarget } from '../utils/calculations/calculate-kcal-targets';
 import { calculatePortions } from '../utils/calculations/calculate-portions';
 import { calculateMealsCost } from '../utils/calculations/calculate-totals';
@@ -23,18 +23,14 @@ export class WeekGenerator {
   ) {}
 
   /** Creates a week and checks its cost. While it is over budget, tries again. Only regenerate has an old plan. */
-  async buildWeekPlan(userId: string, weekStartDate: string, oldPlan?: MealPlanEntity): Promise<CreateMealPlanData> {
+  async buildWeekPlan(userId: string, oldPlan?: MealPlanEntity): Promise<WeekPlanData> {
     const eatenMeals = oldPlan ? oldPlan.plannedMeals.filter(({ isConsumed }) => isConsumed) : [];
     const mealNamesToAvoid = oldPlan ? listMealNames(oldPlan) : [];
     const promptData = await this.promptDataLoader.loadPromptData(userId, mealNamesToAvoid);
     let overBudgetWeeklyCost: Prisma.Decimal | undefined;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const weekPlan = await this.fillWeekWithNewMeals(
-        { ...promptData, overBudgetWeeklyCost },
-        weekStartDate,
-        eatenMeals,
-      );
+      const weekPlan = await this.fillWeekWithNewMeals({ ...promptData, overBudgetWeeklyCost }, eatenMeals);
       const weeklyCost = calculateMealsCost([...weekPlan.plannedMeals, ...eatenMeals]);
       if (weeklyCost.lte(weekPlan.weeklyBudget)) {
         return weekPlan;
@@ -44,15 +40,11 @@ export class WeekGenerator {
     throw new UnprocessableEntityException(OVER_BUDGET_MESSAGE);
   }
 
-  private async fillWeekWithNewMeals(
-    promptData: MealPlanPromptData,
-    weekStartDate: string,
-    eatenMeals: PlannedMealEntity[],
-  ): Promise<CreateMealPlanData> {
+  private async fillWeekWithNewMeals(promptData: MealPlanPromptData,eatenMeals: PlannedMealEntity[],): Promise<WeekPlanData> {
     const { settings, foods } = promptData;
     const generatedMeals = await requestGeneratedMeals(this.ai, promptData);
     const sizedMeals = calculatePortions(generatedMeals, foods, calculateMealKcalTarget(settings));
-    const weekPlan = buildMealPlanData(settings, weekStartDate, sizedMeals);
+    const weekPlan = buildMealPlanData(settings, sizedMeals);
     const newMeals = skipAlreadyEatenMealTimes(weekPlan.plannedMeals, eatenMeals);
     return { ...weekPlan, plannedMeals: newMeals };
   }

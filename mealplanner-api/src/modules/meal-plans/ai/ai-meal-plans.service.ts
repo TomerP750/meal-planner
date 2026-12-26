@@ -29,8 +29,8 @@ export class AiMealPlansService {
       throw new ConflictException(WEEK_ALREADY_PLANNED_MESSAGE);
     }
 
-    const planData = await this.weekGenerator.buildWeekPlan(userId, weekStartDate);
-    const plan = await this.mealPlansRepository.create(planData);
+    const weekPlan = await this.weekGenerator.buildWeekPlan(userId);
+    const plan = await this.mealPlansRepository.create({ ...weekPlan, weekStartDate });
     return this.mealPlansService.buildMealPlanDto(plan);
   }
 
@@ -40,8 +40,8 @@ export class AiMealPlansService {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);
     }
 
-    const planData = await this.weekGenerator.buildWeekPlan(userId, utcDateToIsoDate(plan.weekStartDate), plan);
-    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, planData);
+    const weekPlan = await this.weekGenerator.buildWeekPlan(userId, plan);
+    const regeneratedPlan = await this.mealPlansRepository.replaceMeals(plan.id, weekPlan);
     return this.mealPlansService.buildMealPlanDto(regeneratedPlan);
   }
 
@@ -72,9 +72,11 @@ export class AiMealPlansService {
 
 // The user's local date can be a day before or after the server's UTC date, so both are accepted.
 function assertWeekCanBeGenerated(weekStartDate: string): void {
-  const todayInUtc = utcDateToIsoDate(new Date());
-  const possibleUserDates = [addDaysToIsoDate(todayInUtc, -1), addDaysToIsoDate(todayInUtc, 1)];
-  if (!possibleUserDates.some((userDate) => canGenerateWeek(weekStartDate, userDate))) {
+  const serverToday = utcDateToIsoDate(new Date());
+  const yesterday = addDaysToIsoDate(serverToday, -1);
+  const tomorrow = addDaysToIsoDate(serverToday, 1);
+  const isWeekOpen = canGenerateWeek(weekStartDate, yesterday) || canGenerateWeek(weekStartDate, tomorrow);
+  if (!isWeekOpen) {
     throw new UnprocessableEntityException(WEEK_NOT_OPEN_MESSAGE);
   }
 }

@@ -2,7 +2,7 @@ import { isoDateToUtcDate } from '@mealplanner/shared';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import type { ReplaceMealData, CreateMealData, CreateMealPlanData } from './meal-plans.types';
+import type { ReplaceMealData, CreateMealData, CreateMealPlanData, WeekPlanData } from './meal-plans.types';
 
 // Meals by day, then mealtime (enum order: breakfast first); items by name.
 const mealPlanInclude = {
@@ -46,8 +46,8 @@ export class MealPlansRepository {
   /** Replaces the settings and every meal not eaten yet in one statement, and makes the plan a draft again. */
   replaceMeals(
     id: string,
-    // The owner and week never change.
-    { plannedMeals, userId: _userId, weekStartDate: _weekStartDate, ...snapshot }: CreateMealPlanData,
+    // The owner never changes.
+    { plannedMeals, userId: _userId, ...snapshot }: WeekPlanData,
   ): Promise<MealPlanEntity> {
     return this.prisma.mealPlan.update({
       where: { id },

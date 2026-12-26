@@ -1,16 +1,11 @@
 import { DAYS_PER_WEEK, mealTimesForDay, type MealTime } from '@mealplanner/shared';
 import type { PlannedMealEntity } from '../meal-plans.repository';
-import type { CreateMealData, CreateMealPlanData, GenerationSettings, SizedMeal } from '../meal-plans.types';
+import type { CreateMealData, GenerationSettings, SizedMeal, WeekPlanData } from '../meal-plans.types';
 
 /** Copies the settings into the plan, so later settings changes never alter it (PRD FR-11). */
-export function buildMealPlanData(
-  settings: GenerationSettings,
-  weekStartDate: string,
-  sizedMeals: SizedMeal[],
-): CreateMealPlanData {
+export function buildMealPlanData(settings: GenerationSettings, sizedMeals: SizedMeal[]): WeekPlanData {
   return {
     userId: settings.userId,
-    weekStartDate,
     goalType: settings.goalType,
     targetKcal: settings.targetKcal,
     proteinG: settings.proteinG,

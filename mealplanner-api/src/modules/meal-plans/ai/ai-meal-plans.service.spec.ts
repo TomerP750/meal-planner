@@ -603,7 +603,6 @@ describe('AiMealPlansService', () => {
       expect(mealPlansRepository.replaceMeals).toHaveBeenCalledTimes(1);
       const [replacedPlanId, replacementData] = mealPlansRepository.replaceMeals.mock.calls[0];
       expect(replacedPlanId).toBe(existingMealPlan.id);
-      expect(replacementData.weekStartDate).toBe(WEEK_START_DATE);
       expect(replacementData.plannedMeals).toHaveLength(7 * 3);
       expect(replacementData.plannedMeals[0].name).toBe('Oatmeal with eggs');
       expect(mealPlansRepository.create).not.toHaveBeenCalled();

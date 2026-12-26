@@ -7,10 +7,11 @@ export type GenerationSettings = Omit<PlannerSettings, 'avoidedAllergens' | 'isA
 export type MealItem = Omit<PlannedMealItem, 'id' | 'plannedMealId'>;
 
 export type CreateMealData = Omit<PlannedMeal, 'id' | 'mealPlanId' | 'isConsumed'> & { items: MealItem[] };
-export type CreateMealPlanData = Omit<MealPlan, 'id' | 'weekStartDate' | 'savedAt' | 'createdAt' | 'updatedAt'> & {
-  weekStartDate: string;
+/** A generated week, before it is known which week it is for. */
+export type WeekPlanData = Omit<MealPlan, 'id' | 'weekStartDate' | 'savedAt' | 'createdAt' | 'updatedAt'> & {
   plannedMeals: CreateMealData[];
 };
+export type CreateMealPlanData = WeekPlanData & { weekStartDate: string };
 
 // A meal with its final quantities, before it gets a day.
 export type SizedMeal = Omit<CreateMealData, 'dayIndex'>;

@@ -1,19 +1,22 @@
 import { addDaysToIsoDate, utcDateToIsoDate } from '@mealplanner/shared';
 import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
-import type { MealPlanEntity } from '../meal-plans.repository';
+import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
 import { DAYS_PER_WEEK, type MealPlanDayDto, type MealPlanDto } from '../meal-plans.schemas';
 import { calculateMealsCost, sumNutritionValues } from '../utils/calculations/calculate-totals';
 import { toPlannedMealDto } from './planned-meal-dto.mapper';
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
 export function toMealPlanDto(plan: MealPlanEntity, ratings: RatingsByMealName): MealPlanDto {
+  const weekStartDate = utcDateToIsoDate(plan.weekStartDate);
   const days: MealPlanDayDto[] = [];
   for (let dayIndex = 0; dayIndex < DAYS_PER_WEEK; dayIndex++) {
-    days.push(toMealPlanDayDto(plan, dayIndex, ratings));
+    const date = addDaysToIsoDate(weekStartDate, dayIndex);
+    const meals = plan.plannedMeals.filter((meal) => meal.dayIndex === dayIndex);
+    days.push(toMealPlanDayDto({ dayIndex, date, meals, ratings }));
   }
   return {
     id: plan.id,
-    weekStartDate: utcDateToIsoDate(plan.weekStartDate),
+    weekStartDate,
     savedAt: plan.savedAt?.toISOString() ?? null,
     goalType: plan.goalType,
     weeklyBudget: plan.weeklyBudget.toString(),
@@ -28,14 +31,23 @@ export function toMealPlanDto(plan: MealPlanEntity, ratings: RatingsByMealName):
   };
 }
 
-function toMealPlanDayDto(plan: MealPlanEntity, dayIndex: number, ratings: RatingsByMealName): MealPlanDayDto {
-  const mealsOfTheDay = plan.plannedMeals.filter((meal) => meal.dayIndex === dayIndex);
-  const mealDtos = mealsOfTheDay.map((meal) => toPlannedMealDto(meal, ratings));
+function toMealPlanDayDto({
+  dayIndex,
+  date,
+  meals,
+  ratings,
+}: {
+  dayIndex: number;
+  date: string;
+  meals: PlannedMealEntity[];
+  ratings: RatingsByMealName;
+}): MealPlanDayDto {
+  const mealDtos = meals.map((meal) => toPlannedMealDto(meal, ratings));
   return {
     dayIndex,
-    date: addDaysToIsoDate(utcDateToIsoDate(plan.weekStartDate), dayIndex),
+    date,
     meals: mealDtos,
     totals: sumNutritionValues(mealDtos.map((meal) => meal.totals)),
-    cost: calculateMealsCost(mealsOfTheDay).toString(),
+    cost: calculateMealsCost(meals).toString(),
   };
 }
