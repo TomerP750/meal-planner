@@ -3,7 +3,7 @@ import type { Allergen, CatalogFood, DietType } from '../../generated/prisma/cli
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 
 export type AllowedFoodsFilter = {
-  dietType: DietType;
+  dietTypes: DietType[];
   avoidedAllergens: Allergen[];
   avoidedCatalogFoodIds: string[];
 };
@@ -20,11 +20,11 @@ export class CatalogFoodsRepository {
     });
   }
 
-  /** Foods that fit the diet, contain none of the avoided allergens and are not avoided by id. */
-  findAllowed({ dietType, avoidedAllergens, avoidedCatalogFoodIds }: AllowedFoodsFilter): Promise<CatalogFood[]> {
+  /** Foods that fit every given diet, contain none of the avoided allergens and are not avoided by id. */
+  findAllowed({ dietTypes, avoidedAllergens, avoidedCatalogFoodIds }: AllowedFoodsFilter): Promise<CatalogFood[]> {
     return this.prisma.catalogFood.findMany({
       where: {
-        dietTypes: { has: dietType },
+        dietTypes: { hasEvery: dietTypes },
         NOT: { allergens: { hasSome: avoidedAllergens } },
         id: { notIn: avoidedCatalogFoodIds },
       },

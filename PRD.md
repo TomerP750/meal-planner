@@ -203,7 +203,7 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - Users can swap any meal not marked as eaten, in a draft or saved plan. An eaten meal cannot be swapped, including one ticked while the swap is running.
 - The LLM writes one new meal for the same mealtime, told the name, calories, and macros of the meal it replaces. There is no list of alternatives and the user does not pick foods.
-- The new meal's calorie target is the replaced meal's calories, and the LLM is asked to match its macros. Portion rounding and limits can leave a small difference. Foods come from the user's current settings, so a food they avoid now is never offered.
+- The new meal's calorie target is the replaced meal's calories, and the LLM is asked to match its macros. Portion rounding and limits can leave a small difference. Foods come from the user's current settings, so a food they avoid now is never offered. They must also fit the diet type the plan was built for, so a swap never mixes diets: a vegan week stays vegan until it is regenerated.
 - The day's other meals are not rebalanced. The plan's totals are recalculated from the items.
 
 ### FR-9: Eaten checkbox

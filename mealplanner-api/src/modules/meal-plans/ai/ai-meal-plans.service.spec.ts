@@ -718,6 +718,24 @@ describe('AiMealPlansService', () => {
       expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: White rice (dry).");
     });
 
+    it.each([
+      { planDiet: 'VEGAN', currentDiet: 'OMNIVORE' },
+      { planDiet: 'OMNIVORE', currentDiet: 'VEGAN' },
+    ] as const)(
+      "should offer only foods that fit both diets when the plan is $planDiet and the user's diet is now $currentDiet",
+      async ({ planDiet, currentDiet }) => {
+        mealPlansRepository.findByIdForUser.mockResolvedValue({ ...savedMealPlanWithMeals, dietType: planDiet });
+        plannerSettingsService.findForPlanning.mockResolvedValue({ ...storedPlannerSettings, dietType: currentDiet });
+        fakeModel.reply({ object: swappedLunch });
+
+        await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
+
+        expect(foodsService.listAllowedForPlanning).toHaveBeenCalledWith(
+          expect.objectContaining({ dietTypes: [currentDiet, planDiet] }),
+        );
+      },
+    );
+
     it("should keep the replaced meal's calories when the day's other meals already reach the target", async () => {
       const [breakfast, lunch, dinner] = savedMealPlanWithMeals.plannedMeals;
       // Dinner alone is 2070 kcal, so breakfast and dinner pass the 2400 kcal target.

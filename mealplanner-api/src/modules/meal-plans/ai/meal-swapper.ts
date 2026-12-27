@@ -45,7 +45,7 @@ export class MealSwapper {
   }
 
   private async loadSwapPromptData(plan: MealPlanEntity, replacedMeal: PlannedMealEntity): Promise<SwapPromptData> {
-    const promptData = await this.promptDataLoader.loadPromptData(plan.userId, listMealNames(plan));
+    const promptData = await this.promptDataLoader.loadPromptData(plan.userId, listMealNames(plan), plan.dietType);
     return {
       ...promptData,
       settings: plan,

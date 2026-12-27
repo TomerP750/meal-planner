@@ -99,7 +99,7 @@ Last updated: 2026-12-24
    not in the user's plan, 409 when it is eaten, including when it is ticked while the LLM
    answers (the write only replaces a meal that is still not eaten). The prompt has the
    mealtime and the replaced meal's name, calories and macros; foods come from the user's
-   current settings. The new meal is sized to the replaced meal's calories (changed
+   current settings and must also fit the plan's diet type (added 2026-12-27). The new meal is sized to the replaced meal's calories (changed
    2026-12-25). Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
    (2 requests per user per hour, per route).
 4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
