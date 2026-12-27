@@ -16,11 +16,12 @@ import { RedisRefreshTokenStore } from './stores/redis-refresh-token.store';
 
 @Module({
   imports: [
-    // Global by default: its guard protects every route in the app (open ones opt out with
-    // @Public()), and TokenService is available to every module.
+    // Global by default, so TokenService is available to every module.
     // forRootAsync, not forRoot: ConfigModule.forRoot loads the env file asynchronously, so
     // process.env.JWT_SECRET is still empty while module imports are being built.
     AuthenticationModule.forRootAsync({
+      // AppModule registers the guard, because it must run before the rate limit.
+      globalGuard: false,
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
         accessToken: {

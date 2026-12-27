@@ -1,4 +1,5 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { AuthenticationGuard } from '@nestjs/authentication';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import {
@@ -54,6 +55,9 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
     MealPlansModule,
   ],
   providers: [
+    // Guards run in this order. Signing in comes first, so the LLM limit knows the user.
+    // It protects every route in the app; open ones opt out with @Public().
+    { provide: APP_GUARD, useExisting: AuthenticationGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: PrismaExceptionFilter },
     { provide: APP_FILTER, useClass: AiExceptionFilter },

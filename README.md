@@ -146,7 +146,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Plan generation by LLM, regenerate, weekly budget check | ✅ API, web and unit tests |
 | Swap a meal by LLM | ✅ API, web and unit tests |
 | Favorite foods and meal ratings, used in the LLM prompts | ✅ API and web |
-| Save and delete a plan | 🚧 API done, not in the web app yet |
+| Save and delete a plan | ⬜ After the MVP (the API supports both, no buttons in the web app) |
 | Saved plans list | ⬜ After the MVP (past weeks open from the dashboard) |
 | Automatic weekly generation | ⬜ After the MVP |
 | Recipes, grocery list | ⬜ Postponed (placeholder pages) |
@@ -156,9 +156,8 @@ All routes are under `/api` and need a signed-in user unless marked public.
 
 ### Next up
 
-1. Save and delete a plan in the web app.
-2. Check the acceptance criteria in the PRD against the running app.
-3. Deploy, then automatic weekly generation.
+1. Check the acceptance criteria in the PRD against the running app.
+2. Deploy, then automatic weekly generation.
 
 ## Run with Docker
 

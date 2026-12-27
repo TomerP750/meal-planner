@@ -108,6 +108,9 @@ Last updated: 2026-12-24
 
 ## Postponed
 
+- Save and Delete buttons for a plan in the web app (decided 2026-12-27). Every plan is stored
+  when it is generated, and regenerate covers changing a week. The API routes stay
+  (`POST :id/save`, `DELETE :id`).
 - Grocery list (FR-9) with "in cart" ticks, removed 2026-12-16 after being built. Open
   choice for when it returns: (a) calculated on every read from the plan's items, ticks
   in a `MealPlan` ↔ `CatalogFood` join table, always matches the plan after a swap; or
@@ -141,7 +144,8 @@ Last updated: 2026-12-24
 - [x] Update `PRD.md` (2026-12-21): LLM generation, budget check, swap, regenerate keeping eaten meals, eaten checkbox, copy as text, planner settings, postponed My Foods / My Recipes / grocery list, no tolerances or plan status.
 - [ ] Tests: all unit specs (2026-12-21) and the auth e2e test (2026-12-27, `vitest.e2e.config.mts`) run on Vitest. Still to remove: `jest`, `ts-jest` and `@types/jest`, with the `jest` block, `test:cov` and `test:debug` in `package.json` and the `jest` types in `tsconfig.json`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
 - [x] Docker Compose: `OPENAI_API_KEY` is passed to the API container (the API requires it at startup), and the README's Docker section covers it.
-- [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
+- [x] The `llm` throttler counts per user (fixed 2026-12-27). It counted per IP, because `ThrottlerGuard` ran before the auth guard had set `req.user`. `AppModule` now registers both guards, auth first; `test/llm-rate-limit.e2e-spec.ts` covers it. Counts stay in memory, so they reset when the API restarts; move them to Redis when there is more than one server.
+- [ ] Set Express `trust proxy` for the chosen host when deploying. Behind a proxy, `req.ip` is the proxy's address, so the limits that count by IP would treat all users as one.
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
 
 ## Decisions needed

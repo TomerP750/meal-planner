@@ -51,7 +51,7 @@ The MVP supports one person per plan. Medical diets, children, and pregnancy-spe
 - **Swap a meal:** the LLM writes one new meal for that mealtime.
 - **"Eaten" checkbox** on each meal.
 - **Copy as text:** each meal as plain text for pasting into a tracker.
-- Saving and reopening plans.
+- Reopening the plans of past weeks.
 - Clear, actionable feedback when no plan within budget is found.
 
 ## 5. Main user journeys
@@ -80,8 +80,8 @@ Every onboarding setting can be edited later from the settings screens.
 
 1. The user opens the planner, which shows their current targets, budget, and preferences, with a link to settings for changing them before generating.
 2. They select "Generate weekly meal plan". In later weeks, if automatic weekly generation is on, the week's plan is already waiting. They see seven days of named meals with portions, daily totals compared with targets, and the weekly cost compared with the budget.
-3. A new plan is a draft. Past weeks can be reopened from the dashboard. A saved plans list is out of the MVP.
-4. If they don't like the week, they select "Regenerate": every meal not eaten yet is replaced with different meals, and the plan becomes a draft again.
+3. The plan is stored right away. Past weeks can be reopened from the dashboard.
+4. If they don't like the week, they select "Regenerate": every meal not eaten yet is replaced with different meals.
 5. When a new week starts, the previous plan stays available from the dashboard, and the new week starts from the full weekly budget.
 
 ### D. Swap a meal
@@ -222,10 +222,10 @@ The original study developed this equation using adults aged 19–78. Support th
 
 - Display the plan day by day, with each meal's foods, portions, macros, and cost.
 - Show daily targets compared with actual nutrition, and the budget compared with the weekly cost.
-- A generated or regenerated plan is a draft. Saving it marks it as saved. Saved and draft plans can both be reopened by week. There is no list of saved plans in the MVP.
+- A generated plan is stored right away and can be reopened by week. The MVP has no Save or Delete button and no list of saved plans. The API already supports saving (a saved time, empty for a draft) and deleting a plan.
 - Store the targets, goal type, budget, day structure, diet type, and variety style the plan was built for with each plan.
 - Snapshot each item's food name, category, nutrition, and price, so later catalog changes do not alter a plan's totals. Totals are calculated from the items, never stored.
-- Allow regeneration with current settings: every meal not eaten yet is replaced. A plan remains available until the user regenerates or deletes it.
+- Allow regeneration with current settings: every meal not eaten yet is replaced, and eaten meals stay.
 - One plan per user per week.
 
 ### FR-12: Weekly cycle and automatic generation
@@ -246,7 +246,7 @@ The original study developed this equation using adults aged 19–78. Support th
 | Sign-in / registration | Access the user's account. |
 | Onboarding wizard | Account → body measurements → goal and targets → eating style → foods to avoid → budget. |
 | Settings | Edit account, body measurements, targets, eating style, foods to avoid, budget, and automatic generation. |
-| Dashboard / weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus generate, save, regenerate, swap, the eaten checkbox, and copy as text. |
+| Dashboard / weekly plan | Seven days of meals, daily totals compared with targets, cost compared with budget, plus generate, regenerate, swap, the eaten checkbox, and copy as text. |
 
 Forms must preserve entered values after validation or generation errors and show loading, empty, success, and failure states. While a generate, regenerate, or swap request runs, that plan's buttons and checkboxes are disabled.
 
@@ -337,14 +337,14 @@ Decided since the first draft: the week starts on Sunday; the activity factors (
 - Direct tracker app integrations, barcode scanning, wearable integrations, and food logging.
 - Budget periods other than weekly.
 - Macro emphasis per meal; every meal takes an even share of the day's calories.
-- **Postponed:** users' own prices and custom foods, My Recipes (the user's own recipes, for users with no budget), the grocery list, feedback on a finished week's plan, and avatar upload.
+- **Postponed:** Save and Delete buttons for a plan (the API supports both), users' own prices and custom foods, My Recipes (the user's own recipes, for users with no budget), the grocery list, feedback on a finished week's plan, and avatar upload.
 
 ## 15. Implementation sequence
 
 1. Accounts, profile, and the onboarding wizard. ✅
 2. Food catalog seed data and foods to avoid. ✅
 3. Targets (manual and estimated), budget, and preferences validation. ✅
-4. Plan review, saving, reopening, and the eaten checkbox. ✅
+4. Plan review, reopening, and the eaten checkbox. ✅
 5. Plan generation and regeneration by LLM, with portion sizing and the budget check. ✅ (API)
 6. Swap a meal. ✅ (API)
 7. Connect generate, regenerate, and swap in the web app; copy as text.
