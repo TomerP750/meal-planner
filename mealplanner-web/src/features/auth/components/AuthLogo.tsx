@@ -19,7 +19,7 @@ export function AuthLogo({ onPrimary = false, className = "" }: AuthLogoProps) {
         >
             <img
                 src={logo}
-                alt="NutriForkast home"
+                alt="Mealendar home"
                 className={onPrimary ? "h-10 w-auto sm:h-12" : "h-14 w-auto sm:h-16"}
             />
         </Link>

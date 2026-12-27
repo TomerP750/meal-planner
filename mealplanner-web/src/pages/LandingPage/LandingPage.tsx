@@ -56,7 +56,7 @@ export default function LandingPage() {
                 <HeroCards />
 
                 <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8 sm:py-6">
-                    <img src={logo} alt="NutriForkast" className="h-12 w-auto sm:h-16" />
+                    <img src={logo} alt="Mealendar" className="h-12 w-auto sm:h-16" />
                     <Link
                         to={SIGN_IN_PATH}
                         className={`inline-flex min-h-11 items-center justify-center rounded-xl bg-linear-to-r from-primary to-primary-strong px-6 text-base font-medium tracking-wide text-primary-foreground shadow-card transition duration-200 hover:scale-105 hover:brightness-110 active:scale-100 motion-reduce:hover:scale-100 ${linkFocusClassName}`}
@@ -77,7 +77,7 @@ export default function LandingPage() {
                         Turn your macros into a week of meals
                     </h1>
                     <p className="max-w-2xl text-lg text-pretty text-muted-foreground sm:text-xl">
-                        Your tracker tells you how much to eat, not what. NutriForkast builds a seven-day plan that fits your
+                        Your tracker tells you how much to eat, not what. Mealendar builds a seven-day plan that fits your
                         daily targets and your weekly food budget.
                     </p>
                     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">

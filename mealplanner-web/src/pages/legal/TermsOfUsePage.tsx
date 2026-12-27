@@ -54,7 +54,7 @@ export default function TermsOfUsePage() {
         <LegalDocument
             title="Terms of use"
             lastUpdated={LAST_UPDATED}
-            introduction="NutriForkast is a personal portfolio project, not a commercial product. By using it, you accept these terms."
+            introduction="Mealendar is a personal portfolio project, not a commercial product. By using it, you accept these terms."
             sections={SECTIONS}
         />
     );

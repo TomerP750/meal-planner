@@ -14,7 +14,7 @@ export function Navbar() {
         >
             <div className="mx-auto flex min-h-20 max-w-8xl items-center justify-between gap-4 px-4 py-3 sm:min-h-24 sm:gap-6 sm:px-8 sm:py-5 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-12">
                 <NavLink to={"/"} className="shrink-0 lg:justify-self-start">
-                    <img src={logo} alt="NutriForkast home" className="h-12 w-auto sm:h-20" />
+                    <img src={logo} alt="Mealendar home" className="h-12 w-auto sm:h-20" />
                 </NavLink>
 
                 <ul className="hidden items-center gap-6 lg:flex xl:gap-8">

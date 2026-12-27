@@ -1,5 +1,5 @@
 {
-  "name": "nutriforkast",
+  "name": "mealendar",
   "private": true,
   "workspaces": [
     "mealplanner-api",

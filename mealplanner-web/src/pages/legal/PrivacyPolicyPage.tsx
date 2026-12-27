@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
         <LegalDocument
             title="Privacy policy"
             lastUpdated={LAST_UPDATED}
-            introduction="NutriForkast is a personal portfolio project, not a commercial product. This is what it does with the details you enter."
+            introduction="Mealendar is a personal portfolio project, not a commercial product. This is what it does with the details you enter."
             sections={SECTIONS}
         />
     );
