@@ -1,48 +1,59 @@
 import type { CatalogFood } from '../../../../generated/prisma/client';
 import type { GeneratedMeal } from '../../ai/meal-plan-llm.schemas';
+import { toMealItem } from '../../mappers/meal-item.mapper';
 import type { MealItem, SizedMeal } from '../../meal-plans.types';
 import { calculateMealNutritionValues } from './calculate-totals';
-import { toMealItem } from '../../mappers/meal-item.mapper';
 
+type FoodPortion = { food: CatalogFood; quantity: number };
+
+/**
+ * Resizes the AI's meals to the calorie target.
+ * Example, for a target of 690 kcal:
+ *   AI's meal:  100 g chicken + 50 g rice  = 345 kcal
+ *   result:     200 g chicken + 100 g rice = 690 kcal
+ */
 export function calculatePortions(
   generatedMeals: GeneratedMeal[],
   foods: CatalogFood[],
   mealKcalTarget: number,
 ): SizedMeal[] {
   const foodsById = new Map(foods.map((food) => [food.id, food]));
-  return generatedMeals.map((generatedMeal) => calculateMealPortions(generatedMeal, foodsById, mealKcalTarget));
-}
-
-function calculateMealPortions(
-  { mealTime, name, items }: GeneratedMeal,
-  foodsById: Map<string, CatalogFood>,
-  mealKcalTarget: number,
-): SizedMeal {
-  const suggestedItems = items.map(({ foodId, quantity }) => toMealItem(getOfferedFood(foodsById, foodId), quantity));
-  const scale = calculateScale(suggestedItems, mealKcalTarget);
-  const sizedItems = items.map(({ foodId, quantity }) => {
-    const food = getOfferedFood(foodsById, foodId);
-    return toMealItem(food, roundToAllowedPortion(food, quantity * scale));
+  return generatedMeals.map((meal) => {
+    const portions = findMealPortions(meal, foodsById);
+    const scale = calculateScale(portions, mealKcalTarget);
+    const items = portions.map((portion) => toScaledMealItem(portion, scale));
+    return { mealTime: meal.mealTime, name: meal.name, items };
   });
-  return { mealTime, name, items: sizedItems };
 }
 
-// The factor that brings the meal's calories to the target; 1 for a meal with no calories.
-function calculateScale(items: MealItem[], mealKcalTarget: number): number {
-  const { kcal } = calculateMealNutritionValues({ items });
-  return kcal > 0 ? mealKcalTarget / kcal : 1;
+// { foodId: 'chicken-id', quantity: 100 } → { food: the whole chicken row, quantity: 100 }
+function findMealPortions(meal: GeneratedMeal, foodsById: Map<string, CatalogFood>): FoodPortion[] {
+  return meal.items.map((item) => ({ food: findOfferedFood(foodsById, item.foodId), quantity: item.quantity }));
 }
 
-// Rounds to the food's portion step, then keeps it between its min and max portion.
+// 690 kcal wanted / 345 kcal suggested = 2, so every quantity is doubled.
+function calculateScale(portions: FoodPortion[], mealKcalTarget: number): number {
+  const suggestedItems = portions.map((portion) => toMealItem(portion.food, portion.quantity));
+  const suggestedKcal = calculateMealNutritionValues({ items: suggestedItems }).kcal;
+  return suggestedKcal > 0 ? mealKcalTarget / suggestedKcal : 1;
+}
+
+// 100 g chicken with a scale of 2 → a meal item of 200 g chicken
+function toScaledMealItem(portion: FoodPortion, scale: number): MealItem {
+  const scaledQuantity = roundToAllowedPortion(portion.food, portion.quantity * scale);
+  return toMealItem(portion.food, scaledQuantity);
+}
+
+// Chicken comes in steps of 25 g, from 100 g to 300 g: 190 g → 200 g, 340 g → 300 g, 60 g → 100 g
 function roundToAllowedPortion(food: CatalogFood, quantity: number): number {
   const steppedQuantity = Math.round(quantity / food.portionStep) * food.portionStep;
   return Math.min(food.maxPortion, Math.max(food.minPortion, steppedQuantity));
 }
 
-function getOfferedFood(foodsById: Map<string, CatalogFood>, foodId: string): CatalogFood {
-  const food = foodsById.get(foodId);
-  if (!food) {
+function findOfferedFood(foodsById: Map<string, CatalogFood>, foodId: string): CatalogFood {
+  const offeredFood = foodsById.get(foodId);
+  if (!offeredFood) {
     throw new Error(`The generated meal names food ${foodId}, which was not offered`);
   }
-  return food;
+  return offeredFood;
 }
