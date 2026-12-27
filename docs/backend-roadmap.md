@@ -95,7 +95,8 @@ Last updated: 2026-12-24
 3. [x] **Swap a meal by LLM (FR-8, changed 2026-12-16, built 2026-12-21).** A "Swap" button
    on the meal: the LLM writes one new meal for that mealtime. No list of alternatives, no
    user-picked foods, and the day's other meals are not rebalanced.
-   `POST :id/meals/:mealId/swap` (no body, returns the whole plan): 404 when the meal is
+   `POST :id/meals/:mealId/swap` (body: `today`, the user's local date; returns the whole
+   plan): 422 when the meal's day has passed (added 2026-12-27), 404 when the meal is
    not in the user's plan, 409 when it is eaten, including when it is ticked while the LLM
    answers (the write only replaces a meal that is still not eaten). The prompt has the
    mealtime and the replaced meal's name, calories and macros; foods come from the user's

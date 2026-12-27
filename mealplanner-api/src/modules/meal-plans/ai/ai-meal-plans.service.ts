@@ -1,7 +1,7 @@
 import { addDaysToIsoDate, canGenerateWeek, utcDateToIsoDate } from '@mealplanner/shared';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { MealPlansRepository } from '../meal-plans.repository';
-import type { MealPlanDto } from '../meal-plans.schemas';
+import type { MealPlanDto, SwapMealDto } from '../meal-plans.schemas';
 import { MealPlansService } from '../meal-plans.service';
 import type { MealRef } from '../meal-plans.types';
 import { MealSwapper } from './meal-swapper';
@@ -10,8 +10,12 @@ import { WeekGenerator } from './week-generator';
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const CONSUMED_MEAL_SWAP_MESSAGE = 'A meal marked as eaten cannot be swapped';
+const PAST_MEAL_SWAP_MESSAGE = 'A meal from a past day cannot be swapped';
+const WRONG_USER_DATE_MESSAGE = "Your device's date looks wrong. Check it and try again";
 const WEEK_ALREADY_PLANNED_MESSAGE = 'This week already has a meal plan; regenerate it instead';
 const WEEK_NOT_OPEN_MESSAGE = 'You can only generate a plan for the current week or the next one';
+
+type SwapMealInput = MealRef & SwapMealDto;
 
 @Injectable()
 export class AiMealPlansService {
@@ -45,7 +49,8 @@ export class AiMealPlansService {
     return this.mealPlansService.buildMealPlanDto(regeneratedPlan);
   }
 
-  async swapMeal({ userId, mealPlanId, mealId }: MealRef): Promise<MealPlanDto> {
+  async swapMeal({ userId, mealPlanId, mealId, today }: SwapMealInput): Promise<MealPlanDto> {
+    assertUserDateIsPossible(today);
     const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
     const meal = plan?.plannedMeals.find(({ id }) => id === mealId);
     if (!plan || !meal) {
@@ -53,6 +58,10 @@ export class AiMealPlansService {
     }
     if (meal.isConsumed) {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
+    }
+    const mealDate = addDaysToIsoDate(utcDateToIsoDate(plan.weekStartDate), meal.dayIndex);
+    if (mealDate < today) {
+      throw new UnprocessableEntityException(PAST_MEAL_SWAP_MESSAGE);
     }
 
     const newMeal = await this.mealSwapper.buildSwappedMeal(plan, meal);
@@ -67,6 +76,16 @@ export class AiMealPlansService {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
     }
     return this.mealPlansService.buildMealPlanDto(swappedPlan);
+  }
+}
+
+// A time zone moves the user's date by at most a day from the server's UTC date.
+function assertUserDateIsPossible(userToday: string): void {
+  const serverToday = utcDateToIsoDate(new Date());
+  const yesterday = addDaysToIsoDate(serverToday, -1);
+  const tomorrow = addDaysToIsoDate(serverToday, 1);
+  if (userToday < yesterday || userToday > tomorrow) {
+    throw new UnprocessableEntityException(WRONG_USER_DATE_MESSAGE);
   }
 }
 

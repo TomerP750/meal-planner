@@ -116,6 +116,7 @@ export default function DashboardPage() {
                         key={selectedDate}
                         day={selectedDay}
                         isToday={isTodaySelected}
+                        isPast={selectedDate < todayIsoDate}
                         mealPlanId={weekPlan.mealPlanId}
                         weekStartDate={weekStartDate}
                     />

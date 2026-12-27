@@ -86,7 +86,7 @@ Every onboarding setting can be edited later from the settings screens.
 
 ### D. Swap a meal
 
-1. In a plan, the user selects a meal that is not eaten yet and chooses "Swap."
+1. In a plan, the user selects a meal of today or a later day that is not eaten yet and chooses "Swap."
 2. The LLM writes one new meal for the same mealtime, different from the one it replaces. The server sizes it to the calories of the meal it replaces.
 3. The new meal replaces the old one in place. The day's other meals are not changed, and the plan shows the new day and week totals.
 
@@ -201,7 +201,8 @@ The original study developed this equation using adults aged 19–78. Support th
 
 ### FR-8: Swap a meal
 
-- Users can swap any meal not marked as eaten, in a draft or saved plan. An eaten meal cannot be swapped, including one ticked while the swap is running.
+- Users can swap any meal of today or a later day that is not marked as eaten, in a draft or saved plan. An eaten meal cannot be swapped, including one ticked while the swap is running.
+- A meal from a past day cannot be swapped. "Today" is the user's local date, sent by the web app; the server accepts it only within one day of its own UTC date. Generate and regenerate still fill the whole week.
 - The LLM writes one new meal for the same mealtime, told the name, calories, and macros of the meal it replaces. There is no list of alternatives and the user does not pick foods.
 - The new meal's calorie target is the replaced meal's calories, and the LLM is asked to match its macros. Portion rounding and limits can leave a small difference. Foods come from the user's current settings, so a food they avoid now is never offered. They must also fit the diet type the plan was built for, so a swap never mixes diets: a vegan week stays vegan until it is regenerated.
 - The day's other meals are not rebalanced. The plan's totals are recalculated from the items.
@@ -290,7 +291,7 @@ Calculations use a consistent quantity basis. The food catalog is maintained as 
 6. **Variety:** Meal-prep friendly plans use 2 meals per mealtime, some-variety plans 4, rotated so no mealtime repeats on consecutive days.
 7. **Portions:** Every quantity is a multiple of its food's portion step and within its minimum and maximum.
 8. **Estimation:** Given complete valid measurements, the method returns a reproducible estimate and editable macro suggestions.
-9. **Swap:** A swap replaces only that meal, in the same mealtime. An eaten meal cannot be swapped.
+9. **Swap:** A swap replaces only that meal, in the same mealtime. An eaten meal or a meal from a past day cannot be swapped.
 10. **Regenerate:** Regenerating keeps every eaten meal and replaces all the others; no mealtime ends up with two meals.
 11. **Copy as text:** A copied meal contains its name and every food and quantity.
 12. **LLM safety:** Nutrition and cost always come from the catalog, never from the LLM, and an offered-foods-only answer schema is enforced.

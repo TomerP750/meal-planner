@@ -17,6 +17,12 @@ export const generateMealPlanSchema = z.strictObject({
 });
 export type GenerateMealPlanDto =z.infer<typeof generateMealPlanSchema>;
 
+/** Swap a meal. `today` is the user's local date (YYYY-MM-DD): the server doesn't know their time zone. */
+export const swapMealSchema = z.strictObject({
+  today: z.iso.date(),
+});
+export type SwapMealDto = z.infer<typeof swapMealSchema>;
+
 /** Like or dislike a meal; NEUTRAL takes a like or dislike back. */
 export const rateMealSchema = z.strictObject({
   rating: z.enum(MEAL_RATINGS),

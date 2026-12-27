@@ -7,7 +7,7 @@ import { useFavoriteFood } from "../hooks/useFavoriteFood";
 import { useRateMeal } from "../hooks/useRateMeal";
 import { useToggleMealConsumed } from "../hooks/useToggleMealConsumed";
 import type { DashboardDay } from "../types/dashboard";
-import { formatLongWeekday, formatMonthDay, formatShekels } from "../utils/formatters";
+import { formatLongWeekday, formatMonthDay, formatShekels, toLocalIsoDate } from "../utils/formatters";
 import { buildDayCopyText } from "../utils/mealText";
 import { CopyTextButton } from "./CopyTextButton";
 import { DashboardCard } from "./DashboardCard";
@@ -19,11 +19,12 @@ import { NutritionChip } from "./NutritionChip";
 type DayMenuCardProps = {
     day: DashboardDay;
     isToday: boolean;
+    isPast: boolean;
     mealPlanId: string;
     weekStartDate: string;
 };
 
-export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenuCardProps) {
+export function DayMenuCard({ day, isToday, isPast, mealPlanId, weekStartDate }: DayMenuCardProps) {
     const queryClient = useQueryClient();
     const isPlanBusy = useIsMutating({ mutationKey: MEAL_PLAN_MUTATION_KEY }) > 0;
     const areMealsUpdating = useIsMutating({ mutationKey: getMealRewriteMutationKey(mealPlanId) }) > 0;
@@ -34,7 +35,8 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
 
     const swapMutation = useMutation({
         mutationKey: getMealRewriteMutationKey(mealPlanId),
-        mutationFn: (mealId: string) => plannerService.swapMeal(mealPlanId, mealId),
+        mutationFn: (mealId: string) =>
+            plannerService.swapMeal(mealPlanId, mealId, { today: toLocalIsoDate(new Date()) }),
         // Returned so the row keeps spinning until the new meal is on screen.
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getWeekPlanQueryKey(weekStartDate) }),
     });
@@ -106,6 +108,7 @@ export function DayMenuCard({ day, isToday, mealPlanId, weekStartDate }: DayMenu
                         onToggleConsumed={toggleMealConsumed}
                         onSwap={swapMeal}
                         onRate={rateMeal}
+                        canSwap={!isPast && !meal.isConsumed}
                         isSwapping={meal.id === swappingMealId}
                         // Not isPlanBusy: dimming every button for a quick save looks like a flicker.
                         isDisabled={areMealsUpdating}

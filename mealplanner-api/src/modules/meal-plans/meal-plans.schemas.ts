@@ -11,6 +11,8 @@ export {
   type PlannedMealDto,
   rateMealSchema,
   type RateMealDto,
+  swapMealSchema,
+  type SwapMealDto,
   type WeeklyMealPlanDto,
 } from '@mealplanner/shared';
 

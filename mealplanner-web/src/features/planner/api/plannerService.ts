@@ -6,6 +6,7 @@ import type {
     MealPlanDto,
     PlannerSettingsDto,
     RateMealDto,
+    SwapMealDto,
     TargetsEstimateDto,
     UpdateBodyMeasurementsDto,
     UpdatePlannerSettingsDto,
@@ -67,8 +68,8 @@ class PlannerService {
         return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/regenerate`)).data
     }
 
-    async swapMeal(mealPlanId: string, mealId: string): Promise<MealPlanDto> {
-        return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/swap`)).data
+    async swapMeal(mealPlanId: string, mealId: string, data: SwapMealDto): Promise<MealPlanDto> {
+        return (await axios.post(`${baseUrl}/planner/meal-plans/${mealPlanId}/meals/${mealId}/swap`, data)).data
     }
 
 }

@@ -46,6 +46,8 @@ type MealRowProps = {
     onToggleConsumed: (mealId: string) => void;
     onSwap: (mealId: string) => void;
     onRate: (mealId: string, rating: MealRating) => void;
+    /** False for an eaten meal and for a past day. */
+    canSwap: boolean;
     /** True while this meal is being replaced: its Swap button shows a spinner. */
     isSwapping: boolean;
     /** True while meals are being rewritten (swap or regenerate). */
@@ -62,6 +64,7 @@ export function MealRow({
     onToggleConsumed,
     onSwap,
     onRate,
+    canSwap,
     isSwapping,
     isDisabled,
 }: MealRowProps) {
@@ -109,14 +112,14 @@ export function MealRow({
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-center">
-                {/* An eaten meal can't be swapped; "invisible" keeps the row's width so nothing shifts. */}
+                {/* "invisible" keeps the row's width, so nothing shifts when a meal is ticked as eaten. */}
                 <button
                     type="button"
                     aria-label={`Swap ${mealTimeLabel.toLowerCase()}`}
                     aria-busy={isSwapping || undefined}
                     onClick={() => onSwap(meal.id)}
                     disabled={isDisabled}
-                    className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-divider bg-surface px-4 text-sm font-semibold text-foreground transition duration-150 hover:border-transparent hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none ${meal.isConsumed ? "invisible" : ""}`}
+                    className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-divider bg-surface px-4 text-sm font-semibold text-foreground transition duration-150 hover:border-transparent hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none ${canSwap ? "" : "invisible"}`}
                 >
                     {isSwapping ? (
                         <Loader2Icon aria-hidden="true" size={16} className="animate-spin text-primary motion-reduce:animate-none" />

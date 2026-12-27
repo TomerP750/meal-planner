@@ -628,7 +628,23 @@ describe('AiMealPlansService', () => {
     // In savedMealPlanWithMeals: …402 is an eaten breakfast, …403 a lunch not eaten yet.
     const EATEN_MEAL_ID = '00000000-0000-4000-8000-000000000402';
     const UNEATEN_LUNCH_ID = '00000000-0000-4000-8000-000000000403';
-    const mealRef = (mealId: string) => ({ userId: USER_ID, mealPlanId: existingMealPlan.id, mealId });
+    // The lunch is on Sunday, 2026-12-20.
+    const LUNCH_DATE = '2026-12-20';
+    const DAY_AFTER_LUNCH = '2026-12-21';
+    const mealRef = (mealId: string, today = LUNCH_DATE) => ({
+      userId: USER_ID,
+      mealPlanId: existingMealPlan.id,
+      mealId,
+      today,
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${LUNCH_DATE}T12:00:00.000Z`) });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
     const swappedLunch: { meals: GeneratedMeal[] } = {
       meals: [
@@ -667,6 +683,38 @@ describe('AiMealPlansService', () => {
 
       expect(fakeModel.calls).toHaveLength(0);
     });
+
+    it("should throw UnprocessableEntityException without calling the LLM when the meal's day has passed", async () => {
+      vi.setSystemTime(new Date(`${DAY_AFTER_LUNCH}T12:00:00.000Z`));
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+
+      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, DAY_AFTER_LUNCH))).rejects.toThrow(
+        UnprocessableEntityException,
+      );
+
+      expect(fakeModel.calls).toHaveLength(0);
+    });
+
+    it("should swap the meal when it is still that day for the user but already the next day on the server", async () => {
+      vi.setSystemTime(new Date(`${DAY_AFTER_LUNCH}T03:00:00.000Z`));
+      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      fakeModel.reply({ object: swappedLunch });
+
+      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, LUNCH_DATE))).resolves.toMatchObject({
+        id: existingMealPlan.id,
+      });
+    });
+
+    it.each(['2026-12-18', '2026-12-22'])(
+      "should throw UnprocessableEntityException when the user's date is %s, 2 days from the server's",
+      async (today) => {
+        mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+
+        await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, today))).rejects.toThrow(UnprocessableEntityException);
+
+        expect(fakeModel.calls).toHaveLength(0);
+      },
+    );
 
     it("should replace only that meal with the LLM's new one when the meal is not eaten yet", async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);

@@ -3,9 +3,11 @@ import { LlmRateLimit } from '../../common/throttling';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
   generateMealPlanSchema,
+  swapMealSchema,
   weekStartDateParamSchema,
   type GenerateMealPlanDto,
   type MealPlanDto,
+  type SwapMealDto,
   type WeeklyMealPlanDto,
 } from './meal-plans.schemas';
 import { AiMealPlansService } from './ai/ai-meal-plans.service';
@@ -74,8 +76,9 @@ export class MealPlansController {
     @CurrentUserId() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mealId', ParseUUIDPipe) mealId: string,
+    @Body({ schema: swapMealSchema }) body: SwapMealDto,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.swapMeal({ userId, mealPlanId: id, mealId });
+    return this.aiMealPlansService.swapMeal({ userId, mealPlanId: id, mealId, today: body.today });
   }
 
   @Delete(':id')
