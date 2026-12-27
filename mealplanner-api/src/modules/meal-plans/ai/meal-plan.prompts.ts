@@ -1,10 +1,10 @@
 import { DAYS_PER_WEEK, mealTimeCount, mealTimesForDay } from '@mealplanner/shared';
-import type { CatalogFood, MealTime, Prisma, VarietyStyle } from '../../../generated/prisma/client';
-import type { MealPreferences } from '../meal-feedback/meal-feedback.service';
+import type { CatalogFood, DietType, MealTime, Prisma, VarietyStyle } from '../../../generated/prisma/client';
+import type { LikedAndDislikedMeals } from '../meal-feedback/meal-feedback.service';
 import type { NutritionValues } from '../meal-plans.schemas';
 import type { GenerationSettings } from '../meal-plans.types';
 
-export const DIFFERENT_MEALS_PER_MEAL_TIME: Record<VarietyStyle, number> = {
+export const MEAL_OPTIONS_PER_MEAL_TIME: Record<VarietyStyle, number> = {
   MEAL_PREP: 2,
   VARIETY: 4,
 };
@@ -12,7 +12,7 @@ export const DIFFERENT_MEALS_PER_MEAL_TIME: Record<VarietyStyle, number> = {
 export type MealPlanPromptData = {
   settings: GenerationSettings;
   foods: CatalogFood[];
-  mealPreferences: MealPreferences;
+  likedAndDislikedMeals: LikedAndDislikedMeals;
   favoriteFoodNames: string[];
   mealNamesToAvoid?: string[];
   overBudgetWeeklyCost?: Prisma.Decimal;
@@ -45,134 +45,110 @@ Rules:
 - Cheaper foods help the week stay within budget; prefer them when the budget is tight.`;
 
 /** The user message: this week's mealtimes, each meal's share of the targets and budget, and the foods. */
-export function buildUserPrompt({
-  settings,
-  foods,
-  mealPreferences: { likedMealNames, dislikedMealNames },
-  favoriteFoodNames,
-  mealNamesToAvoid = [],
-  overBudgetWeeklyCost,
-}: MealPlanPromptData): string {
+export function buildWeekPrompt(promptData: MealPlanPromptData): string {
+  const { settings, foods, mealNamesToAvoid = [], overBudgetWeeklyCost } = promptData;
   const mealTimes = mealTimesForDay(settings.mealsPerDay, settings.includeSnack);
-
-  const mealsPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
-  const mealBudget = calculateMealBudget(settings);
+  const mealNutrition: NutritionValues = {
+    kcal: settings.targetKcal / mealTimes.length,
+    proteinG: settings.proteinG / mealTimes.length,
+    carbsG: settings.carbsG / mealTimes.length,
+    fatG: settings.fatG / mealTimes.length,
+  };
 
   return [
-    `Write ${DIFFERENT_MEALS_PER_MEAL_TIME[settings.varietyStyle]} different meals for each mealtime: ${mealTimes.join(', ')}.`,
-    `Diet: ${settings.dietType}. Every listed food fits it.`,
-    `Each meal's share: ${Math.round(settings.targetKcal / mealsPerDay)} kcal, ` +
-      `${Math.round(settings.proteinG / mealsPerDay)} g protein, ${Math.round(settings.carbsG / mealsPerDay)} g carbs, ` +
-      `${Math.round(settings.fatG / mealsPerDay)} g fat, about ${mealBudget.toFixed(2)} ILS.`,
-    ...describeLikedMeals(
-      likedMealNames,
+    `Write ${MEAL_OPTIONS_PER_MEAL_TIME[settings.varietyStyle]} different meals for each mealtime: ${mealTimes.join(', ')}.`,
+    `Each meal's share: ${describeNutrition(mealNutrition)}, about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
+    describeUserTaste(
+      promptData,
       'When the foods and budget allow, include at most one of them per mealtime, where it fits the time of day. ' +
         'Make the other meals new.',
     ),
-    ...describeDislikedMeals(dislikedMealNames),
-    ...describeFavoriteFoods(favoriteFoodNames),
-    ...describeMealsToAvoid(mealNamesToAvoid),
-    ...describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
-    '',
-    'Foods (JSON):',
-    JSON.stringify(foods.map(toPromptFood)),
+    describeMealsToAvoid(mealNamesToAvoid),
+    describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
+    describeFoods(foods, settings.dietType),
   ].join('\n');
 }
 
 /** The user message for swapping one meal: the mealtime, and the meal it replaces with its nutrition. */
-export function buildSwapUserPrompt({
-  settings,
-  foods,
-  mealPreferences: { likedMealNames, dislikedMealNames },
-  favoriteFoodNames,
-  mealTime,
-  replacedMealName,
-  replacedMealNutrition,
-  overBudgetWeeklyCost,
-}: SwapPromptData): string {
-  const replacedMealLine = replacedMealName
-    ? [`It replaces "${replacedMealName}"; do not repeat it or a close variation of it.`]
-    : [];
+export function buildSwapPrompt(promptData: SwapPromptData): string {
+  const { settings, foods, mealTime, replacedMealName, replacedMealNutrition, overBudgetWeeklyCost } = promptData;
 
   return [
     `Write 1 meal for ${mealTime}.`,
-    ...replacedMealLine,
-    ...describeLikedMeals(likedMealNames, 'You may write one of them if it fits this mealtime.'),
-    ...describeDislikedMeals(dislikedMealNames),
-    ...describeFavoriteFoods(favoriteFoodNames),
-    `Match the replaced meal's nutrition: ${Math.round(replacedMealNutrition.kcal)} kcal, ` +
-      `${Math.round(replacedMealNutrition.proteinG)} g protein, ${Math.round(replacedMealNutrition.carbsG)} g carbs, ` +
-      `${Math.round(replacedMealNutrition.fatG)} g fat. It should cost about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
-    ...describeSwapBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
-    `Diet: ${settings.dietType}. Every listed food fits it.`,
-    '',
+    describeReplacedMeal(replacedMealName),
+    describeUserTaste(promptData, 'You may write one of them if it fits this mealtime.'),
+    `Match the replaced meal's nutrition: ${describeNutrition(replacedMealNutrition)}. ` +
+      `It should cost about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
+    describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
+    describeFoods(foods, settings.dietType),
+  ].join('\n');
+}
+
+function describeNutrition({ kcal, proteinG, carbsG, fatG }: NutritionValues): string {
+  return `${Math.round(kcal)} kcal, ${Math.round(proteinG)} g protein, ${Math.round(carbsG)} g carbs, ${Math.round(fatG)} g fat`;
+}
+
+function describeFoods(foods: CatalogFood[], dietType: DietType): string {
+  return [
+    `Diet: ${dietType}. Every listed food fits it.`,
     'Foods (JSON):',
     JSON.stringify(foods.map(toPromptFood)),
   ].join('\n');
 }
 
-// A retry: the server sizes portions by calories, so only cheaper foods lower the cost.
-function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string[] {
-  if (!weeklyCost) {
-    return [];
-  }
+function describeUserTaste(promptData: MealPlanPromptData, likedMealsInstruction: string): string {
+  const { likedAndDislikedMeals, favoriteFoodNames } = promptData;
+
   return [
-    `Your last plan cost ${weeklyCost.toFixed(2)} ILS for the week, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
-      'Write a cheaper week: use cheaper foods, and less of the expensive ones.',
-  ];
+    describeLikedMeals(likedAndDislikedMeals.likedMealNames, likedMealsInstruction),
+    describeDislikedMeals(likedAndDislikedMeals.dislikedMealNames),
+    describeFavoriteFoods(favoriteFoodNames),
+  ].join('\n');
 }
 
-function describeSwapBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string[] {
-  if (!weeklyCost) {
-    return [];
-  }
-  return [
-    `Your last meal brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
-      'Write a cheaper meal: use cheaper foods, and less of the expensive ones.',
-  ];
+// The server sizes portions by calories, so only cheaper foods lower the cost.
+function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string {
+  if (!weeklyCost) return '';
+  return (
+    `Your last answer brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
+    'Make it cheaper: use cheaper foods, and less of the expensive ones.'
+  );
+}
+
+function describeReplacedMeal(mealName: string | null): string {
+  if (!mealName) return '';
+  return `It replaces "${mealName}"; do not repeat it or a close variation of it.`;
 }
 
 // Each meal's even share of the weekly budget, which the server enforces for the week.
 function calculateMealBudget(settings: GenerationSettings): Prisma.Decimal {
-  const mealsPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
-  return settings.weeklyBudget.div(DAYS_PER_WEEK * mealsPerDay);
+  const mealTimesPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
+  return settings.weeklyBudget.div(DAYS_PER_WEEK * mealTimesPerDay);
 }
 
 // Regenerate only: without the old names, the same settings and foods tend to give the same meals.
-function describeMealsToAvoid(mealNames: string[]): string[] {
-  if (mealNames.length === 0) {
-    return [];
-  }
+function describeMealsToAvoid(mealNames: string[]): string {
+  if (mealNames.length === 0) return '';
   const uniqueNames = [...new Set(mealNames)];
-  return [
-    `The user wants a different plan. Do not repeat these meals or close variations of them: ${uniqueNames.join(', ')}.`,
-  ];
+  return `The user wants a different plan. Do not repeat these meals or close variations of them: ${uniqueNames.join(', ')}.`;
 }
 
-function describeLikedMeals(mealNames: string[], instruction: string): string[] {
-  if (mealNames.length === 0) {
-    return [];
-  }
-  return [`The user likes these meals: ${mealNames.join(', ')}. ${instruction}`];
+function describeLikedMeals(mealNames: string[], instruction: string): string {
+  if (mealNames.length === 0) return '';
+  return `The user likes these meals: ${mealNames.join(', ')}. ${instruction}`;
 }
 
-function describeDislikedMeals(mealNames: string[]): string[] {
-  if (mealNames.length === 0) {
-    return [];
-  }
-  return [
-    `The user dislikes these meals: ${mealNames.join(', ')}. Do not write them or close variations of them.`,
-  ];
+function describeDislikedMeals(mealNames: string[]): string {
+  if (mealNames.length === 0) return '';
+  return `The user dislikes these meals: ${mealNames.join(', ')}. Do not write them or close variations of them.`;
 }
 
-function describeFavoriteFoods(foodNames: string[]): string[] {
-  if (foodNames.length === 0) {
-    return [];
-  }
-  return [
+function describeFavoriteFoods(foodNames: string[]): string {
+  if (foodNames.length === 0) return '';
+  return (
     `The user's favorite foods: ${foodNames.join(', ')}. Use them more often than similar foods, ` +
-      'when they fit the meal, its targets and the budget.',
-  ];
+    'when they fit the meal, its targets and the budget.'
+  );
 }
 
 // Only the columns the model needs, so internal fields never reach the prompt.

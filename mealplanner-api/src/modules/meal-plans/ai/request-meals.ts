@@ -2,9 +2,9 @@ import { mealTimesForDay } from '@mealplanner/shared';
 import type { AiService } from '@nestjs/ai';
 import { buildGeneratedMealsSchema, type GeneratedMeal } from './meal-plan-llm.schemas';
 import {
-  buildSwapUserPrompt,
-  buildUserPrompt,
-  DIFFERENT_MEALS_PER_MEAL_TIME,
+  buildSwapPrompt,
+  buildWeekPrompt,
+  MEAL_OPTIONS_PER_MEAL_TIME,
   SYSTEM_PROMPT,
   type MealPlanPromptData,
   type SwapPromptData,
@@ -20,11 +20,11 @@ export async function requestGeneratedMeals(ai: AiService, input: MealPlanPrompt
     schema: buildGeneratedMealsSchema(
       foods.map(({ id }) => id),
       mealTimesForDay(settings.mealsPerDay, settings.includeSnack),
-      DIFFERENT_MEALS_PER_MEAL_TIME[settings.varietyStyle],
+      MEAL_OPTIONS_PER_MEAL_TIME[settings.varietyStyle],
     ),
     schemaName: 'meal_templates',
     instructions: SYSTEM_PROMPT,
-    prompt: buildUserPrompt(input),
+    prompt: buildWeekPrompt(input),
     label: 'generate-meal-plan',
   });
   return object.meals;
@@ -39,7 +39,7 @@ export async function requestSwappedMeal(ai: AiService, input: SwapPromptData): 
     ),
     schemaName: 'swapped_meal',
     instructions: SYSTEM_PROMPT,
-    prompt: buildSwapUserPrompt(input),
+    prompt: buildSwapPrompt(input),
     label: 'swap-meal',
   });
   return object.meals[0];

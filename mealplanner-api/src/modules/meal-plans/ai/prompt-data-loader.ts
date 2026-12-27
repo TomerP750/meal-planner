@@ -19,11 +19,11 @@ export class PromptDataLoader {
   async loadPromptData(userId: string, mealNamesToAvoid: string[]): Promise<MealPlanPromptData> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
     const foods = await this.findAllowedFoods(settings);
-    const mealPreferences = await this.mealFeedbackService.getMealPreferences(userId);
+    const likedAndDislikedMeals = await this.mealFeedbackService.getLikedAndDislikedMeals(userId);
     return {
       settings,
       foods,
-      mealPreferences: withoutLikedMeals(mealPreferences, mealNamesToAvoid),
+      likedAndDislikedMeals: withoutLikedMeals(likedAndDislikedMeals, mealNamesToAvoid),
       favoriteFoodNames: listFavoriteFoodNames(foods, settings),
       mealNamesToAvoid,
     };

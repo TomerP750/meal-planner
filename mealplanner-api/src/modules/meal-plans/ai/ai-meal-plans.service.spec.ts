@@ -276,7 +276,7 @@ describe('AiMealPlansService', () => {
   >;
   let plannerSettingsService: Mocked<Pick<PlannerSettingsService, 'findForPlanning'>>;
   let foodsService: Mocked<Pick<FoodsService, 'listAllowedForPlanning'>>;
-  let mealFeedbackService: Mocked<Pick<MealFeedbackService, 'getMealPreferences' | 'getRatingsForPlan'>>;
+  let mealFeedbackService: Mocked<Pick<MealFeedbackService, 'getLikedAndDislikedMeals' | 'getRatingsForPlan'>>;
 
   beforeEach(async () => {
     fakeModel = new FakeModel();
@@ -294,7 +294,7 @@ describe('AiMealPlansService', () => {
       listAllowedForPlanning: vi.fn<FoodsService['listAllowedForPlanning']>(),
     };
     mealFeedbackService = {
-      getMealPreferences: vi.fn<MealFeedbackService['getMealPreferences']>(),
+      getLikedAndDislikedMeals: vi.fn<MealFeedbackService['getLikedAndDislikedMeals']>(),
       getRatingsForPlan: vi.fn<MealFeedbackService['getRatingsForPlan']>(),
     };
 
@@ -306,7 +306,7 @@ describe('AiMealPlansService', () => {
     mealPlansRepository.replaceMeal.mockResolvedValue(existingMealPlan);
     plannerSettingsService.findForPlanning.mockResolvedValue(storedPlannerSettings);
     foodsService.listAllowedForPlanning.mockResolvedValue(allowedFoods);
-    mealFeedbackService.getMealPreferences.mockResolvedValue({ likedMealNames: [], dislikedMealNames: [] });
+    mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({ likedMealNames: [], dislikedMealNames: [] });
     mealFeedbackService.getRatingsForPlan.mockResolvedValue(new Map());
 
     const module: TestingModule = await Test.createTestingModule({
@@ -389,7 +389,7 @@ describe('AiMealPlansService', () => {
     });
 
     it('should tell the LLM which meals the user likes and dislikes when they rated some', async () => {
-      mealFeedbackService.getMealPreferences.mockResolvedValue({
+      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
         likedMealNames: ['Tuna pasta'],
         dislikedMealNames: ['Lentil soup'],
       });
@@ -397,7 +397,7 @@ describe('AiMealPlansService', () => {
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(mealFeedbackService.getMealPreferences).toHaveBeenCalledWith(USER_ID);
+      expect(mealFeedbackService.getLikedAndDislikedMeals).toHaveBeenCalledWith(USER_ID);
       expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
       expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
     });
@@ -581,7 +581,7 @@ describe('AiMealPlansService', () => {
 
     it('should leave out a liked meal when it is already in the plan being regenerated', async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
-      mealFeedbackService.getMealPreferences.mockResolvedValue({
+      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
         likedMealNames: ['Old chicken wrap', 'Tuna pasta'],
         dislikedMealNames: [],
       });
@@ -693,7 +693,7 @@ describe('AiMealPlansService', () => {
 
     it('should tell the LLM the likes not in the plan and the dislikes when swapping', async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
-      mealFeedbackService.getMealPreferences.mockResolvedValue({
+      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
         likedMealNames: ['Old oatmeal bowl', 'Tuna pasta'],
         dislikedMealNames: ['Lentil soup'],
       });

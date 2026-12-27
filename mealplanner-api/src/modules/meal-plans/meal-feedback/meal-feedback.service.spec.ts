@@ -105,15 +105,15 @@ describe('MealFeedbackService', () => {
     });
   });
 
-  describe('getMealPreferences', () => {
+  describe('getLikedAndDislikedMeals', () => {
     it('should return the recent likes and dislikes when the user rated meals', async () => {
       mockMealFeedbackRepository.findRecentMealNames.mockImplementation((_userId, rating) =>
         Promise.resolve(rating === 'LIKE' ? ['Tuna pasta'] : ['Lentil soup']),
       );
 
-      const preferences = await service.getMealPreferences(USER_ID);
+      const likedAndDislikedMeals = await service.getLikedAndDislikedMeals(USER_ID);
 
-      expect(preferences).toEqual({ likedMealNames: ['Tuna pasta'], dislikedMealNames: ['Lentil soup'] });
+      expect(likedAndDislikedMeals).toEqual({ likedMealNames: ['Tuna pasta'], dislikedMealNames: ['Lentil soup'] });
     });
   });
 

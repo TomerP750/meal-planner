@@ -11,7 +11,7 @@ const UNNAMED_MEAL_MESSAGE = 'A meal without a name cannot be rated';
 const MAX_MEALS_PER_RATING_IN_PROMPT = 30;
 
 export type RatingsByMealName = Map<string, MealRating>;
-export type MealPreferences ={ likedMealNames: string[]; dislikedMealNames: string[] };
+export type LikedAndDislikedMeals = { likedMealNames: string[]; dislikedMealNames: string[] };
 
 type RateMealInput = MealRef & RateMealDto;
 
@@ -29,7 +29,7 @@ export class MealFeedbackService {
   }
 
   /** The user's most recent likes and dislikes, for the LLM prompts. */
-  async getMealPreferences(userId: string): Promise<MealPreferences> {
+  async getLikedAndDislikedMeals(userId: string): Promise<LikedAndDislikedMeals> {
     const [likedMealNames, dislikedMealNames] = await Promise.all([
       this.mealFeedbackRepository.findRecentMealNames(userId, 'LIKE', MAX_MEALS_PER_RATING_IN_PROMPT),
       this.mealFeedbackRepository.findRecentMealNames(userId, 'DISLIKE', MAX_MEALS_PER_RATING_IN_PROMPT),
