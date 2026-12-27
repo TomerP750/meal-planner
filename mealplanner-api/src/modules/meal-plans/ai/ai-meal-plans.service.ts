@@ -59,7 +59,7 @@ export class AiMealPlansService {
     if (meal.isConsumed) {
       throw new ConflictException(CONSUMED_MEAL_SWAP_MESSAGE);
     }
-    const mealDate = addDaysToIsoDate(utcDateToIsoDate(plan.weekStartDate), meal.dayIndex);
+    const mealDate = addDaysToIsoDate(plan.weekStartDate, meal.dayIndex);
     if (mealDate < today) {
       throw new UnprocessableEntityException(PAST_MEAL_SWAP_MESSAGE);
     }

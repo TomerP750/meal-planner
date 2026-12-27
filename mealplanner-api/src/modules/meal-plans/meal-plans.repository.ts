@@ -1,4 +1,4 @@
-import { isoDateToUtcDate } from '@mealplanner/shared';
+import { isoDateToUtcDate, utcDateToIsoDate } from '@mealplanner/shared';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -12,27 +12,31 @@ const mealPlanInclude = {
   },
 } satisfies Prisma.MealPlanInclude;
 
-export type MealPlanEntity = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
+type MealPlanRow = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
+// The week is text (YYYY-MM-DD) everywhere in our code. Only this repository converts it.
+export type MealPlanEntity = Omit<MealPlanRow, 'weekStartDate'> & { weekStartDate: string };
 export type PlannedMealEntity = MealPlanEntity['plannedMeals'][number];
 
 @Injectable()
 export class MealPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByIdForUser(id: string, userId: string): Promise<MealPlanEntity | null> {
-    return this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
+  async findByIdForUser(id: string, userId: string): Promise<MealPlanEntity | null> {
+    const row = await this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
+    return row && toMealPlanEntity(row);
   }
 
-  findByWeekForUser(userId: string, weekStartDate: string): Promise<MealPlanEntity | null> {
-    return this.prisma.mealPlan.findUnique({
+  async findByWeekForUser(userId: string, weekStartDate: string): Promise<MealPlanEntity | null> {
+    const row = await this.prisma.mealPlan.findUnique({
       where: { userId_weekStartDate: { userId, weekStartDate: isoDateToUtcDate(weekStartDate) } },
       include: mealPlanInclude,
     });
+    return row && toMealPlanEntity(row);
   }
 
   // A second plan for the same week fails with P2002 (409).
-  create({ plannedMeals, weekStartDate, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
-    return this.prisma.mealPlan.create({
+  async create({ plannedMeals, weekStartDate, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
+    const row = await this.prisma.mealPlan.create({
       data: {
         ...plan,
         weekStartDate: isoDateToUtcDate(weekStartDate),
@@ -40,15 +44,16 @@ export class MealPlansRepository {
       },
       include: mealPlanInclude,
     });
+    return toMealPlanEntity(row);
   }
 
   // Eaten meals stay, and the plan becomes a draft again.
-  replaceMeals(
+  async replaceMeals(
     id: string,
     // The owner never changes.
     { plannedMeals, userId: _userId, ...snapshot }: WeekPlanData,
   ): Promise<MealPlanEntity> {
-    return this.prisma.mealPlan.update({
+    const row = await this.prisma.mealPlan.update({
       where: { id },
       data: {
         ...snapshot,
@@ -57,6 +62,7 @@ export class MealPlansRepository {
       },
       include: mealPlanInclude,
     });
+    return toMealPlanEntity(row);
   }
 
   // Returns null when the meal was marked as eaten after the caller checked it.
@@ -70,7 +76,7 @@ export class MealPlansRepository {
     meal: ReplaceMealData;
   }): Promise<MealPlanEntity | null> {
     try {
-      return await this.prisma.mealPlan.update({
+      const row = await this.prisma.mealPlan.update({
         where: { id: mealPlanId },
         data: {
           plannedMeals: {
@@ -82,6 +88,7 @@ export class MealPlansRepository {
         },
         include: mealPlanInclude,
       });
+      return toMealPlanEntity(row);
     } catch (error) {
       if (isRecordNotFound(error)) {
         return null;
@@ -90,12 +97,13 @@ export class MealPlansRepository {
     }
   }
 
-  markSaved(id: string): Promise<MealPlanEntity> {
-    return this.prisma.mealPlan.update({
+  async markSaved(id: string): Promise<MealPlanEntity> {
+    const row = await this.prisma.mealPlan.update({
       where: { id },
       data: { savedAt: new Date() },
       include: mealPlanInclude,
     });
+    return toMealPlanEntity(row);
   }
 
   findMealIsConsumedForUser(
@@ -129,6 +137,10 @@ export class MealPlansRepository {
     const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
     return count;
   }
+}
+
+function toMealPlanEntity(row: MealPlanRow): MealPlanEntity {
+  return { ...row, weekStartDate: utcDateToIsoDate(row.weekStartDate) };
 }
 
 function toNestedMealsCreate(plannedMeals: CreateMealData[]) {

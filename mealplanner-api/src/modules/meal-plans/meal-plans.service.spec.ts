@@ -13,7 +13,7 @@ const WEEK_START_DATE = '2026-12-20';
 const storedMealPlan: MealPlanEntity = {
   id: MEAL_PLAN_ID,
   userId: USER_ID,
-  weekStartDate: new Date('2026-12-20T00:00:00.000Z'),
+  weekStartDate: WEEK_START_DATE,
   savedAt: null,
   goalType: 'LOSE_FAT',
   targetKcal: 2100,

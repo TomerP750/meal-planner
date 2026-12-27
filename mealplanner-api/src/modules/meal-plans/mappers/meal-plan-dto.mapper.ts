@@ -1,4 +1,4 @@
-import { addDaysToIsoDate, utcDateToIsoDate } from '@mealplanner/shared';
+import { addDaysToIsoDate } from '@mealplanner/shared';
 import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
 import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
 import { DAYS_PER_WEEK, type MealPlanDayDto, type MealPlanDto } from '../meal-plans.schemas';
@@ -7,16 +7,15 @@ import { toPlannedMealDto } from './planned-meal-dto.mapper';
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
 export function toMealPlanDto(plan: MealPlanEntity, ratings: RatingsByMealName): MealPlanDto {
-  const weekStartDate = utcDateToIsoDate(plan.weekStartDate);
   const days: MealPlanDayDto[] = [];
   for (let dayIndex = 0; dayIndex < DAYS_PER_WEEK; dayIndex++) {
-    const date = addDaysToIsoDate(weekStartDate, dayIndex);
+    const date = addDaysToIsoDate(plan.weekStartDate, dayIndex);
     const meals = plan.plannedMeals.filter((meal) => meal.dayIndex === dayIndex);
     days.push(toMealPlanDayDto({ dayIndex, date, meals, ratings }));
   }
   return {
     id: plan.id,
-    weekStartDate,
+    weekStartDate: plan.weekStartDate,
     savedAt: plan.savedAt?.toISOString() ?? null,
     goalType: plan.goalType,
     weeklyBudget: plan.weeklyBudget.toString(),

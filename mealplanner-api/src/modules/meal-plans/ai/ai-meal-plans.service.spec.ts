@@ -131,7 +131,7 @@ const allowedFoods: CatalogFood[] = [chicken, rice, eggs, oats];
 const existingMealPlan: MealPlanEntity = {
   id: '00000000-0000-4000-8000-000000000201',
   userId: USER_ID,
-  weekStartDate: new Date('2026-12-20T00:00:00.000Z'),
+  weekStartDate: '2026-12-20',
   savedAt: null,
   goalType: 'MAINTAIN',
   targetKcal: 2400,

@@ -116,6 +116,7 @@ The suffix says what a type is, so a reader knows it without opening it:
 ## Persistence and meal-planning logic
 
 - Use parameterized queries or the existing database client's safe query API. Use transactions for related writes that must succeed or fail together.
+- **Dates.** A calendar day (`weekStartDate`, `today`) is ISO text (`"2026-12-20"`) everywhere in our code; a moment in time (`createdAt`, `savedAt`) is a `Date`. Only the repository converts a day, with `isoDateToUtcDate` when writing or searching and `utcDateToIsoDate` when reading, so an entity's day fields are already text. Never build a day from local time (`new Date(year, month, day)`, `getDate()`) in the API.
 - Keep nutrition units, currency, and price bases consistent. Preserve calculation precision and round only for display; verify the unrounded cost against the budget.
 - Use the Mifflin–St Jeor specification in `PRD.md` (FR-3a) for calorie estimation. Keep the resting-energy calculation in a pure helper, separate activity adjustment from it, and never treat resting expenditure as the full-day target. Do not invent missing inputs, activity factors, or macro splits. Verify both equation options against the documented reference calculations when implementing the estimator.
 - Keep generation bounded and distinguish a failed search from proof that a plan is impossible. Never silently relax nutrition targets or increase the user's budget.

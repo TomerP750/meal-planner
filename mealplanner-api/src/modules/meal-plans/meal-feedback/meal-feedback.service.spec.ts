@@ -25,7 +25,7 @@ const lunch = { mealPlanId: MEAL_PLAN_ID, mealTime: 'LUNCH' as const, isConsumed
 const storedMealPlan: MealPlanEntity = {
   id: MEAL_PLAN_ID,
   userId: USER_ID,
-  weekStartDate: new Date('2026-12-20T00:00:00.000Z'),
+  weekStartDate: '2026-12-20',
   savedAt: null,
   goalType: 'MAINTAIN',
   targetKcal: 2400,
