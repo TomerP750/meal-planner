@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -9,8 +10,14 @@ import {
   type TokenPair,
 } from '@nestjs/authentication';
 import { FoodsService } from '../foods/foods.service';
-import type { UserDto } from '@mealplanner/shared';
+import {
+  getWeekStartDate,
+  utcDateToIsoDate,
+  type UserDto,
+} from '@mealplanner/shared';
+import { MealPlansService } from '../meal-plans/meal-plans.service';
 import { toUserDto } from '../users/user-dto.mapper';
+import { DEMO_USER_EMAIL } from '../users/users.constants';
 import { UsersRepository } from '../users/users.repository';
 import type { SignInDto, SignUpDto } from './auth.schemas';
 import type { AuthSession } from './auth.types';
@@ -20,6 +27,7 @@ export class AuthService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly foodsService: FoodsService,
+    private readonly mealPlansService: MealPlansService,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
   ) {}
@@ -56,6 +64,26 @@ export class AuthService {
       throw new ConflictException('Email already registered');
     }
     return this.startPasswordSession(toUserDto(createdUser));
+  }
+
+  /**
+   * Signs a visitor in to the shared demo user, with a meal plan for the current week.
+   * 404 if the demo user was not seeded.
+   */
+  async startDemo(): Promise<AuthSession> {
+    const demoUser = await this.usersRepository.findByEmail(DEMO_USER_EMAIL);
+    if (!demoUser) {
+      throw new NotFoundException('The demo is not available right now');
+    }
+    const currentWeekStartDate = getWeekStartDate(utcDateToIsoDate(new Date()));
+    await this.mealPlansService.copyNewestPlanToEmptyWeek(
+      demoUser.id,
+      currentWeekStartDate,
+    );
+    const tokens: TokenPair = await this.tokenService.issue(demoUser.id, {
+      method: 'demo',
+    });
+    return { tokens, user: toUserDto(demoUser) };
   }
 
   /**

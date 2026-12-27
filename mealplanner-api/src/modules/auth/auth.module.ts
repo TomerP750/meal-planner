@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import type { Env } from '../../config/env.schemas';
 import { FoodsModule } from '../foods/foods.module';
+import { MealPlansModule } from '../meal-plans/meal-plans.module';
 import { UsersModule } from '../users/users.module';
 import {
   REFRESH_TOKEN_FAMILY_LIFETIME_MS,
@@ -38,6 +39,8 @@ import { RedisRefreshTokenStore } from './stores/redis-refresh-token.store';
     }),
     UsersModule,
     FoodsModule,
+    // Starting a demo makes sure the demo user has a plan for this week.
+    MealPlansModule,
   ],
   controllers: [AuthController],
   providers: [

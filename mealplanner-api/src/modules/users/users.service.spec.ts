@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { UserDto } from '@mealplanner/shared';
@@ -25,6 +29,8 @@ const storedUser: UserEntity = {
   updatedAt: new Date(CREATED_AT_ISO),
 };
 
+const demoUser: UserEntity = { ...storedUser, email: 'demo@example.com' };
+
 const expectedUserDto: UserDto = {
   ...storedUser,
   createdAt: CREATED_AT_ISO,
@@ -42,7 +48,11 @@ describe('UsersService', () => {
   let usersRepository: Mocked<
     Pick<
       UsersRepository,
-      'findById' | 'findByIdWithPassword' | 'updatePassword' | 'delete'
+      | 'findById'
+      | 'findByIdWithPassword'
+      | 'update'
+      | 'updatePassword'
+      | 'delete'
     >
   >;
   let passwordHasher: Mocked<Pick<PasswordHasher, 'verify' | 'hash'>>;
@@ -59,6 +69,7 @@ describe('UsersService', () => {
           id: USER_ID,
           passwordHash: STORED_PASSWORD_HASH,
         } as User),
+      update: vi.fn<UsersRepository['update']>().mockResolvedValue(storedUser),
       updatePassword: vi
         .fn<UsersRepository['updatePassword']>()
         .mockResolvedValue(undefined),
@@ -139,7 +150,44 @@ describe('UsersService', () => {
     });
   });
 
+  describe('updateAccount', () => {
+    const accountChanges = {
+      firstName: 'New',
+      lastName: 'Name',
+      email: 'new@test.com',
+      avatarUrl: null,
+    };
+
+    it('should save the changes when the user is not the demo user', async () => {
+      await service.updateAccount(USER_ID, accountChanges);
+
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        USER_ID,
+        accountChanges,
+      );
+    });
+
+    it('should throw ForbiddenException and save nothing when the user is the demo user', async () => {
+      usersRepository.findById.mockResolvedValue(demoUser);
+
+      await expect(
+        service.updateAccount(USER_ID, accountChanges),
+      ).rejects.toThrow(ForbiddenException);
+      expect(usersRepository.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('deleteAccount', () => {
+    it('should throw ForbiddenException, delete nothing and keep every session when the user is the demo user', async () => {
+      usersRepository.findById.mockResolvedValue(demoUser);
+
+      await expect(service.deleteAccount(USER_ID)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(usersRepository.delete).not.toHaveBeenCalled();
+      expect(tokenService.revokeAll).not.toHaveBeenCalled();
+    });
+
     it('should revoke every session before deleting the account', async () => {
       await service.deleteAccount(USER_ID);
 

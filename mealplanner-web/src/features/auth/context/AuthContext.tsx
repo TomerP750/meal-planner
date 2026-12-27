@@ -19,6 +19,8 @@ type AuthState = {
 type AuthContextValue = AuthState & {
     signIn: (signIn: SignInDto) => Promise<void>;
     signUp: (signUp: SignUpDto) => Promise<void>;
+    /** Signs the visitor in to the shared demo account. */
+    startDemo: () => Promise<void>;
     logout: () => Promise<void>;
 };
 
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         signIn: async (signIn) => applyAuthDto(await authService.signIn(signIn)),
         signUp: async (signUp) => applyAuthDto(await authService.signUp(signUp)),
+        startDemo: async () => applyAuthDto(await authService.startDemo()),
         logout: async () => {
             try {
                 await authService.signOut();

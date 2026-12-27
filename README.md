@@ -190,7 +190,7 @@ Requires Node.js, PostgreSQL and Redis.
 npm install                          # from the repo root (npm workspaces)
 npm run build -w @mealplanner/shared # the API reads the shared package's compiled output
 npm run migrate -w mealplanner-api   # apply migrations and generate the Prisma client
-npm run seed -w mealplanner-api      # food catalog and a local dev user
+npm run seed -w mealplanner-api      # food catalog, the demo user and a local dev user
 npm run start:dev -w mealplanner-api
 npm run dev -w mealplanner-web
 ```

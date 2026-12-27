@@ -1,10 +1,9 @@
-// Seeds one week's sample meal plan for the development admin (seed-users.ts), so
-// plan features (save, reopen, swap, grocery list) can be built before LLM
-// generation exists.
+// Seeds one week's sample meal plan for a seeded user (seed-demo-user.ts, seed-users.ts),
+// so the dashboard has a full week without an LLM call.
 //
 // The plan follows that user's planner settings (mealtimes, diet, foods to avoid)
-// and replaces their plan for the current week if one exists. Portions are fixed,
-// not fitted to the targets, and the plan is stored as a draft.
+// and replaces their plan for the current week if one exists. Portions are sized to the
+// calorie target by the same code that sizes the LLM's meals. The plan is stored as a draft.
 import { DAYS_PER_WEEK, mealTimesForDay, type MealTime } from '@mealplanner/shared';
 import type {
   CatalogFood,
@@ -12,7 +11,9 @@ import type {
   Prisma,
   PrismaClient,
 } from '../src/generated/prisma/client';
-import { DEV_ADMIN_EMAIL } from './seed-users';
+import type { GeneratedMeal } from '../src/modules/meal-plans/ai/meal-plan-llm.schemas';
+import { calculateMealKcalTarget } from '../src/modules/meal-plans/utils/calculations/calculate-kcal-targets';
+import { calculatePortions } from '../src/modules/meal-plans/utils/calculations/calculate-portions';
 
 const LIGHT_MEAL_TIMES: readonly MealTime[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 
@@ -20,7 +21,7 @@ const LIGHT_MEAL_TIMES: readonly MealTime[] = ['BREAKFAST', 'MID_MORNING', 'AFTE
 type TemplateItem = { foodName: string; quantity: number };
 type MealTemplate = { name: string; items: TemplateItem[] };
 
-// Quantities sit on each food's portion step and within its min and max.
+// Quantities set each meal's mix of foods; sizing scales and rounds them.
 // prettier-ignore
 const LIGHT_MEALS: MealTemplate[] = [
   { name: 'Oat and banana bowl', items: [{ foodName: 'Rolled oats', quantity: 60 }, { foodName: 'Milk 3%', quantity: 200 }, { foodName: 'Banana', quantity: 1 }] },
@@ -42,15 +43,14 @@ const MAIN_MEALS: MealTemplate[] = [
 
 type SettingsWithAvoidedFoods = PlannerSettings & { avoidedCatalogFoods: { id: string }[] };
 
-/** Seeds the sample plan for the development admin. Run after seedUsers. */
-export async function seedSamplePlan(prisma: PrismaClient): Promise<void> {
-  const email = DEV_ADMIN_EMAIL;
+/** Seeds the sample plan for the user with this email. Run after seeding that user. */
+export async function seedSamplePlan(prisma: PrismaClient, email: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
     include: { plannerSettings: { include: { avoidedCatalogFoods: { select: { id: true } } } } },
   });
   if (!user?.plannerSettings) {
-    throw new Error(`The development admin ${email} has no planner settings. Run seedUsers first.`);
+    throw new Error(`The user ${email} has no planner settings. Seed the user first.`);
   }
 
   const settings = user.plannerSettings;
@@ -62,7 +62,7 @@ export async function seedSamplePlan(prisma: PrismaClient): Promise<void> {
     prisma.mealPlan.deleteMany({ where: { userId: user.id, weekStartDate } }),
     prisma.mealPlan.create({
       data: {
-        user: { connect: { id: user.id } },
+        userId: user.id,
         weekStartDate,
         ...copySettingsSnapshot(settings),
         plannedMeals: { create: plannedMeals },
@@ -120,22 +120,21 @@ function copySettingsSnapshot(settings: PlannerSettings) {
 function buildPlannedMeals(
   settings: PlannerSettings,
   foodsByName: Map<string, CatalogFood>,
-): Prisma.PlannedMealCreateWithoutMealPlanInput[] {
+): Prisma.PlannedMealUncheckedCreateWithoutMealPlanInput[] {
   const mealTimes = mealTimesForDay(settings.mealsPerDay, settings.includeSnack);
-  const plannedMeals: Prisma.PlannedMealCreateWithoutMealPlanInput[] = [];
+  const allowedFoods = [...foodsByName.values()];
+  const mealKcalTarget = calculateMealKcalTarget(settings);
+  const plannedMeals: Prisma.PlannedMealUncheckedCreateWithoutMealPlanInput[] = [];
 
   for (let dayIndex = 0; dayIndex < DAYS_PER_WEEK; dayIndex++) {
-    mealTimes.forEach((mealTime, mealTimeIndex) => {
+    const unsizedMeals = mealTimes.map((mealTime, mealTimeIndex) => {
       const templates = allowedTemplates(mealTime, foodsByName);
       const rotation = settings.varietyStyle === 'VARIETY' ? dayIndex + mealTimeIndex : mealTimeIndex;
-      const template = templates[rotation % templates.length];
-      plannedMeals.push({
-        dayIndex,
-        mealTime,
-        name: template.name,
-        items: { create: template.items.map((item) => snapshotItem(item, foodsByName)) },
-      });
+      return toUnsizedMeal(templates[rotation % templates.length], mealTime, foodsByName);
     });
+    for (const { items, ...meal } of calculatePortions(unsizedMeals, allowedFoods, mealKcalTarget)) {
+      plannedMeals.push({ ...meal, dayIndex, items: { create: items } });
+    }
   }
   return plannedMeals;
 }
@@ -151,26 +150,18 @@ function allowedTemplates(mealTime: MealTime, foodsByName: Map<string, CatalogFo
   return allowed;
 }
 
-/** Copies the catalog food's data onto the item (PRD FR-11 snapshot). */
-function snapshotItem(
-  { foodName, quantity }: TemplateItem,
+/** The template in the shape the LLM answers with, so the app's own sizing code can take it. */
+function toUnsizedMeal(
+  template: MealTemplate,
+  mealTime: MealTime,
   foodsByName: Map<string, CatalogFood>,
-): Prisma.PlannedMealItemCreateWithoutPlannedMealInput {
-  const food = foodsByName.get(foodName);
-  if (!food) {
-    throw new Error(`Sample meal food "${foodName}" is not in the allowed catalog.`);
-  }
-  return {
-    catalogFood: { connect: { id: food.id } },
-    name: food.name,
-    category: food.category,
-    measuredPer: food.measuredPer,
-    kcal: food.kcal,
-    proteinG: food.proteinG,
-    carbsG: food.carbsG,
-    fatG: food.fatG,
-    price: food.estimatedPrice,
-    priceQuantity: food.estimatedPriceQuantity,
-    quantity,
-  };
+): GeneratedMeal {
+  const items = template.items.map(({ foodName, quantity }) => {
+    const food = foodsByName.get(foodName);
+    if (!food) {
+      throw new Error(`Sample meal food "${foodName}" is not in the allowed catalog.`);
+    }
+    return { foodId: food.id, quantity };
+  });
+  return { mealTime, name: template.name, items };
 }

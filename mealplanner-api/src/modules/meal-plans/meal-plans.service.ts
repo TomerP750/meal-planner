@@ -6,6 +6,7 @@ import {
 } from './meal-plans.repository';
 import type { MealPlanByWeekDto, MealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
+import { buildPlanCopy } from './utils/meal-plan-builder';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
 
@@ -30,6 +31,27 @@ export class MealPlansService {
       weekStartDate,
     );
     return { mealPlan: plan ? await this.buildMealPlanDto(plan) : null };
+  }
+
+  /** Fills an empty week with a copy of the user's newest plan. Does nothing when the week has a plan or there is none to copy. */
+  async copyNewestPlanToEmptyWeek(
+    userId: string,
+    weekStartDate: string,
+  ): Promise<void> {
+    const existingPlan = await this.mealPlansRepository.findByWeekForUser(
+      userId,
+      weekStartDate,
+    );
+    if (existingPlan) {
+      return;
+    }
+    const newestPlan = await this.mealPlansRepository.findNewestForUser(userId);
+    if (!newestPlan) {
+      return;
+    }
+    await this.mealPlansRepository.create(
+      buildPlanCopy(newestPlan, weekStartDate),
+    );
   }
 
   // Saving again keeps the original saved time.

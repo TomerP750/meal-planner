@@ -57,6 +57,15 @@ export class MealPlansRepository {
     return row && toMealPlanEntity(row);
   }
 
+  async findNewestForUser(userId: string): Promise<MealPlanEntity | null> {
+    const row = await this.prisma.mealPlan.findFirst({
+      where: { userId },
+      orderBy: { weekStartDate: 'desc' },
+      include: mealPlanInclude,
+    });
+    return row && toMealPlanEntity(row);
+  }
+
   // A second plan for the same week fails with P2002 (409).
   async create({
     plannedMeals,

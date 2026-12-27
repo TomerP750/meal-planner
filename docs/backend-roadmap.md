@@ -3,7 +3,7 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-24
+Last updated: 2026-12-27
 
 ## Done
 
@@ -103,7 +103,15 @@ Last updated: 2026-12-24
    current settings and must also fit the plan's diet type (added 2026-12-27). The new meal is sized to the replaced meal's calories (changed
    2026-12-25). Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
    (2 requests per user per hour, per route).
-4. [ ] **Automatic weekly generation (FR-12), after the MVP (decided 2026-12-27).** Scheduled job that generates next week's plan for users
+4. [ ] **"Try the demo" button (not in the PRD, decided 2026-12-27).** One click signs a visitor
+   in to a shared, ready-made account, so recruiters can skip the sign-up wizard.
+   - [x] Seed: `prisma/seed-demo-user.ts` creates Demo User (`demo@example.com`) in every
+     environment, with a random password nobody knows, and a sample week whose portions are
+     sized by `calculatePortions`. Not run yet.
+   - [ ] Written, not yet tried in the running app: `POST api/auth/start-demo` (also copies the
+     newest plan into the current week when it has none), 403 for account changes and deletion,
+     the landing page button, and the LLM limit counted per IP address for demo visitors.
+5. [ ] **Automatic weekly generation (FR-12), after the MVP (decided 2026-12-27).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
 
 ## Postponed

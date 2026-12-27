@@ -1,8 +1,10 @@
-// Seeds the food catalog (PRD FR-5). In development it also seeds the admin account
-// (see seed-users.ts) and a sample meal plan for that admin (see seed-sample-plan.ts).
+// Seeds the food catalog (PRD FR-5) and the demo user (see seed-demo-user.ts) with a sample
+// meal plan (see seed-sample-plan.ts). In development it also seeds the admin account
+// (see seed-users.ts), with its own sample plan.
 // Run after migrating: `npm run seed -w mealplanner-api` locally, and
-// `npm run seed:prod -w mealplanner-api` for the online database (foods only).
-// Safe to run again: foods are matched by name and updated, never duplicated.
+// `npm run seed:prod -w mealplanner-api` for the online database (no admin).
+// Safe to run again: foods are matched by name and updated, never duplicated. The seeded
+// users' plans for the current week are replaced.
 //
 // Nutrition is per 100 g (PER_100G) or per unit (PER_UNIT); dry weights for rice,
 // pasta, oats and grains. Prices are rough Israeli supermarket estimates in ILS,
@@ -16,8 +18,10 @@ import {
   type MealTime,
   type Prisma,
 } from '../src/generated/prisma/client';
+import { DEMO_USER_EMAIL } from '../src/modules/users/users.constants';
+import { seedDemoUser } from './seed-demo-user';
 import { seedSamplePlan } from './seed-sample-plan';
-import { seedUsers } from './seed-users';
+import { DEV_ADMIN_EMAIL, seedUsers } from './seed-users';
 
 loadEnvFile({ path: `.env.${process.env.NODE_ENV}` });
 
@@ -139,13 +143,15 @@ async function seedCatalogFoods(): Promise<void> {
 
 async function main(): Promise<void> {
   await seedCatalogFoods();
+  await seedDemoUser(prisma);
+  await seedSamplePlan(prisma, DEMO_USER_EMAIL);
 
   // The development admin's password is in the code, so it must never exist online.
   if (process.env.NODE_ENV !== 'development') {
     return;
   }
   await seedUsers(prisma);
-  await seedSamplePlan(prisma);
+  await seedSamplePlan(prisma, DEV_ADMIN_EMAIL);
 }
 
 main()

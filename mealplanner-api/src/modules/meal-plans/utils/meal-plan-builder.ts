@@ -3,9 +3,13 @@ import {
   mealTimesForDay,
   type MealTime,
 } from '@mealplanner/shared';
-import type { PlannedMealEntity } from '../meal-plans.repository';
+import type {
+  MealPlanEntity,
+  PlannedMealEntity,
+} from '../meal-plans.repository';
 import type {
   CreateMealData,
+  CreateMealPlanData,
   GenerationSettings,
   SizedMeal,
   WeekPlanData,
@@ -16,6 +20,45 @@ export function buildMealPlanData(
   settings: GenerationSettings,
   sizedMeals: SizedMeal[],
 ): WeekPlanData {
+  return {
+    ...buildSettingsSnapshot(settings),
+    plannedMeals: layOutWeek(
+      sizedMeals,
+      mealTimesForDay(settings.mealsPerDay, settings.includeSnack),
+    ),
+  };
+}
+
+/** The same plan for another week, with no meal eaten yet. */
+export function buildPlanCopy(
+  plan: MealPlanEntity,
+  weekStartDate: string,
+): CreateMealPlanData {
+  return {
+    ...buildSettingsSnapshot(plan),
+    weekStartDate,
+    plannedMeals: plan.plannedMeals.map(copyMeal),
+  };
+}
+
+// Without the ids, so the database gives the copy its own.
+function copyMeal({
+  dayIndex,
+  mealTime,
+  name,
+  items,
+}: PlannedMealEntity): CreateMealData {
+  return {
+    dayIndex,
+    mealTime,
+    name,
+    items: items.map(({ id, plannedMealId, ...mealItem }) => mealItem),
+  };
+}
+
+function buildSettingsSnapshot(
+  settings: GenerationSettings,
+): Omit<WeekPlanData, 'plannedMeals'> {
   return {
     userId: settings.userId,
     goalType: settings.goalType,
@@ -28,10 +71,6 @@ export function buildMealPlanData(
     includeSnack: settings.includeSnack,
     dietType: settings.dietType,
     varietyStyle: settings.varietyStyle,
-    plannedMeals: layOutWeek(
-      sizedMeals,
-      mealTimesForDay(settings.mealsPerDay, settings.includeSnack),
-    ),
   };
 }
 

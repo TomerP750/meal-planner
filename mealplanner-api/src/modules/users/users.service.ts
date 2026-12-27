@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { UserDto } from '@mealplanner/shared';
 import { toUserDto } from './user-dto.mapper';
+import { DEMO_USER_EMAIL } from './users.constants';
 import type { ChangePasswordDto, UpdateAccountDto } from './users.schemas';
 import { UsersRepository } from './users.repository';
 
@@ -30,11 +32,13 @@ export class UsersService {
   /**
    * Updates the allowed account fields and returns the user without passwordHash.
    * A missing account (404) or a taken email (409) is answered by PrismaExceptionFilter.
+   * 403 for the demo user.
    */
   async updateAccount(
     userId: string,
     data: UpdateAccountDto,
   ): Promise<UserDto> {
+    await this.assertNotDemoUser(userId);
     return toUserDto(await this.usersRepository.update(userId, data));
   }
 
@@ -70,8 +74,18 @@ export class UsersService {
     await this.tokenService.revokeAll(userId);
   }
 
+  /** Signs the user out everywhere and deletes the account with its data. 403 for the demo user. */
   async deleteAccount(userId: string): Promise<void> {
+    await this.assertNotDemoUser(userId);
     await this.tokenService.revokeAll(userId);
     await this.usersRepository.delete(userId);
+  }
+
+  // Every visitor shares this account. Its password needs no check: nobody knows the current one.
+  private async assertNotDemoUser(userId: string): Promise<void> {
+    const user = await this.usersRepository.findById(userId);
+    if (user?.email === DEMO_USER_EMAIL) {
+      throw new ForbiddenException('The demo account cannot be changed');
+    }
   }
 }

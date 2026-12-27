@@ -20,6 +20,10 @@ class AuthService {
         return (await axios.post(`${baseUrl}/auth/sign-up`, signUp)).data
     }
 
+    async startDemo(): Promise<AuthDto> {
+        return (await axios.post(`${baseUrl}/auth/start-demo`)).data
+    }
+
     async refresh(): Promise<AuthDto> {
         return (await axios.post(`${baseUrl}/auth/refresh`)).data
     }

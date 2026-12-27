@@ -36,7 +36,10 @@ const storedMealPlan: MealPlanEntity = {
 describe('MealPlansService', () => {
   let service: MealPlansService;
   let mealPlansRepository: Mocked<
-    Pick<MealPlansRepository, 'findByWeekForUser'>
+    Pick<
+      MealPlansRepository,
+      'findByWeekForUser' | 'findNewestForUser' | 'create'
+    >
   >;
   let mealFeedbackService: Mocked<
     Pick<MealFeedbackService, 'getRatingsForPlan'>
@@ -45,6 +48,8 @@ describe('MealPlansService', () => {
   beforeEach(async () => {
     mealPlansRepository = {
       findByWeekForUser: vi.fn<MealPlansRepository['findByWeekForUser']>(),
+      findNewestForUser: vi.fn<MealPlansRepository['findNewestForUser']>(),
+      create: vi.fn<MealPlansRepository['create']>(),
     };
     mealFeedbackService = {
       getRatingsForPlan: vi.fn<MealFeedbackService['getRatingsForPlan']>(),
@@ -60,6 +65,87 @@ describe('MealPlansService', () => {
     }).compile();
 
     service = module.get<MealPlansService>(MealPlansService);
+  });
+
+  describe('copyNewestPlanToEmptyWeek', () => {
+    const NEXT_WEEK_START_DATE = '2026-12-27';
+
+    it('should create the newest plan again for the week, uneaten and without its old ids, when the week is empty', async () => {
+      const chicken = {
+        catalogFoodId: '00000000-0000-4000-8000-000000000301',
+        name: 'Chicken breast',
+        category: 'PROTEIN' as const,
+        measuredPer: 'PER_100G' as const,
+        kcal: 165,
+        proteinG: 31,
+        carbsG: 0,
+        fatG: 3.6,
+        price: new Prisma.Decimal('40'),
+        priceQuantity: 1000,
+        quantity: 200,
+      };
+      const lunch = {
+        dayIndex: 2,
+        mealTime: 'LUNCH' as const,
+        name: 'Chicken bowl',
+      };
+      const plannedMealId = '00000000-0000-4000-8000-000000000401';
+      mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
+      mealPlansRepository.findNewestForUser.mockResolvedValue({
+        ...storedMealPlan,
+        plannedMeals: [
+          {
+            ...lunch,
+            id: plannedMealId,
+            mealPlanId: MEAL_PLAN_ID,
+            isConsumed: true,
+            items: [
+              {
+                ...chicken,
+                id: '00000000-0000-4000-8000-000000000501',
+                plannedMealId,
+              },
+            ],
+          },
+        ],
+      });
+
+      await service.copyNewestPlanToEmptyWeek(USER_ID, NEXT_WEEK_START_DATE);
+
+      expect(mealPlansRepository.create).toHaveBeenCalledWith({
+        userId: USER_ID,
+        weekStartDate: NEXT_WEEK_START_DATE,
+        goalType: storedMealPlan.goalType,
+        targetKcal: storedMealPlan.targetKcal,
+        proteinG: storedMealPlan.proteinG,
+        carbsG: storedMealPlan.carbsG,
+        fatG: storedMealPlan.fatG,
+        weeklyBudget: storedMealPlan.weeklyBudget,
+        mealsPerDay: storedMealPlan.mealsPerDay,
+        includeSnack: storedMealPlan.includeSnack,
+        dietType: storedMealPlan.dietType,
+        varietyStyle: storedMealPlan.varietyStyle,
+        plannedMeals: [{ ...lunch, items: [chicken] }],
+      });
+    });
+
+    it('should create nothing when the week already has a plan', async () => {
+      mealPlansRepository.findByWeekForUser.mockResolvedValue(storedMealPlan);
+      mealPlansRepository.findNewestForUser.mockResolvedValue(storedMealPlan);
+
+      await service.copyNewestPlanToEmptyWeek(USER_ID, WEEK_START_DATE);
+
+      expect(mealPlansRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('should create nothing when the user has no plan to copy', async () => {
+      mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
+      mealPlansRepository.findNewestForUser.mockResolvedValue(null);
+
+      await service.copyNewestPlanToEmptyWeek(USER_ID, NEXT_WEEK_START_DATE);
+
+      expect(mealPlansRepository.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('getByWeek', () => {

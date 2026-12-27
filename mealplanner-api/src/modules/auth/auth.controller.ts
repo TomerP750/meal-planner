@@ -53,6 +53,18 @@ export class AuthController {
     return this.sendSession(response, session);
   }
 
+  // No body: every visitor gets the same shared demo user.
+  @Throttle({ default: { limit: 30, ttl: minutes(15) } })
+  @Public()
+  @Post('start-demo')
+  @HttpCode(200)
+  async startDemo(
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthDto> {
+    const session: AuthSession = await this.authService.startDemo();
+    return this.sendSession(response, session);
+  }
+
   // Public: the access token may already be expired; the refresh cookie identifies the session.
   @Public()
   @Post('refresh')

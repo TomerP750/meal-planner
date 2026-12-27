@@ -36,5 +36,6 @@ import { PlannedMealsService } from './planned-meals/planned-meals.service';
     PlannedMealsRepository,
     MealFeedbackRepository,
   ],
+  exports: [MealPlansService],
 })
 export class MealPlansModule {}
