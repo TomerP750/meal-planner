@@ -1,6 +1,7 @@
-// Seeds the food catalog (PRD FR-5), the development admin account (see
-// seed-users.ts), then a sample meal plan for that admin (see seed-sample-plan.ts).
-// Run with `npm run seed -w mealplanner-api` after migrating.
+// Seeds the food catalog (PRD FR-5). In development it also seeds the admin account
+// (see seed-users.ts) and a sample meal plan for that admin (see seed-sample-plan.ts).
+// Run after migrating: `npm run seed -w mealplanner-api` locally, and
+// `npm run seed:prod -w mealplanner-api` for the online database (foods only).
 // Safe to run again: foods are matched by name and updated, never duplicated.
 //
 // Nutrition is per 100 g (PER_100G) or per unit (PER_UNIT); dry weights for rice,
@@ -125,15 +126,24 @@ const FOODS: Food[] = [
   food('Hummus',                'OTHER', 'PER_100G', [230, 7, 11, 18], ANY, VEGAN, ['SESAME'], ['8.00', 400], [25, 50, 150]),
 ];
 
-async function main(): Promise<void> {
-  for (const item of FOODS) {
+async function seedCatalogFoods(): Promise<void> {
+  for (const catalogFood of FOODS) {
     await prisma.catalogFood.upsert({
-      where: { name: item.name },
-      create: item,
-      update: item,
+      where: { name: catalogFood.name },
+      create: catalogFood,
+      update: catalogFood,
     });
   }
   console.log(`Seeded ${FOODS.length} catalog foods.`);
+}
+
+async function main(): Promise<void> {
+  await seedCatalogFoods();
+
+  // The development admin's password is in the code, so it must never exist online.
+  if (process.env.NODE_ENV !== 'development') {
+    return;
+  }
   await seedUsers(prisma);
   await seedSamplePlan(prisma);
 }

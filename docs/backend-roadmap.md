@@ -103,7 +103,7 @@ Last updated: 2026-12-24
    current settings and must also fit the plan's diet type (added 2026-12-27). The new meal is sized to the replaced meal's calories (changed
    2026-12-25). Generate, regenerate and swap are rate limited with `@LlmRateLimit()`
    (2 requests per user per hour, per route).
-4. [ ] **Weekly cycle (FR-12).** Scheduled job that generates next week's plan for users
+4. [ ] **Automatic weekly generation (FR-12), after the MVP (decided 2026-12-27).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
 
 ## Postponed

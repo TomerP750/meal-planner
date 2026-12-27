@@ -22,7 +22,8 @@
     "postmigrate": "npm run generate",
     "generate": "cross-env NODE_ENV=development prisma generate",
     "migrate:test": "cross-env NODE_ENV=test prisma migrate dev",
-    "seed": "cross-env NODE_ENV=development prisma db seed"
+    "seed": "cross-env NODE_ENV=development prisma db seed",
+    "seed:prod": "cross-env NODE_ENV=production prisma db seed"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.126",
