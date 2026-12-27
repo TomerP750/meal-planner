@@ -69,6 +69,12 @@ export function buildWeekPrompt(promptData: MealPlanPromptData): string {
   ].join('\n');
 }
 
+// Regenerate only: without the old names, the same settings and foods tend to give the same meals.
+function describeMealsToAvoid(mealNames: string[]): string {
+  if (mealNames.length === 0) return '';
+  return `The user wants a different plan. Do not repeat these meals or close variations of them: ${mealNames.join(', ')}.`;
+}
+
 /** The user message for swapping one meal: the mealtime, and the meal it replaces with its nutrition. */
 export function buildSwapPrompt(promptData: SwapPromptData): string {
   const { settings, foods, mealTime, replacedMealName, replacedMealNutrition, overBudgetWeeklyCost } = promptData;
@@ -84,16 +90,9 @@ export function buildSwapPrompt(promptData: SwapPromptData): string {
   ].join('\n');
 }
 
-function describeNutrition({ kcal, proteinG, carbsG, fatG }: NutritionValues): string {
-  return `${Math.round(kcal)} kcal, ${Math.round(proteinG)} g protein, ${Math.round(carbsG)} g carbs, ${Math.round(fatG)} g fat`;
-}
-
-function describeFoods(foods: CatalogFood[], dietType: DietType): string {
-  return [
-    `Diet: ${dietType}. Every listed food fits it.`,
-    'Foods (JSON):',
-    JSON.stringify(foods.map(toPromptFood)),
-  ].join('\n');
+function describeReplacedMeal(mealName: string | null): string {
+  if (!mealName) return '';
+  return `It replaces "${mealName}"; do not repeat it or a close variation of it.`;
 }
 
 function describeUserTaste(promptData: MealPlanPromptData, likedMealsInstruction: string): string {
@@ -104,33 +103,6 @@ function describeUserTaste(promptData: MealPlanPromptData, likedMealsInstruction
     describeDislikedMeals(likedAndDislikedMeals.dislikedMealNames),
     describeFavoriteFoods(favoriteFoodNames),
   ].join('\n');
-}
-
-// The server sizes portions by calories, so only cheaper foods lower the cost.
-function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string {
-  if (!weeklyCost) return '';
-  return (
-    `Your last answer brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
-    'Make it cheaper: use cheaper foods, and less of the expensive ones.'
-  );
-}
-
-function describeReplacedMeal(mealName: string | null): string {
-  if (!mealName) return '';
-  return `It replaces "${mealName}"; do not repeat it or a close variation of it.`;
-}
-
-// Each meal's even share of the weekly budget, which the server enforces for the week.
-function calculateMealBudget(settings: GenerationSettings): Prisma.Decimal {
-  const mealTimesPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
-  return settings.weeklyBudget.div(DAYS_PER_WEEK * mealTimesPerDay);
-}
-
-// Regenerate only: without the old names, the same settings and foods tend to give the same meals.
-function describeMealsToAvoid(mealNames: string[]): string {
-  if (mealNames.length === 0) return '';
-  const uniqueNames = [...new Set(mealNames)];
-  return `The user wants a different plan. Do not repeat these meals or close variations of them: ${uniqueNames.join(', ')}.`;
 }
 
 function describeLikedMeals(mealNames: string[], instruction: string): string {
@@ -149,6 +121,33 @@ function describeFavoriteFoods(foodNames: string[]): string {
     `The user's favorite foods: ${foodNames.join(', ')}. Use them more often than similar foods, ` +
     'when they fit the meal, its targets and the budget.'
   );
+}
+
+function describeNutrition({ kcal, proteinG, carbsG, fatG }: NutritionValues): string {
+  return `${Math.round(kcal)} kcal, ${Math.round(proteinG)} g protein, ${Math.round(carbsG)} g carbs, ${Math.round(fatG)} g fat`;
+}
+
+// Each meal's even share of the weekly budget, which the server enforces for the week.
+function calculateMealBudget(settings: GenerationSettings): Prisma.Decimal {
+  const mealTimesPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
+  return settings.weeklyBudget.div(DAYS_PER_WEEK * mealTimesPerDay);
+}
+
+// The server sizes portions by calories, so only cheaper foods lower the cost.
+function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string {
+  if (!weeklyCost) return '';
+  return (
+    `Your last answer brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
+    'Make it cheaper: use cheaper foods, and less of the expensive ones.'
+  );
+}
+
+function describeFoods(foods: CatalogFood[], dietType: DietType): string {
+  return [
+    `Diet: ${dietType}. Every listed food fits it.`,
+    'Foods (JSON):',
+    JSON.stringify(foods.map(toPromptFood)),
+  ].join('\n');
 }
 
 // Only the columns the model needs, so internal fields never reach the prompt.
