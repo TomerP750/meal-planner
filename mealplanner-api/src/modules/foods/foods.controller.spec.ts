@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FoodsController } from './foods.controller';
 import { FoodsService } from './foods.service';
-import { CatalogFoodsRepository } from './catalog-foods.repository';
+import { FoodsRepository } from './foods.repository';
 
 describe('FoodsController', () => {
   let controller: FoodsController;
@@ -10,7 +10,7 @@ describe('FoodsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FoodsController],
-      providers: [FoodsService, { provide: CatalogFoodsRepository, useValue: {} }],
+      providers: [FoodsService, { provide: FoodsRepository, useValue: {} }],
     }).compile();
 
     controller = module.get<FoodsController>(FoodsController);

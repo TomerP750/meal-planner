@@ -88,6 +88,6 @@ export type MealPlanDto = {
  * The plan for one week (GET /api/planner/meal-plans/week/:weekStartDate).
  * mealPlan is null when the user has no plan for that week: an expected state, not a 404.
  */
-export type WeeklyMealPlanDto = {
+export type MealPlanByWeekDto = {
   mealPlan: MealPlanDto | null;
 };

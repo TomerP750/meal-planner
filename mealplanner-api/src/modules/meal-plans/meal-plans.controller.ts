@@ -6,9 +6,9 @@ import {
   swapMealSchema,
   weekStartDateParamSchema,
   type GenerateMealPlanDto,
+  type MealPlanByWeekDto,
   type MealPlanDto,
   type SwapMealDto,
-  type WeeklyMealPlanDto,
 } from './meal-plans.schemas';
 import { AiMealPlansService } from './ai/ai-meal-plans.service';
 import { MealPlansService } from './meal-plans.service';
@@ -25,7 +25,7 @@ export class MealPlansController {
   getByWeek(
     @CurrentUserId() userId: string,
     @Param('weekStartDate', { schema: weekStartDateParamSchema }) weekStartDate: string,
-  ): Promise<WeeklyMealPlanDto> {
+  ): Promise<MealPlanByWeekDto> {
     return this.mealPlansService.getByWeek(userId, weekStartDate);
   }
 

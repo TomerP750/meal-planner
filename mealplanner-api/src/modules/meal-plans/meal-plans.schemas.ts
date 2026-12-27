@@ -4,6 +4,7 @@ export {
   DAYS_PER_WEEK,
   generateMealPlanSchema,
   type GenerateMealPlanDto,
+  type MealPlanByWeekDto,
   type MealPlanDayDto,
   type MealPlanDto,
   type NutritionValues,
@@ -13,7 +14,6 @@ export {
   type RateMealDto,
   swapMealSchema,
   type SwapMealDto,
-  type WeeklyMealPlanDto,
 } from '@mealplanner/shared';
 
 /** The :weekStartDate route param: a real calendar date (YYYY-MM-DD) that falls on a Sunday. */

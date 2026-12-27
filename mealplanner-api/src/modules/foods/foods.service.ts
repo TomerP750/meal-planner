@@ -1,16 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CatalogFood } from '../../generated/prisma/client';
 import { toCatalogFoodDto } from './catalog-food-dto.mapper';
-import { CatalogFoodsRepository, type AllowedFoodsFilter } from './catalog-foods.repository';
+import { FoodsRepository, type AllowedFoodsFilter } from './foods.repository';
 import type { CatalogFoodDto, CatalogFoodsQueryDto } from './foods.schemas';
 
 @Injectable()
 export class FoodsService {
-  constructor(private readonly catalogFoodsRepository: CatalogFoodsRepository) {}
+  constructor(private readonly foodsRepository: FoodsRepository) {}
 
   /** The catalog for picking foods to avoid, limited to one diet type when given. */
   async listCatalog({ dietType }: CatalogFoodsQueryDto): Promise<CatalogFoodDto[]> {
-    const catalogFoods = await this.catalogFoodsRepository.findMany(dietType);
+    const catalogFoods = await this.foodsRepository.findMany(dietType);
     return catalogFoods.map(toCatalogFoodDto);
   }
 
@@ -19,7 +19,7 @@ export class FoodsService {
    * allergen and are not avoided by name. Full rows, for server-side planning.
    */
   listAllowedForPlanning(filter: AllowedFoodsFilter): Promise<CatalogFood[]> {
-    return this.catalogFoodsRepository.findAllowed(filter);
+    return this.foodsRepository.findAllowed(filter);
   }
 
   /**
@@ -32,7 +32,7 @@ export class FoodsService {
     if (catalogFoodIds.length === 0) {
       return;
     }
-    const existingCount = await this.catalogFoodsRepository.countByIds(catalogFoodIds);
+    const existingCount = await this.foodsRepository.countByIds(catalogFoodIds);
     if (existingCount !== catalogFoodIds.length) {
       throw new BadRequestException('Some foods are not in the catalog');
     }

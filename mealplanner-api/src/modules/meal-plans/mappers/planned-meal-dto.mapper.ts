@@ -1,4 +1,4 @@
-import type { PlannedMealItem } from '../../../generated/prisma/client';
+import type { MealRating, PlannedMealItem } from '../../../generated/prisma/client';
 import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
 import type { PlannedMealEntity } from '../meal-plans.repository';
 import type { PlannedMealDto, PlannedMealItemDto } from '../meal-plans.schemas';
@@ -16,11 +16,18 @@ export function toPlannedMealDto(meal: PlannedMealEntity, ratings: RatingsByMeal
     mealTime: meal.mealTime,
     name: meal.name,
     isConsumed: meal.isConsumed,
-    rating: (meal.name && ratings.get(meal.name)) || 'NEUTRAL',
+    rating: findMealRating(meal.name, ratings),
     items,
     totals: sumNutritionValues(items.map((item) => item.totals)),
     cost: calculateMealsCost([meal]).toString(),
   };
+}
+
+function findMealRating(mealName: string | null, ratings: RatingsByMealName): MealRating {
+  if (!mealName) {
+    return 'NEUTRAL';
+  }
+  return ratings.get(mealName) ?? 'NEUTRAL';
 }
 
 function toPlannedMealItemDto(item: PlannedMealItem): PlannedMealItemDto {

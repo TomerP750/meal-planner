@@ -9,7 +9,7 @@ export type AllowedFoodsFilter = {
 };
 
 @Injectable()
-export class CatalogFoodsRepository {
+export class FoodsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Every catalog food, or only those that fit `dietType` when given, by category then name. */

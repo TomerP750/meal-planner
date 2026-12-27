@@ -25,6 +25,7 @@ paths:
 - `ai/` holds only what talks to the LLM: the service that calls it, prompts and answer schemas. The server's own math never goes there.
 - Add a subfolder only when about 3 or more files belong together, and go at most two levels deep inside a feature. No `dto/` folders: DTOs live in the shared package, internal types in `<feature>.types.ts`.
 - A file used by one part lives in that part. A file used by several parts moves up a level.
+- Name the module, controller, service and repository after the feature (`FoodsRepository`), not after a database table. Name DTOs, entities and mappers after the thing they hold (`CatalogFoodDto`).
 - The feature's module, main controller, service, repository, schemas and a lone DTO mapper (`<name>-dto.mapper.ts`) stay at its root. Tests sit next to the file they test.
 
 `meal-plans` is the example to follow:

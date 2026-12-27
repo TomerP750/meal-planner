@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { MealRef } from './meal-plans.types';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
-import type { MealPlanDto, WeeklyMealPlanDto } from './meal-plans.schemas';
+import type { MealPlanByWeekDto, MealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
@@ -20,7 +20,7 @@ export class MealPlansService {
     return this.buildMealPlanDto(plan);
   }
 
-  async getByWeek(userId: string, weekStartDate: string): Promise<WeeklyMealPlanDto> {
+  async getByWeek(userId: string, weekStartDate: string): Promise<MealPlanByWeekDto> {
     const plan = await this.mealPlansRepository.findByWeekForUser(userId, weekStartDate);
     return { mealPlan: plan ? await this.buildMealPlanDto(plan) : null };
   }
