@@ -40,25 +40,41 @@ const validChangePassword: ChangePasswordDto = {
 describe('UsersService', () => {
   let service: UsersService;
   let usersRepository: Mocked<
-    Pick<UsersRepository, 'findById' | 'findByIdWithPassword' | 'updatePassword' | 'delete'>
+    Pick<
+      UsersRepository,
+      'findById' | 'findByIdWithPassword' | 'updatePassword' | 'delete'
+    >
   >;
   let passwordHasher: Mocked<Pick<PasswordHasher, 'verify' | 'hash'>>;
   let tokenService: Mocked<Pick<TokenService, 'revokeAll'>>;
 
   beforeEach(async () => {
     usersRepository = {
-      findById: vi.fn<UsersRepository['findById']>().mockResolvedValue(storedUser),
+      findById: vi
+        .fn<UsersRepository['findById']>()
+        .mockResolvedValue(storedUser),
       findByIdWithPassword: vi
         .fn<UsersRepository['findByIdWithPassword']>()
-        .mockResolvedValue({ id: USER_ID, passwordHash: STORED_PASSWORD_HASH } as User),
-      updatePassword: vi.fn<UsersRepository['updatePassword']>().mockResolvedValue(undefined),
+        .mockResolvedValue({
+          id: USER_ID,
+          passwordHash: STORED_PASSWORD_HASH,
+        } as User),
+      updatePassword: vi
+        .fn<UsersRepository['updatePassword']>()
+        .mockResolvedValue(undefined),
       delete: vi.fn<UsersRepository['delete']>().mockResolvedValue(undefined),
     };
     passwordHasher = {
       verify: vi.fn<PasswordHasher['verify']>().mockResolvedValue(true),
-      hash: vi.fn<PasswordHasher['hash']>().mockResolvedValue(NEW_PASSWORD_HASH),
+      hash: vi
+        .fn<PasswordHasher['hash']>()
+        .mockResolvedValue(NEW_PASSWORD_HASH),
     };
-    tokenService = { revokeAll: vi.fn<TokenService['revokeAll']>().mockResolvedValue(undefined) };
+    tokenService = {
+      revokeAll: vi
+        .fn<TokenService['revokeAll']>()
+        .mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -87,16 +103,23 @@ describe('UsersService', () => {
 
   describe('changePassword', () => {
     it('should throw BadRequestException before reading the user when the new password differs from its confirmation', async () => {
-      const mismatched = { ...validChangePassword, confirmNewPassword: 'otherPassword1' };
+      const mismatched = {
+        ...validChangePassword,
+        confirmNewPassword: 'otherPassword1',
+      };
 
-      await expect(service.changePassword(USER_ID, mismatched)).rejects.toThrow(BadRequestException);
+      await expect(service.changePassword(USER_ID, mismatched)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(usersRepository.findByIdWithPassword).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException and keep the stored password when the current password is wrong', async () => {
       passwordHasher.verify.mockResolvedValue(false);
 
-      await expect(service.changePassword(USER_ID, validChangePassword)).rejects.toThrow(BadRequestException);
+      await expect(
+        service.changePassword(USER_ID, validChangePassword),
+      ).rejects.toThrow(BadRequestException);
       expect(usersRepository.updatePassword).not.toHaveBeenCalled();
       expect(tokenService.revokeAll).not.toHaveBeenCalled();
     });
@@ -104,8 +127,14 @@ describe('UsersService', () => {
     it('should save the new password hash and sign the user out everywhere when the current password is right', async () => {
       await service.changePassword(USER_ID, validChangePassword);
 
-      expect(passwordHasher.verify).toHaveBeenCalledWith(validChangePassword.currentPassword, STORED_PASSWORD_HASH);
-      expect(usersRepository.updatePassword).toHaveBeenCalledWith(USER_ID, NEW_PASSWORD_HASH);
+      expect(passwordHasher.verify).toHaveBeenCalledWith(
+        validChangePassword.currentPassword,
+        STORED_PASSWORD_HASH,
+      );
+      expect(usersRepository.updatePassword).toHaveBeenCalledWith(
+        USER_ID,
+        NEW_PASSWORD_HASH,
+      );
       expect(tokenService.revokeAll).toHaveBeenCalledWith(USER_ID);
     });
   });

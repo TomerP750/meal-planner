@@ -1,4 +1,10 @@
-import { Controller, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { CurrentUserId } from '../../auth/decorators/current-user-id.decorator';
 import { PlannedMealsService } from './planned-meals.service';
 
@@ -13,6 +19,10 @@ export class PlannedMealsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mealId', ParseUUIDPipe) mealId: string,
   ): Promise<boolean> {
-    return this.plannedMealsService.toggleMealConsumed({ userId, mealPlanId: id, mealId });
+    return this.plannedMealsService.toggleMealConsumed({
+      userId,
+      mealPlanId: id,
+      mealId,
+    });
   }
 }

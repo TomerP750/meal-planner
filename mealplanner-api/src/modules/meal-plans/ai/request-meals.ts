@@ -1,6 +1,9 @@
 import { mealTimesForDay } from '@mealplanner/shared';
 import type { AiService } from '@nestjs/ai';
-import { buildGeneratedMealsSchema, type GeneratedMeal } from './meal-plan-llm.schemas';
+import {
+  buildGeneratedMealsSchema,
+  type GeneratedMeal,
+} from './meal-plan-llm.schemas';
 import {
   buildSwapPrompt,
   buildWeekPrompt,
@@ -14,7 +17,10 @@ import {
 export const MAX_ATTEMPTS = 3;
 
 // LLM failures (503 / 502) are answered by AiExceptionFilter.
-export async function requestGeneratedMeals(ai: AiService, input: MealPlanPromptData): Promise<GeneratedMeal[]> {
+export async function requestGeneratedMeals(
+  ai: AiService,
+  input: MealPlanPromptData,
+): Promise<GeneratedMeal[]> {
   const { settings, foods } = input;
   const { object } = await ai.generateObject({
     schema: buildGeneratedMealsSchema(
@@ -30,7 +36,10 @@ export async function requestGeneratedMeals(ai: AiService, input: MealPlanPrompt
   return object.meals;
 }
 
-export async function requestSwappedMeal(ai: AiService, input: SwapPromptData): Promise<GeneratedMeal> {
+export async function requestSwappedMeal(
+  ai: AiService,
+  input: SwapPromptData,
+): Promise<GeneratedMeal> {
   const { object } = await ai.generateObject({
     schema: buildGeneratedMealsSchema(
       input.foods.map(({ id }) => id),

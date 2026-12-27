@@ -31,9 +31,14 @@ const EXPECTED_AUTH_RESPONSE = {
 
 /** The `refresh_token=...` pair from a response's Set-Cookie header, ready to send back as a Cookie header. */
 function extractRefreshCookie(response: request.Response): string {
-  const setCookieHeader = response.headers['set-cookie'] as string[] | string | undefined;
-  const cookies = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader ?? ''];
-  const refreshCookie = cookies.find((cookie) => cookie.startsWith(`${REFRESH_COOKIE_NAME}=`));
+  const setCookieHeader = response.headers['set-cookie'] as
+    string[] | string | undefined;
+  const cookies = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : [setCookieHeader ?? ''];
+  const refreshCookie = cookies.find((cookie) =>
+    cookie.startsWith(`${REFRESH_COOKIE_NAME}=`),
+  );
   if (!refreshCookie) {
     throw new Error('The response set no refresh_token cookie');
   }
@@ -42,10 +47,15 @@ function extractRefreshCookie(response: request.Response): string {
 
 /** Whether the response tells the browser to delete the refresh cookie (empty value, expired). */
 function clearsRefreshCookie(response: request.Response): boolean {
-  const setCookieHeader = response.headers['set-cookie'] as string[] | string | undefined;
-  const cookies = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader ?? ''];
+  const setCookieHeader = response.headers['set-cookie'] as
+    string[] | string | undefined;
+  const cookies = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : [setCookieHeader ?? ''];
   return cookies.some(
-    (cookie) => cookie.startsWith(`${REFRESH_COOKIE_NAME}=;`) && cookie.includes('Expires=Thu, 01 Jan 1970'),
+    (cookie) =>
+      cookie.startsWith(`${REFRESH_COOKIE_NAME}=;`) &&
+      cookie.includes('Expires=Thu, 01 Jan 1970'),
   );
 }
 
@@ -56,7 +66,9 @@ describe('Auth (e2e)', () => {
 
   // A fresh app per test also resets the in-memory rate limiter, so one test's attempts never count in another.
   beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = moduleRef.createNestApplication();
     // E2E tests don't run main.ts, so they add the same cookie parser it does.
     app.use(cookieParser());
@@ -74,21 +86,33 @@ describe('Auth (e2e)', () => {
   });
 
   function signUp(email = TEST_EMAIL) {
-    return request(app.getHttpServer()).post('/api/auth/sign-up').send(buildSignUpBody(email));
+    return request(app.getHttpServer())
+      .post('/api/auth/sign-up')
+      .send(buildSignUpBody(email));
   }
 
   function signIn(email = TEST_EMAIL, password = TEST_PASSWORD) {
-    return request(app.getHttpServer()).post('/api/auth/sign-in').send({ email, password });
+    return request(app.getHttpServer())
+      .post('/api/auth/sign-in')
+      .send({ email, password });
   }
 
   function refresh(refreshCookie?: string) {
-    const refreshRequest = request(app.getHttpServer()).post('/api/auth/refresh');
-    return refreshCookie ? refreshRequest.set('Cookie', refreshCookie) : refreshRequest;
+    const refreshRequest = request(app.getHttpServer()).post(
+      '/api/auth/refresh',
+    );
+    return refreshCookie
+      ? refreshRequest.set('Cookie', refreshCookie)
+      : refreshRequest;
   }
 
   function signOut(refreshCookie?: string) {
-    const signOutRequest = request(app.getHttpServer()).post('/api/auth/sign-out');
-    return refreshCookie ? signOutRequest.set('Cookie', refreshCookie) : signOutRequest;
+    const signOutRequest = request(app.getHttpServer()).post(
+      '/api/auth/sign-out',
+    );
+    return refreshCookie
+      ? signOutRequest.set('Cookie', refreshCookie)
+      : signOutRequest;
   }
 
   describe('POST /api/auth/sign-up', () => {
@@ -98,7 +122,9 @@ describe('Auth (e2e)', () => {
       expect(response.status).toBe(201);
       expect(response.body).toEqual(EXPECTED_AUTH_RESPONSE);
 
-      const setCookie = (response.headers['set-cookie'] as unknown as string[]).join(';');
+      const setCookie = (
+        response.headers['set-cookie'] as unknown as string[]
+      ).join(';');
       expect(setCookie).toContain('HttpOnly');
       expect(setCookie).toContain('Secure');
       expect(setCookie).toContain('SameSite=Strict');
@@ -116,7 +142,9 @@ describe('Auth (e2e)', () => {
     it('should answer 400 and create no user when the body is invalid', async () => {
       const body = buildSignUpBody('not-an-email');
 
-      const response = await request(app.getHttpServer()).post('/api/auth/sign-up').send(body);
+      const response = await request(app.getHttpServer())
+        .post('/api/auth/sign-up')
+        .send(body);
 
       expect(response.status).toBe(400);
       expect(await prisma.user.count()).toBe(0);
@@ -152,7 +180,11 @@ describe('Auth (e2e)', () => {
     });
 
     it('should answer 429 when an account has had too many sign-in attempts', async () => {
-      for (let attempt = 1; attempt <= SIGN_IN_ATTEMPTS_PER_ACCOUNT; attempt++) {
+      for (
+        let attempt = 1;
+        attempt <= SIGN_IN_ATTEMPTS_PER_ACCOUNT;
+        attempt++
+      ) {
         const response = await signIn(TEST_EMAIL, 'wrong-password');
         expect(response.status).toBe(401);
       }
@@ -262,14 +294,24 @@ describe('Auth (e2e)', () => {
     it('should keep only a hash of the refresh token and record the sign-in in the user set when signing in', async () => {
       const refreshCookie = extractRefreshCookie(await signUp());
       // Everything after the first '=' is the value (a token can contain '=' too); Express URL-encodes it.
-      const rawRefreshToken = decodeURIComponent(refreshCookie.slice(refreshCookie.indexOf('=') + 1));
-      const user = await prisma.user.findUniqueOrThrow({ where: { email: TEST_EMAIL } });
+      const rawRefreshToken = decodeURIComponent(
+        refreshCookie.slice(refreshCookie.indexOf('=') + 1),
+      );
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: TEST_EMAIL },
+      });
 
-      const userFamilyIds = await redis.zrange(`mealplanner:rt:user:${user.id}`, 0, -1);
+      const userFamilyIds = await redis.zrange(
+        `mealplanner:rt:user:${user.id}`,
+        0,
+        -1,
+      );
       expect(userFamilyIds).toHaveLength(1);
 
       const storedKeys = await redis.keys('mealplanner:rt:*');
-      expect(storedKeys.some((key) => key.includes(rawRefreshToken))).toBe(false);
+      expect(storedKeys.some((key) => key.includes(rawRefreshToken))).toBe(
+        false,
+      );
     });
   });
 });

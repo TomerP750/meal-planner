@@ -11,7 +11,10 @@ export class BodyMeasurementsRepository {
     return this.prisma.bodyMeasurements.findUnique({ where: { userId } });
   }
 
-  updateByUserId(userId: string, data: UpdateBodyMeasurementsDto): Promise<BodyMeasurements> {
+  updateByUserId(
+    userId: string,
+    data: UpdateBodyMeasurementsDto,
+  ): Promise<BodyMeasurements> {
     return this.prisma.bodyMeasurements.update({ where: { userId }, data });
   }
 }

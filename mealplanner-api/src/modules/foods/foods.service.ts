@@ -9,7 +9,9 @@ export class FoodsService {
   constructor(private readonly foodsRepository: FoodsRepository) {}
 
   /** The catalog for picking foods to avoid, limited to one diet type when given. */
-  async listCatalog({ dietType }: CatalogFoodsQueryDto): Promise<CatalogFoodDto[]> {
+  async listCatalog({
+    dietType,
+  }: CatalogFoodsQueryDto): Promise<CatalogFoodDto[]> {
     const catalogFoods = await this.foodsRepository.findMany(dietType);
     return catalogFoods.map(toCatalogFoodDto);
   }

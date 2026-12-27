@@ -2,7 +2,12 @@ import { isoDateToUtcDate, utcDateToIsoDate } from '@mealplanner/shared';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import type { ReplaceMealData, CreateMealData, CreateMealPlanData, WeekPlanData } from './meal-plans.types';
+import type {
+  ReplaceMealData,
+  CreateMealData,
+  CreateMealPlanData,
+  WeekPlanData,
+} from './meal-plans.types';
 
 // Sorting by mealTime follows the enum's order, so breakfast comes first.
 const mealPlanInclude = {
@@ -12,30 +17,52 @@ const mealPlanInclude = {
   },
 } satisfies Prisma.MealPlanInclude;
 
-type MealPlanRow = Prisma.MealPlanGetPayload<{ include: typeof mealPlanInclude }>;
+type MealPlanRow = Prisma.MealPlanGetPayload<{
+  include: typeof mealPlanInclude;
+}>;
 // The week is text (YYYY-MM-DD) everywhere in our code. Only this repository converts it.
-export type MealPlanEntity = Omit<MealPlanRow, 'weekStartDate'> & { weekStartDate: string };
+export type MealPlanEntity = Omit<MealPlanRow, 'weekStartDate'> & {
+  weekStartDate: string;
+};
 export type PlannedMealEntity = MealPlanEntity['plannedMeals'][number];
 
 @Injectable()
 export class MealPlansRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findByIdForUser(id: string, userId: string): Promise<MealPlanEntity | null> {
-    const row = await this.prisma.mealPlan.findFirst({ where: { id, userId }, include: mealPlanInclude });
+  async findByIdForUser(
+    id: string,
+    userId: string,
+  ): Promise<MealPlanEntity | null> {
+    const row = await this.prisma.mealPlan.findFirst({
+      where: { id, userId },
+      include: mealPlanInclude,
+    });
     return row && toMealPlanEntity(row);
   }
 
-  async findByWeekForUser(userId: string, weekStartDate: string): Promise<MealPlanEntity | null> {
+  async findByWeekForUser(
+    userId: string,
+    weekStartDate: string,
+  ): Promise<MealPlanEntity | null> {
     const row = await this.prisma.mealPlan.findUnique({
-      where: { userId_weekStartDate: { userId, weekStartDate: isoDateToUtcDate(weekStartDate) } },
+      where: {
+        userId_weekStartDate: {
+          userId,
+          weekStartDate: isoDateToUtcDate(weekStartDate),
+        },
+      },
       include: mealPlanInclude,
     });
     return row && toMealPlanEntity(row);
   }
 
   // A second plan for the same week fails with P2002 (409).
-  async create({ plannedMeals, weekStartDate, ...plan }: CreateMealPlanData): Promise<MealPlanEntity> {
+  async create({
+    plannedMeals,
+    weekStartDate,
+    ...plan
+  }: CreateMealPlanData): Promise<MealPlanEntity> {
     const row = await this.prisma.mealPlan.create({
       data: {
         ...plan,
@@ -58,7 +85,10 @@ export class MealPlansRepository {
       data: {
         ...snapshot,
         savedAt: null,
-        plannedMeals: { deleteMany: { isConsumed: false }, create: toNestedMealsCreate(plannedMeals) },
+        plannedMeals: {
+          deleteMany: { isConsumed: false },
+          create: toNestedMealsCreate(plannedMeals),
+        },
       },
       include: mealPlanInclude,
     });
@@ -107,7 +137,9 @@ export class MealPlansRepository {
   }
 
   async deleteByIdForUser(id: string, userId: string): Promise<number> {
-    const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
+    const { count } = await this.prisma.mealPlan.deleteMany({
+      where: { id, userId },
+    });
     return count;
   }
 }
@@ -117,9 +149,15 @@ function toMealPlanEntity(row: MealPlanRow): MealPlanEntity {
 }
 
 function toNestedMealsCreate(plannedMeals: CreateMealData[]) {
-  return plannedMeals.map(({ items, ...meal }) => ({ ...meal, items: { create: items } }));
+  return plannedMeals.map(({ items, ...meal }) => ({
+    ...meal,
+    items: { create: items },
+  }));
 }
 
 function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2025'
+  );
 }

@@ -1,9 +1,22 @@
-import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Public, RefreshTokenError } from '@nestjs/authentication';
 import type { AuthDto } from '@mealplanner/shared';
 import type { Request, Response } from 'express';
 import { minutes, Throttle } from '@nestjs/throttler';
-import { signInSchema, signUpSchema, type SignInDto, type SignUpDto } from './auth.schemas';
+import {
+  signInSchema,
+  signUpSchema,
+  type SignInDto,
+  type SignUpDto,
+} from './auth.schemas';
 import { AuthService } from './auth.service';
 import type { AuthSession } from './auth.types';
 import { RefreshTokenCookieHelper } from './refresh-token-cookie.helper';
@@ -82,7 +95,10 @@ export class AuthController {
   }
 
   // The refresh token goes only in its httpOnly cookie; the body carries the access token and the user.
-  private sendSession(response: Response, { tokens, user }: AuthSession): AuthDto {
+  private sendSession(
+    response: Response,
+    { tokens, user }: AuthSession,
+  ): AuthDto {
     this.refreshTokenCookie.set(response, tokens.refreshToken);
     return { accessToken: tokens.accessToken, user };
   }

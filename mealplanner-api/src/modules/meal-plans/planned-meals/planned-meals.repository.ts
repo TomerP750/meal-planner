@@ -17,14 +17,21 @@ export class PlannedMealsRepository {
     });
   }
 
-  findMealNameForUser(mealId: string, mealPlanId: string, userId: string): Promise<{ name: string | null } | null> {
+  findMealNameForUser(
+    mealId: string,
+    mealPlanId: string,
+    userId: string,
+  ): Promise<{ name: string | null } | null> {
     return this.prisma.plannedMeal.findFirst({
       where: { id: mealId, mealPlanId, mealPlan: { userId } },
       select: { name: true },
     });
   }
 
-  async updateIsConsumed(mealId: string, isConsumed: boolean): Promise<boolean> {
+  async updateIsConsumed(
+    mealId: string,
+    isConsumed: boolean,
+  ): Promise<boolean> {
     const meal = await this.prisma.plannedMeal.update({
       where: { id: mealId },
       data: { isConsumed },

@@ -6,9 +6,16 @@ const NOT_ENOUGH_FOODS_MESSAGE =
   'Your foods to avoid leave no protein or no carbohydrate food to plan with. Avoid fewer foods and try again.';
 
 // Only offered foods: a favorite can still contain an avoided allergen or not fit the diet.
-export function listFavoriteFoodNames(offeredFoods: CatalogFood[], settings: PlannerSettingsEntity): string[] {
-  const favoriteIds = new Set(settings.favoriteCatalogFoods.map(({ id }) => id));
-  return offeredFoods.filter(({ id }) => favoriteIds.has(id)).map(({ name }) => name);
+export function listFavoriteFoodNames(
+  offeredFoods: CatalogFood[],
+  settings: PlannerSettingsEntity,
+): string[] {
+  const favoriteIds = new Set(
+    settings.favoriteCatalogFoods.map(({ id }) => id),
+  );
+  return offeredFoods
+    .filter(({ id }) => favoriteIds.has(id))
+    .map(({ name }) => name);
 }
 
 // A plan needs at least one protein and one carbohydrate food (PRD FR-5).

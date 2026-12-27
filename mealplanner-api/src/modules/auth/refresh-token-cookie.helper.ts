@@ -18,13 +18,18 @@ export class RefreshTokenCookieHelper {
   };
 
   set(response: Response, refreshToken: string): void {
-    response.cookie(this.cookieName, refreshToken, { ...this.cookieOptions, maxAge: REFRESH_TOKEN_LIFETIME_MS });
+    response.cookie(this.cookieName, refreshToken, {
+      ...this.cookieOptions,
+      maxAge: REFRESH_TOKEN_LIFETIME_MS,
+    });
   }
 
   /** The refresh token the browser sent, or null when there is none. */
   read(request: Request): string | null {
     const refreshToken: unknown = request.cookies?.[this.cookieName];
-    return typeof refreshToken === 'string' && refreshToken !== '' ? refreshToken : null;
+    return typeof refreshToken === 'string' && refreshToken !== ''
+      ? refreshToken
+      : null;
   }
 
   // Same name, path and flags as set(), or the browser treats it as another cookie and keeps this one.

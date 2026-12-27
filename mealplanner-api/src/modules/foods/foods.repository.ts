@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Allergen, CatalogFood, DietType } from '../../generated/prisma/client';
+import type {
+  Allergen,
+  CatalogFood,
+  DietType,
+} from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 
 export type AllowedFoodsFilter = {
@@ -21,7 +25,11 @@ export class FoodsRepository {
   }
 
   /** Foods that fit every given diet, contain none of the avoided allergens and are not avoided by id. */
-  findAllowed({ dietTypes, avoidedAllergens, avoidedCatalogFoodIds }: AllowedFoodsFilter): Promise<CatalogFood[]> {
+  findAllowed({
+    dietTypes,
+    avoidedAllergens,
+    avoidedCatalogFoodIds,
+  }: AllowedFoodsFilter): Promise<CatalogFood[]> {
     return this.prisma.catalogFood.findMany({
       where: {
         dietTypes: { hasEvery: dietTypes },
@@ -33,6 +41,8 @@ export class FoodsRepository {
   }
 
   countByIds(catalogFoodIds: string[]): Promise<number> {
-    return this.prisma.catalogFood.count({ where: { id: { in: catalogFoodIds } } });
+    return this.prisma.catalogFood.count({
+      where: { id: { in: catalogFoodIds } },
+    });
   }
 }

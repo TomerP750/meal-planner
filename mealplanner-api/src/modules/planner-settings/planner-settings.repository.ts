@@ -10,14 +10,19 @@ const catalogFoodIdsInclude = {
 } satisfies Prisma.PlannerSettingsInclude;
 
 /** The planner settings as the repository reads them, with their food ids. */
-export type PlannerSettingsEntity = Prisma.PlannerSettingsGetPayload<{ include: typeof catalogFoodIdsInclude }>;
+export type PlannerSettingsEntity = Prisma.PlannerSettingsGetPayload<{
+  include: typeof catalogFoodIdsInclude;
+}>;
 
 @Injectable()
 export class PlannerSettingsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findByUserId(userId: string): Promise<PlannerSettingsEntity | null> {
-    return this.prisma.plannerSettings.findUnique({ where: { userId }, include: catalogFoodIdsInclude });
+    return this.prisma.plannerSettings.findUnique({
+      where: { userId },
+      include: catalogFoodIdsInclude,
+    });
   }
 
   /**
@@ -43,8 +48,12 @@ export class PlannerSettingsRepository {
         isAutoGenerateEnabled,
         ...(foodsToAvoid && {
           avoidedAllergens: foodsToAvoid.allergens,
-          avoidedCatalogFoods: { set: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
-          favoriteCatalogFoods: { disconnect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
+          avoidedCatalogFoods: {
+            set: foodsToAvoid.catalogFoodIds.map((id) => ({ id })),
+          },
+          favoriteCatalogFoods: {
+            disconnect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })),
+          },
         }),
       },
       include: catalogFoodIdsInclude,
@@ -62,7 +71,10 @@ export class PlannerSettingsRepository {
     });
   }
 
-  async removeFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+  async removeFavoriteFood(
+    userId: string,
+    catalogFoodId: string,
+  ): Promise<void> {
     await this.prisma.plannerSettings.update({
       where: { userId },
       data: { favoriteCatalogFoods: { disconnect: { id: catalogFoodId } } },

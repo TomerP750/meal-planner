@@ -12,16 +12,27 @@ export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findById(userId: string): Promise<UserEntity | null> {
-    return this.prisma.user.findUnique({ where: { id: userId }, omit: { passwordHash: true } });
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      omit: { passwordHash: true },
+    });
   }
 
   findByEmail(email: string): Promise<UserEntity | null> {
-    return this.prisma.user.findUnique({ where: { email }, omit: { passwordHash: true } });
+    return this.prisma.user.findUnique({
+      where: { email },
+      omit: { passwordHash: true },
+    });
   }
 
   /** Only what sign-in needs to check a password: the id and the hash, nothing else. */
-  findCredentialsByEmail(email: string): Promise<{ id: string; passwordHash: string } | null> {
-    return this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true } });
+  findCredentialsByEmail(
+    email: string,
+  ): Promise<{ id: string; passwordHash: string } | null> {
+    return this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true },
+    });
   }
 
   findByIdWithPassword(userId: string): Promise<User | null> {
@@ -33,10 +44,19 @@ export class UsersRepository {
    * runs as a single transaction. The plain password is dropped; only passwordHash
    * is stored. Returns null when the email is already taken.
    */
-  async createWithProfile(signUp: SignUpDto, passwordHash: string): Promise<UserEntity | null> {
+  async createWithProfile(
+    signUp: SignUpDto,
+    passwordHash: string,
+  ): Promise<UserEntity | null> {
     const { account, bodyMeasurements, plannerSettings } = signUp;
-    const { nutritionTargets, eatingStyle, foodsToAvoid, weeklyBudget, isAutoGenerateEnabled } = plannerSettings;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const {
+      nutritionTargets,
+      eatingStyle,
+      foodsToAvoid,
+      weeklyBudget,
+      isAutoGenerateEnabled,
+    } = plannerSettings;
+
     const { password, ...accountFields } = account;
     try {
       return await this.prisma.user.create({
@@ -52,7 +72,9 @@ export class UsersRepository {
               weeklyBudget,
               isAutoGenerateEnabled,
               avoidedAllergens: foodsToAvoid.allergens,
-              avoidedCatalogFoods: { connect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })) },
+              avoidedCatalogFoods: {
+                connect: foodsToAvoid.catalogFoodIds.map((id) => ({ id })),
+              },
             },
           },
         },
@@ -67,20 +89,34 @@ export class UsersRepository {
   }
 
   update(userId: string, data: UpdateAccountDto): Promise<UserEntity> {
-    return this.prisma.user.update({ where: { id: userId }, data, omit: { passwordHash: true } });
+    return this.prisma.user.update({
+      where: { id: userId },
+      data,
+      omit: { passwordHash: true },
+    });
   }
 
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash }, select: { id: true } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+      select: { id: true },
+    });
   }
 
   // Related rows cascade in the schema.
   async delete(userId: string): Promise<void> {
-    await this.prisma.user.delete({ where: { id: userId }, select: { id: true } });
+    await this.prisma.user.delete({
+      where: { id: userId },
+      select: { id: true },
+    });
   }
 }
 
 // Email is the only unique column a new user can collide on.
 function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
 }

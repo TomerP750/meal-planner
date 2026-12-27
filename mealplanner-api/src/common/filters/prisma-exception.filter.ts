@@ -1,4 +1,10 @@
-import { ArgumentsHost, Catch, ConflictException, HttpException, NotFoundException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ConflictException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { Prisma } from '../../generated/prisma/client';
 
@@ -18,7 +24,10 @@ const httpExceptionByPrismaCode: Record<string, () => HttpException> = {
  */
 @Catch(Prisma.PrismaClientKnownRequestError)
 export class PrismaExceptionFilter extends BaseExceptionFilter {
-  catch(error: Prisma.PrismaClientKnownRequestError, host: ArgumentsHost): void {
+  catch(
+    error: Prisma.PrismaClientKnownRequestError,
+    host: ArgumentsHost,
+  ): void {
     const createHttpException = httpExceptionByPrismaCode[error.code];
     super.catch(createHttpException ? createHttpException() : error, host);
   }

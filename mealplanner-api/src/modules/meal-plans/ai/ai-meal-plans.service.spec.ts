@@ -1,9 +1,25 @@
 import { AiModule } from '@nestjs/ai';
 import { FakeModel } from '@nestjs/ai/testing';
-import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
-import { Prisma, type CatalogFood, type PlannedMealItem } from '../../../generated/prisma/client';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mocked,
+} from 'vitest';
+import {
+  Prisma,
+  type CatalogFood,
+  type PlannedMealItem,
+} from '../../../generated/prisma/client';
 import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
@@ -15,7 +31,10 @@ import { PromptDataLoader } from './prompt-data-loader';
 import { WeekGenerator } from './week-generator';
 import { toMealItem } from '../mappers/meal-item.mapper';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
+import {
+  MealPlansRepository,
+  type MealPlanEntity,
+} from '../meal-plans.repository';
 import { MealPlansService } from '../meal-plans.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -97,7 +116,15 @@ const eggs: CatalogFood = {
   proteinG: 6.3,
   carbsG: 0.4,
   fatG: 4.8,
-  mealTimes: ['BREAKFAST', 'MID_MORNING', 'LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'SNACK'],
+  mealTimes: [
+    'BREAKFAST',
+    'MID_MORNING',
+    'LUNCH',
+    'AFTERNOON',
+    'DINNER',
+    'EVENING',
+    'SNACK',
+  ],
   dietTypes: ['OMNIVORE', 'VEGETARIAN'],
   allergens: ['EGGS'],
   estimatedPrice: new Prisma.Decimal('14.00'),
@@ -148,8 +175,16 @@ const existingMealPlan: MealPlanEntity = {
   updatedAt: new Date('2026-12-19T00:00:00.000Z'),
 };
 
-function plannedItem(plannedMealId: string, food: CatalogFood, quantity: number): PlannedMealItem {
-  return { id: `${plannedMealId}-${food.id}`, plannedMealId, ...toMealItem(food, quantity) };
+function plannedItem(
+  plannedMealId: string,
+  food: CatalogFood,
+  quantity: number,
+): PlannedMealItem {
+  return {
+    id: `${plannedMealId}-${food.id}`,
+    plannedMealId,
+    ...toMealItem(food, quantity),
+  };
 }
 
 // A saved plan with two named meals (one already eaten) and one meal without a name.
@@ -255,12 +290,36 @@ const validMealTemplates: { meals: GeneratedMeal[] } = {
 // A week of rice and oats only, far under a 100 ILS budget.
 const cheapMealTemplates: { meals: GeneratedMeal[] } = {
   meals: [
-    { mealTime: 'BREAKFAST', name: 'Plain oatmeal', items: [{ foodId: OATS_ID, quantity: 80 }] },
-    { mealTime: 'BREAKFAST', name: 'Oat porridge', items: [{ foodId: OATS_ID, quantity: 90 }] },
-    { mealTime: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] },
-    { mealTime: 'LUNCH', name: 'Steamed rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
-    { mealTime: 'DINNER', name: 'Rice bowl', items: [{ foodId: RICE_ID, quantity: 150 }] },
-    { mealTime: 'DINNER', name: 'Boiled rice', items: [{ foodId: RICE_ID, quantity: 140 }] },
+    {
+      mealTime: 'BREAKFAST',
+      name: 'Plain oatmeal',
+      items: [{ foodId: OATS_ID, quantity: 80 }],
+    },
+    {
+      mealTime: 'BREAKFAST',
+      name: 'Oat porridge',
+      items: [{ foodId: OATS_ID, quantity: 90 }],
+    },
+    {
+      mealTime: 'LUNCH',
+      name: 'Plain rice',
+      items: [{ foodId: RICE_ID, quantity: 150 }],
+    },
+    {
+      mealTime: 'LUNCH',
+      name: 'Steamed rice',
+      items: [{ foodId: RICE_ID, quantity: 140 }],
+    },
+    {
+      mealTime: 'DINNER',
+      name: 'Rice bowl',
+      items: [{ foodId: RICE_ID, quantity: 150 }],
+    },
+    {
+      mealTime: 'DINNER',
+      name: 'Boiled rice',
+      items: [{ foodId: RICE_ID, quantity: 140 }],
+    },
   ],
 };
 
@@ -271,12 +330,20 @@ describe('AiMealPlansService', () => {
   let mealPlansRepository: Mocked<
     Pick<
       MealPlansRepository,
-      'findByWeekForUser' | 'findByIdForUser' | 'create' | 'replaceMeals' | 'replaceMeal'
+      | 'findByWeekForUser'
+      | 'findByIdForUser'
+      | 'create'
+      | 'replaceMeals'
+      | 'replaceMeal'
     >
   >;
-  let plannerSettingsService: Mocked<Pick<PlannerSettingsService, 'findForPlanning'>>;
+  let plannerSettingsService: Mocked<
+    Pick<PlannerSettingsService, 'findForPlanning'>
+  >;
   let foodsService: Mocked<Pick<FoodsService, 'listAllowedForPlanning'>>;
-  let mealFeedbackService: Mocked<Pick<MealFeedbackService, 'getLikedAndDislikedMeals' | 'getRatingsForPlan'>>;
+  let mealFeedbackService: Mocked<
+    Pick<MealFeedbackService, 'getLikedAndDislikedMeals' | 'getRatingsForPlan'>
+  >;
 
   beforeEach(async () => {
     fakeModel = new FakeModel();
@@ -294,7 +361,8 @@ describe('AiMealPlansService', () => {
       listAllowedForPlanning: vi.fn<FoodsService['listAllowedForPlanning']>(),
     };
     mealFeedbackService = {
-      getLikedAndDislikedMeals: vi.fn<MealFeedbackService['getLikedAndDislikedMeals']>(),
+      getLikedAndDislikedMeals:
+        vi.fn<MealFeedbackService['getLikedAndDislikedMeals']>(),
       getRatingsForPlan: vi.fn<MealFeedbackService['getRatingsForPlan']>(),
     };
 
@@ -304,15 +372,25 @@ describe('AiMealPlansService', () => {
     mealPlansRepository.create.mockResolvedValue(existingMealPlan);
     mealPlansRepository.replaceMeals.mockResolvedValue(existingMealPlan);
     mealPlansRepository.replaceMeal.mockResolvedValue(existingMealPlan);
-    plannerSettingsService.findForPlanning.mockResolvedValue(storedPlannerSettings);
+    plannerSettingsService.findForPlanning.mockResolvedValue(
+      storedPlannerSettings,
+    );
     foodsService.listAllowedForPlanning.mockResolvedValue(allowedFoods);
-    mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({ likedMealNames: [], dislikedMealNames: [] });
+    mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
+      likedMealNames: [],
+      dislikedMealNames: [],
+    });
     mealFeedbackService.getRatingsForPlan.mockResolvedValue(new Map());
 
     const module: TestingModule = await Test.createTestingModule({
       // The real AiService on the fake model, so generateObject() validates answers with
       // the real schema. One attempt per call: a failure is not retried in tests.
-      imports: [AiModule.forRoot({ models: { default: fakeModel }, defaults: { retry: { attempts: 1 } } })],
+      imports: [
+        AiModule.forRoot({
+          models: { default: fakeModel },
+          defaults: { retry: { attempts: 1 } },
+        }),
+      ],
       providers: [
         AiMealPlansService,
         MealPlansService,
@@ -335,7 +413,10 @@ describe('AiMealPlansService', () => {
 
     // Only the date is faked: a Wednesday in the week of WEEK_START_DATE.
     beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00.000Z') });
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date('2026-12-23T12:00:00.000Z'),
+      });
     });
 
     afterEach(() => {
@@ -357,7 +438,9 @@ describe('AiMealPlansService', () => {
       ])(
         'should throw UnprocessableEntityException without calling the LLM when the week is %s',
         async (_description, weekStartDate) => {
-          await expect(service.generatePlan(USER_ID, weekStartDate)).rejects.toThrow(UnprocessableEntityException);
+          await expect(
+            service.generatePlan(USER_ID, weekStartDate),
+          ).rejects.toThrow(UnprocessableEntityException);
 
           expect(fakeModel.calls).toHaveLength(0);
           expect(mealPlansRepository.create).not.toHaveBeenCalled();
@@ -365,22 +448,35 @@ describe('AiMealPlansService', () => {
       );
 
       it.each([
-        ["next week by the user's date when it is already Sunday for them", '2026-12-26T23:00:00.000Z', '2027-01-03'],
-        ["this week by the user's date when it is still Saturday for them", '2026-12-27T01:00:00.000Z', '2026-12-20'],
-      ])('should store the plan for %s', async (_description, serverTime, weekStartDate) => {
-        vi.setSystemTime(new Date(serverTime));
-        fakeModel.reply({ object: validMealTemplates });
+        [
+          "next week by the user's date when it is already Sunday for them",
+          '2026-12-26T23:00:00.000Z',
+          '2027-01-03',
+        ],
+        [
+          "this week by the user's date when it is still Saturday for them",
+          '2026-12-27T01:00:00.000Z',
+          '2026-12-20',
+        ],
+      ])(
+        'should store the plan for %s',
+        async (_description, serverTime, weekStartDate) => {
+          vi.setSystemTime(new Date(serverTime));
+          fakeModel.reply({ object: validMealTemplates });
 
-        await service.generatePlan(USER_ID, weekStartDate);
+          await service.generatePlan(USER_ID, weekStartDate);
 
-        expect(mealPlansRepository.create).toHaveBeenCalledTimes(1);
-      });
+          expect(mealPlansRepository.create).toHaveBeenCalledTimes(1);
+        },
+      );
     });
 
     it("should ask the LLM once with the system prompt and the user's allowed foods when the week has no plan", async () => {
       fakeModel.reply({ object: validMealTemplates });
 
-      await expect(service.generatePlan(USER_ID, WEEK_START_DATE)).resolves.toMatchObject({ id: existingMealPlan.id });
+      await expect(
+        service.generatePlan(USER_ID, WEEK_START_DATE),
+      ).resolves.toMatchObject({ id: existingMealPlan.id });
 
       expect(fakeModel.calls).toHaveLength(1);
       expect(fakeModel.lastCall?.instructions).toBe(SYSTEM_PROMPT);
@@ -397,9 +493,15 @@ describe('AiMealPlansService', () => {
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(mealFeedbackService.getLikedAndDislikedMeals).toHaveBeenCalledWith(USER_ID);
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
+      expect(mealFeedbackService.getLikedAndDislikedMeals).toHaveBeenCalledWith(
+        USER_ID,
+      );
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'The user likes these meals: Tuna pasta.',
+      );
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'The user dislikes these meals: Lentil soup.',
+      );
     });
 
     it('should not mention likes or dislikes when the user rated no meals', async () => {
@@ -407,8 +509,12 @@ describe('AiMealPlansService', () => {
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('The user likes');
-      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('The user dislikes');
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain(
+        'The user likes',
+      );
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain(
+        'The user dislikes',
+      );
     });
 
     it('should tell the LLM only the favorite foods it is offered when the user has favorites', async () => {
@@ -416,12 +522,18 @@ describe('AiMealPlansService', () => {
         ...storedPlannerSettings,
         favoriteCatalogFoods: [{ id: CHICKEN_ID }, { id: EGGS_ID }],
       });
-      foodsService.listAllowedForPlanning.mockResolvedValue([chicken, rice, oats]);
+      foodsService.listAllowedForPlanning.mockResolvedValue([
+        chicken,
+        rice,
+        oats,
+      ]);
       fakeModel.reply({ object: cheapMealTemplates });
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: Chicken breast.");
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        "The user's favorite foods: Chicken breast.",
+      );
     });
 
     it('should not mention favorite foods when the user has none', async () => {
@@ -429,7 +541,9 @@ describe('AiMealPlansService', () => {
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(fakeModel.lastCall?.lastUserMessage).not.toContain('favorite foods');
+      expect(fakeModel.lastCall?.lastUserMessage).not.toContain(
+        'favorite foods',
+      );
     });
 
     it("should store the plan for the user's week with a copy of their settings when the LLM answers", async () => {
@@ -455,7 +569,9 @@ describe('AiMealPlansService', () => {
 
       const { plannedMeals } = storedPlanData();
       expect(plannedMeals).toHaveLength(7 * 3);
-      const breakfastNames = plannedMeals.filter(({ mealTime }) => mealTime === 'BREAKFAST').map(({ name }) => name);
+      const breakfastNames = plannedMeals
+        .filter(({ mealTime }) => mealTime === 'BREAKFAST')
+        .map(({ name }) => name);
       expect(breakfastNames).toEqual([
         'Oatmeal with eggs',
         'Egg and oat pancakes',
@@ -474,7 +590,9 @@ describe('AiMealPlansService', () => {
 
       // 2400 kcal / 3 meals = 800 kcal. 150 g chicken + 80 g rice = 535.5 kcal, so ×1.49:
       // 224 g chicken → 225 (step 25), 119.5 g rice → 120 (step 20).
-      const sundayLunch = storedPlanData().plannedMeals.find(({ dayIndex, mealTime }) => dayIndex === 0 && mealTime === 'LUNCH');
+      const sundayLunch = storedPlanData().plannedMeals.find(
+        ({ dayIndex, mealTime }) => dayIndex === 0 && mealTime === 'LUNCH',
+      );
       expect(sundayLunch?.items).toEqual([
         expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 225 }),
         expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 120 }),
@@ -520,7 +638,9 @@ describe('AiMealPlansService', () => {
     it('should throw ConflictException without calling the LLM when the week already has a plan', async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(existingMealPlan);
 
-      await expect(service.generatePlan(USER_ID, WEEK_START_DATE)).rejects.toThrow(ConflictException);
+      await expect(
+        service.generatePlan(USER_ID, WEEK_START_DATE),
+      ).rejects.toThrow(ConflictException);
 
       expect(fakeModel.calls).toHaveLength(0);
     });
@@ -535,21 +655,32 @@ describe('AiMealPlansService', () => {
       });
 
       it("should ask the LLM again with the last week's cost when the week is over budget", async () => {
-        fakeModel.reply({ object: validMealTemplates }, { object: cheapMealTemplates });
+        fakeModel.reply(
+          { object: validMealTemplates },
+          { object: cheapMealTemplates },
+        );
 
         await service.generatePlan(USER_ID, WEEK_START_DATE);
 
         expect(fakeModel.calls).toHaveLength(2);
         expect(fakeModel.calls[0].lastUserMessage).not.toContain('over the');
-        expect(fakeModel.lastCall?.lastUserMessage).toContain('over the 100.00 ILS budget');
+        expect(fakeModel.lastCall?.lastUserMessage).toContain(
+          'over the 100.00 ILS budget',
+        );
         const [planData] = mealPlansRepository.create.mock.calls[0];
         expect(planData.plannedMeals[0].name).toBe('Plain oatmeal');
       });
 
       it('should throw UnprocessableEntityException after 2 retries when every week is over budget', async () => {
-        fakeModel.reply({ object: validMealTemplates }, { object: validMealTemplates }, { object: validMealTemplates });
+        fakeModel.reply(
+          { object: validMealTemplates },
+          { object: validMealTemplates },
+          { object: validMealTemplates },
+        );
 
-        await expect(service.generatePlan(USER_ID, WEEK_START_DATE)).rejects.toThrow(UnprocessableEntityException);
+        await expect(
+          service.generatePlan(USER_ID, WEEK_START_DATE),
+        ).rejects.toThrow(UnprocessableEntityException);
 
         expect(fakeModel.calls).toHaveLength(3);
         expect(mealPlansRepository.create).not.toHaveBeenCalled();
@@ -561,15 +692,22 @@ describe('AiMealPlansService', () => {
     it("should throw NotFoundException without calling the LLM when the plan is not the user's", async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(null);
 
-      await expect(service.regeneratePlan(USER_ID, existingMealPlan.id)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.regeneratePlan(USER_ID, existingMealPlan.id),
+      ).rejects.toThrow(NotFoundException);
 
-      expect(mealPlansRepository.findByIdForUser).toHaveBeenCalledWith(existingMealPlan.id, USER_ID);
+      expect(mealPlansRepository.findByIdForUser).toHaveBeenCalledWith(
+        existingMealPlan.id,
+        USER_ID,
+      );
       expect(fakeModel.calls).toHaveLength(0);
       expect(mealPlansRepository.replaceMeals).not.toHaveBeenCalled();
     });
 
     it("should tell the LLM not to repeat the plan's current meals when regenerating", async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       fakeModel.reply({ object: validMealTemplates });
 
       await service.regeneratePlan(USER_ID, existingMealPlan.id);
@@ -580,7 +718,9 @@ describe('AiMealPlansService', () => {
     });
 
     it('should leave out a liked meal when it is already in the plan being regenerated', async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
         likedMealNames: ['Old chicken wrap', 'Tuna pasta'],
         dislikedMealNames: [],
@@ -589,19 +729,24 @@ describe('AiMealPlansService', () => {
 
       await service.regeneratePlan(USER_ID, existingMealPlan.id);
 
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'The user likes these meals: Tuna pasta.',
+      );
     });
 
     it("should replace the plan's meals with a new week for the same week when no meal is eaten", async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(existingMealPlan);
       fakeModel.reply({ object: validMealTemplates });
 
-      await expect(service.regeneratePlan(USER_ID, existingMealPlan.id)).resolves.toMatchObject({
+      await expect(
+        service.regeneratePlan(USER_ID, existingMealPlan.id),
+      ).resolves.toMatchObject({
         id: existingMealPlan.id,
       });
 
       expect(mealPlansRepository.replaceMeals).toHaveBeenCalledTimes(1);
-      const [replacedPlanId, replacementData] = mealPlansRepository.replaceMeals.mock.calls[0];
+      const [replacedPlanId, replacementData] =
+        mealPlansRepository.replaceMeals.mock.calls[0];
       expect(replacedPlanId).toBe(existingMealPlan.id);
       expect(replacementData.plannedMeals).toHaveLength(7 * 3);
       expect(replacementData.plannedMeals[0].name).toBe('Oatmeal with eggs');
@@ -610,17 +755,23 @@ describe('AiMealPlansService', () => {
 
     it('should create no meal for the day and mealtime of an eaten meal when regenerating', async () => {
       // Sunday's breakfast is eaten in savedMealPlanWithMeals.
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       fakeModel.reply({ object: validMealTemplates });
 
       await service.regeneratePlan(USER_ID, existingMealPlan.id);
 
-      const [, replacementData] = mealPlansRepository.replaceMeals.mock.calls[0];
+      const [, replacementData] =
+        mealPlansRepository.replaceMeals.mock.calls[0];
       expect(replacementData.plannedMeals).toHaveLength(7 * 3 - 1);
       expect(replacementData.plannedMeals).not.toContainEqual(
         expect.objectContaining({ dayIndex: 0, mealTime: 'BREAKFAST' }),
       );
-      expect(replacementData.plannedMeals[0]).toMatchObject({ dayIndex: 0, mealTime: 'LUNCH' });
+      expect(replacementData.plannedMeals[0]).toMatchObject({
+        dayIndex: 0,
+        mealTime: 'LUNCH',
+      });
     });
   });
 
@@ -639,7 +790,10 @@ describe('AiMealPlansService', () => {
     });
 
     beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${LUNCH_DATE}T12:00:00.000Z`) });
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date(`${LUNCH_DATE}T12:00:00.000Z`),
+      });
     });
 
     afterEach(() => {
@@ -662,45 +816,64 @@ describe('AiMealPlansService', () => {
     it("should throw NotFoundException without calling the LLM when the plan is not the user's", async () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(null);
 
-      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(NotFoundException);
+      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(
+        NotFoundException,
+      );
 
-      expect(mealPlansRepository.findByIdForUser).toHaveBeenCalledWith(existingMealPlan.id, USER_ID);
+      expect(mealPlansRepository.findByIdForUser).toHaveBeenCalledWith(
+        existingMealPlan.id,
+        USER_ID,
+      );
       expect(fakeModel.calls).toHaveLength(0);
     });
 
     it('should throw NotFoundException without calling the LLM when the meal is not in the plan', async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
 
-      await expect(service.swapMeal(mealRef(PLANNED_MEAL_ID))).rejects.toThrow(NotFoundException);
+      await expect(service.swapMeal(mealRef(PLANNED_MEAL_ID))).rejects.toThrow(
+        NotFoundException,
+      );
 
       expect(fakeModel.calls).toHaveLength(0);
     });
 
     it('should throw ConflictException without calling the LLM when the meal is already eaten', async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
 
-      await expect(service.swapMeal(mealRef(EATEN_MEAL_ID))).rejects.toThrow(ConflictException);
+      await expect(service.swapMeal(mealRef(EATEN_MEAL_ID))).rejects.toThrow(
+        ConflictException,
+      );
 
       expect(fakeModel.calls).toHaveLength(0);
     });
 
     it("should throw UnprocessableEntityException without calling the LLM when the meal's day has passed", async () => {
       vi.setSystemTime(new Date(`${DAY_AFTER_LUNCH}T12:00:00.000Z`));
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
-
-      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, DAY_AFTER_LUNCH))).rejects.toThrow(
-        UnprocessableEntityException,
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
       );
+
+      await expect(
+        service.swapMeal(mealRef(UNEATEN_LUNCH_ID, DAY_AFTER_LUNCH)),
+      ).rejects.toThrow(UnprocessableEntityException);
 
       expect(fakeModel.calls).toHaveLength(0);
     });
 
-    it("should swap the meal when it is still that day for the user but already the next day on the server", async () => {
+    it('should swap the meal when it is still that day for the user but already the next day on the server', async () => {
       vi.setSystemTime(new Date(`${DAY_AFTER_LUNCH}T03:00:00.000Z`));
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       fakeModel.reply({ object: swappedLunch });
 
-      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, LUNCH_DATE))).resolves.toMatchObject({
+      await expect(
+        service.swapMeal(mealRef(UNEATEN_LUNCH_ID, LUNCH_DATE)),
+      ).resolves.toMatchObject({
         id: existingMealPlan.id,
       });
     });
@@ -708,31 +881,46 @@ describe('AiMealPlansService', () => {
     it.each(['2026-12-18', '2026-12-22'])(
       "should throw UnprocessableEntityException when the user's date is %s, 2 days from the server's",
       async (today) => {
-        mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+        mealPlansRepository.findByIdForUser.mockResolvedValue(
+          savedMealPlanWithMeals,
+        );
 
-        await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID, today))).rejects.toThrow(UnprocessableEntityException);
+        await expect(
+          service.swapMeal(mealRef(UNEATEN_LUNCH_ID, today)),
+        ).rejects.toThrow(UnprocessableEntityException);
 
         expect(fakeModel.calls).toHaveLength(0);
       },
     );
 
     it("should replace only that meal with the LLM's new one when the meal is not eaten yet", async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       fakeModel.reply({ object: swappedLunch });
 
-      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).resolves.toMatchObject({ id: existingMealPlan.id });
+      await expect(
+        service.swapMeal(mealRef(UNEATEN_LUNCH_ID)),
+      ).resolves.toMatchObject({ id: existingMealPlan.id });
 
       expect(fakeModel.calls).toHaveLength(1);
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('Write 1 meal for LUNCH.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'Write 1 meal for LUNCH.',
+      );
       expect(fakeModel.lastCall?.lastUserMessage).toContain('Old chicken wrap');
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('803 kcal, 78 g protein, 95 g carbs, 9 g fat');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        '803 kcal, 78 g protein, 95 g carbs, 9 g fat',
+      );
       expect(mealPlansRepository.replaceMeal).toHaveBeenCalledWith({
         mealPlanId: existingMealPlan.id,
         mealId: UNEATEN_LUNCH_ID,
         meal: {
           name: 'Chicken rice bowl',
           items: [
-            expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 225 }),
+            expect.objectContaining({
+              catalogFoodId: CHICKEN_ID,
+              quantity: 225,
+            }),
             expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 120 }),
           ],
         },
@@ -740,7 +928,9 @@ describe('AiMealPlansService', () => {
     });
 
     it('should tell the LLM the likes not in the plan and the dislikes when swapping', async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
         likedMealNames: ['Old oatmeal bowl', 'Tuna pasta'],
         dislikedMealNames: ['Lentil soup'],
@@ -749,12 +939,18 @@ describe('AiMealPlansService', () => {
 
       await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
 
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user likes these meals: Tuna pasta.');
-      expect(fakeModel.lastCall?.lastUserMessage).toContain('The user dislikes these meals: Lentil soup.');
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'The user likes these meals: Tuna pasta.',
+      );
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        'The user dislikes these meals: Lentil soup.',
+      );
     });
 
     it("should tell the LLM the user's favorite foods when swapping", async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       plannerSettingsService.findForPlanning.mockResolvedValue({
         ...storedPlannerSettings,
         favoriteCatalogFoods: [{ id: RICE_ID }],
@@ -763,7 +959,9 @@ describe('AiMealPlansService', () => {
 
       await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
 
-      expect(fakeModel.lastCall?.lastUserMessage).toContain("The user's favorite foods: White rice (dry).");
+      expect(fakeModel.lastCall?.lastUserMessage).toContain(
+        "The user's favorite foods: White rice (dry).",
+      );
     });
 
     it.each([
@@ -772,8 +970,14 @@ describe('AiMealPlansService', () => {
     ] as const)(
       "should offer only foods that fit both diets when the plan is $planDiet and the user's diet is now $currentDiet",
       async ({ planDiet, currentDiet }) => {
-        mealPlansRepository.findByIdForUser.mockResolvedValue({ ...savedMealPlanWithMeals, dietType: planDiet });
-        plannerSettingsService.findForPlanning.mockResolvedValue({ ...storedPlannerSettings, dietType: currentDiet });
+        mealPlansRepository.findByIdForUser.mockResolvedValue({
+          ...savedMealPlanWithMeals,
+          dietType: planDiet,
+        });
+        plannerSettingsService.findForPlanning.mockResolvedValue({
+          ...storedPlannerSettings,
+          dietType: currentDiet,
+        });
         fakeModel.reply({ object: swappedLunch });
 
         await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
@@ -789,7 +993,10 @@ describe('AiMealPlansService', () => {
       // Dinner alone is 2070 kcal, so breakfast and dinner pass the 2400 kcal target.
       const heavyDinner = {
         ...dinner,
-        items: [plannedItem(dinner.id, chicken, 600), plannedItem(dinner.id, rice, 300)],
+        items: [
+          plannedItem(dinner.id, chicken, 600),
+          plannedItem(dinner.id, rice, 300),
+        ],
       };
       mealPlansRepository.findByIdForUser.mockResolvedValue({
         ...savedMealPlanWithMeals,
@@ -804,8 +1011,14 @@ describe('AiMealPlansService', () => {
           meal: {
             name: 'Chicken rice bowl',
             items: [
-              expect.objectContaining({ catalogFoodId: CHICKEN_ID, quantity: 225 }),
-              expect.objectContaining({ catalogFoodId: RICE_ID, quantity: 120 }),
+              expect.objectContaining({
+                catalogFoodId: CHICKEN_ID,
+                quantity: 225,
+              }),
+              expect.objectContaining({
+                catalogFoodId: RICE_ID,
+                quantity: 120,
+              }),
             ],
           },
         }),
@@ -814,7 +1027,13 @@ describe('AiMealPlansService', () => {
 
     describe('with a 25 ILS weekly budget', () => {
       const cheapLunch: { meals: GeneratedMeal[] } = {
-        meals: [{ mealTime: 'LUNCH', name: 'Plain rice', items: [{ foodId: RICE_ID, quantity: 150 }] }],
+        meals: [
+          {
+            mealTime: 'LUNCH',
+            name: 'Plain rice',
+            items: [{ foodId: RICE_ID, quantity: 150 }],
+          },
+        ],
       };
 
       beforeEach(() => {
@@ -831,14 +1050,24 @@ describe('AiMealPlansService', () => {
 
         expect(fakeModel.calls).toHaveLength(2);
         expect(fakeModel.calls[0].lastUserMessage).not.toContain('over the');
-        expect(fakeModel.lastCall?.lastUserMessage).toContain('29.03 ILS, over the 25.00 ILS budget');
-        expect(mealPlansRepository.replaceMeal.mock.calls[0][0].meal.name).toBe('Plain rice');
+        expect(fakeModel.lastCall?.lastUserMessage).toContain(
+          '29.03 ILS, over the 25.00 ILS budget',
+        );
+        expect(mealPlansRepository.replaceMeal.mock.calls[0][0].meal.name).toBe(
+          'Plain rice',
+        );
       });
 
       it('should throw UnprocessableEntityException after 2 retries when every new meal is over budget', async () => {
-        fakeModel.reply({ object: swappedLunch }, { object: swappedLunch }, { object: swappedLunch });
+        fakeModel.reply(
+          { object: swappedLunch },
+          { object: swappedLunch },
+          { object: swappedLunch },
+        );
 
-        await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(UnprocessableEntityException);
+        await expect(
+          service.swapMeal(mealRef(UNEATEN_LUNCH_ID)),
+        ).rejects.toThrow(UnprocessableEntityException);
 
         expect(fakeModel.calls).toHaveLength(3);
         expect(mealPlansRepository.replaceMeal).not.toHaveBeenCalled();
@@ -846,11 +1075,15 @@ describe('AiMealPlansService', () => {
     });
 
     it('should throw ConflictException when the meal is marked as eaten while the LLM answers', async () => {
-      mealPlansRepository.findByIdForUser.mockResolvedValue(savedMealPlanWithMeals);
+      mealPlansRepository.findByIdForUser.mockResolvedValue(
+        savedMealPlanWithMeals,
+      );
       mealPlansRepository.replaceMeal.mockResolvedValue(null);
       fakeModel.reply({ object: swappedLunch });
 
-      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(ConflictException);
+      await expect(service.swapMeal(mealRef(UNEATEN_LUNCH_ID))).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 });

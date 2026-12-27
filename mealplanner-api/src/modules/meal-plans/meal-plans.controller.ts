@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { LlmRateLimit } from '../../common/throttling';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import {
@@ -24,7 +33,8 @@ export class MealPlansController {
   @Get('week/:weekStartDate')
   getByWeek(
     @CurrentUserId() userId: string,
-    @Param('weekStartDate', { schema: weekStartDateParamSchema }) weekStartDate: string,
+    @Param('weekStartDate', { schema: weekStartDateParamSchema })
+    weekStartDate: string,
   ): Promise<MealPlanByWeekDto> {
     return this.mealPlansService.getByWeek(userId, weekStartDate);
   }
@@ -49,13 +59,19 @@ export class MealPlansController {
   @LlmRateLimit()
   @Post(':id/regenerate')
   @HttpCode(200)
-  regenerate(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<MealPlanDto> {
+  regenerate(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MealPlanDto> {
     return this.aiMealPlansService.regeneratePlan(userId, id);
   }
 
   @Post(':id/save')
   @HttpCode(200)
-  save(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<MealPlanDto> {
+  save(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MealPlanDto> {
     return this.mealPlansService.save(userId, id);
   }
 
@@ -68,12 +84,20 @@ export class MealPlansController {
     @Param('mealId', ParseUUIDPipe) mealId: string,
     @Body({ schema: swapMealSchema }) body: SwapMealDto,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.swapMeal({ userId, mealPlanId: id, mealId, today: body.today });
+    return this.aiMealPlansService.swapMeal({
+      userId,
+      mealPlanId: id,
+      mealId,
+      today: body.today,
+    });
   }
 
   @Delete(':id')
   @HttpCode(204)
-  delete(@CurrentUserId() userId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+  delete(
+    @CurrentUserId() userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
     return this.mealPlansService.delete(userId, id);
   }
 }

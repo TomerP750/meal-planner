@@ -1,5 +1,13 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { PasswordHasher, TokenService, type TokenPair } from '@nestjs/authentication';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  PasswordHasher,
+  TokenService,
+  type TokenPair,
+} from '@nestjs/authentication';
 import { FoodsService } from '../foods/foods.service';
 import type { UserDto } from '@mealplanner/shared';
 import { toUserDto } from '../users/user-dto.mapper';
@@ -18,7 +26,10 @@ export class AuthService {
 
   /** Checks the credentials and starts a session. 401 for a wrong email or password. */
   async signIn({ email, password }: SignInDto): Promise<AuthSession> {
-    const userId: string | null = await this.findUserIdByCredentials(email, password);
+    const userId: string | null = await this.findUserIdByCredentials(
+      email,
+      password,
+    );
     if (!userId) {
       throw new UnauthorizedException('Invalid email or password');
     }
@@ -31,9 +42,16 @@ export class AuthService {
    * 400 if an avoided catalog food does not exist, 409 if the email is taken.
    */
   async signUp(signUp: SignUpDto): Promise<AuthSession> {
-    await this.foodsService.assertCatalogFoodsExist(signUp.plannerSettings.foodsToAvoid.catalogFoodIds);
-    const passwordHash: string = await this.passwordHasher.hash(signUp.account.password);
-    const createdUser = await this.usersRepository.createWithProfile(signUp, passwordHash);
+    await this.foodsService.assertCatalogFoodsExist(
+      signUp.plannerSettings.foodsToAvoid.catalogFoodIds,
+    );
+    const passwordHash: string = await this.passwordHasher.hash(
+      signUp.account.password,
+    );
+    const createdUser = await this.usersRepository.createWithProfile(
+      signUp,
+      passwordHash,
+    );
     if (!createdUser) {
       throw new ConflictException('Email already registered');
     }
@@ -75,9 +93,16 @@ export class AuthService {
    * The user's id, or null for a wrong email or password. verify() checks a dummy
    * hash when there is no user, so response time doesn't reveal which emails exist.
    */
-  private async findUserIdByCredentials(email: string, password: string): Promise<string | null> {
-    const credentials = await this.usersRepository.findCredentialsByEmail(email);
-    const isPasswordCorrect: boolean = await this.passwordHasher.verify(password, credentials?.passwordHash);
+  private async findUserIdByCredentials(
+    email: string,
+    password: string,
+  ): Promise<string | null> {
+    const credentials =
+      await this.usersRepository.findCredentialsByEmail(email);
+    const isPasswordCorrect: boolean = await this.passwordHasher.verify(
+      password,
+      credentials?.passwordHash,
+    );
     if (!isPasswordCorrect || !credentials) {
       return null;
     }
@@ -100,5 +125,4 @@ export class AuthService {
     });
     return { tokens, user };
   }
-
 }

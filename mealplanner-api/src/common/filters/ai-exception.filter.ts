@@ -7,10 +7,17 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { AiBudgetExceededError, AiError, AiModelError, AiOutputError } from '@nestjs/ai';
+import {
+  AiBudgetExceededError,
+  AiError,
+  AiModelError,
+  AiOutputError,
+} from '@nestjs/ai';
 
-const LLM_UNAVAILABLE_MESSAGE = 'The meal plan generator is unavailable right now. Try again in a few minutes.';
-const LLM_INVALID_ANSWER_MESSAGE = 'The meal plan generator returned an invalid plan. Try again.';
+const LLM_UNAVAILABLE_MESSAGE =
+  'The meal plan generator is unavailable right now. Try again in a few minutes.';
+const LLM_INVALID_ANSWER_MESSAGE =
+  'The meal plan generator returned an invalid plan. Try again.';
 
 /**
  * Turns LLM call failures from @nestjs/ai into HTTP errors: the provider down, timed out

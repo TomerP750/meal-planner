@@ -6,7 +6,9 @@ export function withoutLikedMeals(
   mealNames: string[],
 ): LikedAndDislikedMeals {
   return {
-    likedMealNames: likedMealNames.filter((likedMealName) => !mealNames.includes(likedMealName)),
+    likedMealNames: likedMealNames.filter(
+      (likedMealName) => !mealNames.includes(likedMealName),
+    ),
     dislikedMealNames,
   };
 }

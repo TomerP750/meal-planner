@@ -1,5 +1,10 @@
 import { createOpenAI } from '@ai-sdk/openai';
-import type { AiModelPricing, AiModuleOptions, AiOptionsFactory, AiUsageEvent } from '@nestjs/ai';
+import type {
+  AiModelPricing,
+  AiModuleOptions,
+  AiOptionsFactory,
+  AiUsageEvent,
+} from '@nestjs/ai';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.schemas';
@@ -29,7 +34,9 @@ export class LlmConfig implements AiOptionsFactory {
   constructor(private readonly config: ConfigService<Env, true>) {}
 
   createAiOptions(): AiModuleOptions {
-    const openai = createOpenAI({ apiKey: this.config.get('OPENAI_API_KEY', { infer: true }) });
+    const openai = createOpenAI({
+      apiKey: this.config.get('OPENAI_API_KEY', { infer: true }),
+    });
 
     return {
       models: {

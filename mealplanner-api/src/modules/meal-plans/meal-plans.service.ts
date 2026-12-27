@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
+import {
+  MealPlansRepository,
+  type MealPlanEntity,
+} from './meal-plans.repository';
 import type { MealPlanByWeekDto, MealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 
@@ -18,8 +21,14 @@ export class MealPlansService {
     return this.buildMealPlanDto(plan);
   }
 
-  async getByWeek(userId: string, weekStartDate: string): Promise<MealPlanByWeekDto> {
-    const plan = await this.mealPlansRepository.findByWeekForUser(userId, weekStartDate);
+  async getByWeek(
+    userId: string,
+    weekStartDate: string,
+  ): Promise<MealPlanByWeekDto> {
+    const plan = await this.mealPlansRepository.findByWeekForUser(
+      userId,
+      weekStartDate,
+    );
     return { mealPlan: plan ? await this.buildMealPlanDto(plan) : null };
   }
 
@@ -34,7 +43,10 @@ export class MealPlansService {
   }
 
   async delete(userId: string, mealPlanId: string): Promise<void> {
-    const deletedCount = await this.mealPlansRepository.deleteByIdForUser(mealPlanId, userId);
+    const deletedCount = await this.mealPlansRepository.deleteByIdForUser(
+      mealPlanId,
+      userId,
+    );
     if (deletedCount === 0) {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);
     }
@@ -46,8 +58,14 @@ export class MealPlansService {
   }
 
   // Another user's plan answers 404, not 403, so ids of other users' plans are not revealed.
-  private async findOwnedPlanOrThrow(userId: string, mealPlanId: string): Promise<MealPlanEntity> {
-    const plan = await this.mealPlansRepository.findByIdForUser(mealPlanId, userId);
+  private async findOwnedPlanOrThrow(
+    userId: string,
+    mealPlanId: string,
+  ): Promise<MealPlanEntity> {
+    const plan = await this.mealPlansRepository.findByIdForUser(
+      mealPlanId,
+      userId,
+    );
     if (!plan) {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);
     }

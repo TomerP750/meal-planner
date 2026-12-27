@@ -5,7 +5,10 @@ import type { PlannerSettingsEntity } from '../../planner-settings/planner-setti
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
 import { withoutLikedMeals } from '../meal-feedback/without-liked-meals';
-import { assertFoodsCanMakeMeals, listFavoriteFoodNames } from '../utils/offered-foods';
+import {
+  assertFoodsCanMakeMeals,
+  listFavoriteFoodNames,
+} from '../utils/offered-foods';
 import type { MealPlanPromptData } from './meal-plan.prompts';
 
 @Injectable()
@@ -23,19 +26,28 @@ export class PromptDataLoader {
     planDietType?: DietType,
   ): Promise<MealPlanPromptData> {
     const settings = await this.plannerSettingsService.findForPlanning(userId);
-    const dietTypes = planDietType ? [settings.dietType, planDietType] : [settings.dietType];
+    const dietTypes = planDietType
+      ? [settings.dietType, planDietType]
+      : [settings.dietType];
     const foods = await this.findAllowedFoods(settings, dietTypes);
-    const likedAndDislikedMeals = await this.mealFeedbackService.getLikedAndDislikedMeals(userId);
+    const likedAndDislikedMeals =
+      await this.mealFeedbackService.getLikedAndDislikedMeals(userId);
     return {
       settings,
       foods,
-      likedAndDislikedMeals: withoutLikedMeals(likedAndDislikedMeals, mealNamesToAvoid),
+      likedAndDislikedMeals: withoutLikedMeals(
+        likedAndDislikedMeals,
+        mealNamesToAvoid,
+      ),
       favoriteFoodNames: listFavoriteFoodNames(foods, settings),
       mealNamesToAvoid,
     };
   }
 
-  private async findAllowedFoods(settings: PlannerSettingsEntity, dietTypes: DietType[]): Promise<CatalogFood[]> {
+  private async findAllowedFoods(
+    settings: PlannerSettingsEntity,
+    dietTypes: DietType[],
+  ): Promise<CatalogFood[]> {
     const foods = await this.foodsService.listAllowedForPlanning({
       dietTypes,
       avoidedAllergens: settings.avoidedAllergens,

@@ -4,7 +4,10 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import type { Env } from '../../config/env.schemas';
 import { FoodsModule } from '../foods/foods.module';
 import { UsersModule } from '../users/users.module';
-import { REFRESH_TOKEN_FAMILY_LIFETIME_MS, REFRESH_TOKEN_LIFETIME_MS } from './auth.constants';
+import {
+  REFRESH_TOKEN_FAMILY_LIFETIME_MS,
+  REFRESH_TOKEN_LIFETIME_MS,
+} from './auth.constants';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuth } from './providers/jwt-auth.provider';
@@ -26,13 +29,21 @@ import { RedisRefreshTokenStore } from './stores/redis-refresh-token.store';
           audience: 'mealplanner-web',
           ttl: '15m',
         },
-        refreshToken: { ttl: REFRESH_TOKEN_LIFETIME_MS, absoluteTtl: REFRESH_TOKEN_FAMILY_LIFETIME_MS },
+        refreshToken: {
+          ttl: REFRESH_TOKEN_LIFETIME_MS,
+          absoluteTtl: REFRESH_TOKEN_FAMILY_LIFETIME_MS,
+        },
       }),
     }),
     UsersModule,
     FoodsModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, RefreshTokenCookieHelper, RedisRefreshTokenStore, JwtAuth],
+  providers: [
+    AuthService,
+    RefreshTokenCookieHelper,
+    RedisRefreshTokenStore,
+    JwtAuth,
+  ],
 })
 export class AuthModule {}

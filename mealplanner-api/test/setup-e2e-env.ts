@@ -11,8 +11,12 @@ process.env.OPENAI_API_KEY = 'testing';
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const redisUrl = process.env.REDIS_URL ?? '';
 if (!new URL(databaseUrl).pathname.endsWith('_test')) {
-  throw new Error('E2E tests need a DATABASE_URL whose database name ends with "_test".');
+  throw new Error(
+    'E2E tests need a DATABASE_URL whose database name ends with "_test".',
+  );
 }
 if (new URL(redisUrl).pathname !== '/1') {
-  throw new Error('E2E tests need a REDIS_URL that uses Redis database 1 (redis://host:port/1).');
+  throw new Error(
+    'E2E tests need a REDIS_URL that uses Redis database 1 (redis://host:port/1).',
+  );
 }

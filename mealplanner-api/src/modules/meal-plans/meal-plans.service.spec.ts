@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma } from '../../generated/prisma/client';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
-import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
+import {
+  MealPlansRepository,
+  type MealPlanEntity,
+} from './meal-plans.repository';
 import { MealPlansService } from './meal-plans.service';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -32,8 +35,12 @@ const storedMealPlan: MealPlanEntity = {
 
 describe('MealPlansService', () => {
   let service: MealPlansService;
-  let mealPlansRepository: Mocked<Pick<MealPlansRepository, 'findByWeekForUser'>>;
-  let mealFeedbackService: Mocked<Pick<MealFeedbackService, 'getRatingsForPlan'>>;
+  let mealPlansRepository: Mocked<
+    Pick<MealPlansRepository, 'findByWeekForUser'>
+  >;
+  let mealFeedbackService: Mocked<
+    Pick<MealFeedbackService, 'getRatingsForPlan'>
+  >;
 
   beforeEach(async () => {
     mealPlansRepository = {
@@ -75,28 +82,59 @@ describe('MealPlansService', () => {
     });
 
     it('should return the rating on every day with the dish, and NEUTRAL when the meal is not rated', async () => {
-      const lunch = { mealPlanId: MEAL_PLAN_ID, mealTime: 'LUNCH' as const, isConsumed: false, items: [] };
+      const lunch = {
+        mealPlanId: MEAL_PLAN_ID,
+        mealTime: 'LUNCH' as const,
+        isConsumed: false,
+        items: [],
+      };
       mealPlansRepository.findByWeekForUser.mockResolvedValue({
         ...storedMealPlan,
         plannedMeals: [
-          { ...lunch, id: '00000000-0000-4000-8000-000000000401', dayIndex: 0, name: 'Tuna pasta' },
-          { ...lunch, id: '00000000-0000-4000-8000-000000000402', dayIndex: 1, name: 'Tuna pasta' },
-          { ...lunch, id: '00000000-0000-4000-8000-000000000403', dayIndex: 2, name: 'Lentil soup' },
-          { ...lunch, id: '00000000-0000-4000-8000-000000000404', dayIndex: 3, name: null },
+          {
+            ...lunch,
+            id: '00000000-0000-4000-8000-000000000401',
+            dayIndex: 0,
+            name: 'Tuna pasta',
+          },
+          {
+            ...lunch,
+            id: '00000000-0000-4000-8000-000000000402',
+            dayIndex: 1,
+            name: 'Tuna pasta',
+          },
+          {
+            ...lunch,
+            id: '00000000-0000-4000-8000-000000000403',
+            dayIndex: 2,
+            name: 'Lentil soup',
+          },
+          {
+            ...lunch,
+            id: '00000000-0000-4000-8000-000000000404',
+            dayIndex: 3,
+            name: null,
+          },
         ],
       });
-      mealFeedbackService.getRatingsForPlan.mockResolvedValue(new Map([['Tuna pasta', 'LIKE']]));
+      mealFeedbackService.getRatingsForPlan.mockResolvedValue(
+        new Map([['Tuna pasta', 'LIKE']]),
+      );
 
       const { mealPlan } = await service.getByWeek(USER_ID, WEEK_START_DATE);
 
-      const ratings = mealPlan?.days.flatMap((day) => day.meals.map((meal) => meal.rating));
+      const ratings = mealPlan?.days.flatMap((day) =>
+        day.meals.map((meal) => meal.rating),
+      );
       expect(ratings).toEqual(['LIKE', 'LIKE', 'NEUTRAL', 'NEUTRAL']);
     });
 
     it('should return a null plan, not an error, when the user has no plan for that week', async () => {
       mealPlansRepository.findByWeekForUser.mockResolvedValue(null);
 
-      await expect(service.getByWeek(USER_ID, WEEK_START_DATE)).resolves.toEqual({ mealPlan: null });
+      await expect(
+        service.getByWeek(USER_ID, WEEK_START_DATE),
+      ).resolves.toEqual({ mealPlan: null });
     });
 
     it("should look up the signed-in user's plan when given the week's Sunday", async () => {
@@ -104,7 +142,10 @@ describe('MealPlansService', () => {
 
       await service.getByWeek(USER_ID, WEEK_START_DATE);
 
-      expect(mealPlansRepository.findByWeekForUser).toHaveBeenCalledWith(USER_ID, WEEK_START_DATE);
+      expect(mealPlansRepository.findByWeekForUser).toHaveBeenCalledWith(
+        USER_ID,
+        WEEK_START_DATE,
+      );
     });
   });
 });

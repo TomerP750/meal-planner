@@ -19,7 +19,11 @@ import { PlannedMealsService } from './planned-meals/planned-meals.service';
 @Module({
   // Generation reads the user's planner settings and the allowed catalog foods, and calls the LLM.
   imports: [LlmModule, FoodsModule, PlannerSettingsModule],
-  controllers: [MealPlansController, PlannedMealsController, MealFeedbackController],
+  controllers: [
+    MealPlansController,
+    PlannedMealsController,
+    MealFeedbackController,
+  ],
   providers: [
     MealPlansService,
     AiMealPlansService,

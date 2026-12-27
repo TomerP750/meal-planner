@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { UserDto } from '@mealplanner/shared';
 import { toUserDto } from './user-dto.mapper';
@@ -27,7 +31,10 @@ export class UsersService {
    * Updates the allowed account fields and returns the user without passwordHash.
    * A missing account (404) or a taken email (409) is answered by PrismaExceptionFilter.
    */
-  async updateAccount(userId: string, data: UpdateAccountDto): Promise<UserDto> {
+  async updateAccount(
+    userId: string,
+    data: UpdateAccountDto,
+  ): Promise<UserDto> {
     return toUserDto(await this.usersRepository.update(userId, data));
   }
 
@@ -43,13 +50,18 @@ export class UsersService {
     { currentPassword, newPassword, confirmNewPassword }: ChangePasswordDto,
   ): Promise<void> {
     if (newPassword !== confirmNewPassword) {
-      throw new BadRequestException('New password and confirmation do not match');
+      throw new BadRequestException(
+        'New password and confirmation do not match',
+      );
     }
     const user = await this.usersRepository.findByIdWithPassword(userId);
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    const isCurrentPasswordCorrect: boolean = await this.passwordHasher.verify(currentPassword, user.passwordHash);
+    const isCurrentPasswordCorrect: boolean = await this.passwordHasher.verify(
+      currentPassword,
+      user.passwordHash,
+    );
     if (!isCurrentPasswordCorrect) {
       throw new BadRequestException('Current password is incorrect');
     }

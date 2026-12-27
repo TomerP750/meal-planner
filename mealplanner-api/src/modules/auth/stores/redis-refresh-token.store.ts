@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { AuthenticationStorage, type RefreshTokenRecord, type RefreshTokenStore } from '@nestjs/authentication';
+import {
+  AuthenticationStorage,
+  type RefreshTokenRecord,
+  type RefreshTokenStore,
+} from '@nestjs/authentication';
 import { RedisService } from '../../../infrastructure/redis/redis.service';
 import { REFRESH_TOKEN_FAMILY_LIFETIME_MS } from '../auth.constants';
 import { MARK_REFRESH_TOKEN_USED_SCRIPT } from './scripts/mark-refresh-token-used.script';
@@ -20,8 +24,12 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
   }
 
   /** The token's record, or undefined when the key doesn't exist. Used tokens are returned too: TokenService checks them. */
-  async getRefreshToken(tokenId: string): Promise<RefreshTokenRecord | undefined> {
-    const storedTokenFields = await this.redis.hgetall(this.buildRefreshTokenKey(tokenId));
+  async getRefreshToken(
+    tokenId: string,
+  ): Promise<RefreshTokenRecord | undefined> {
+    const storedTokenFields = await this.redis.hgetall(
+      this.buildRefreshTokenKey(tokenId),
+    );
     // HGETALL answers {} for a missing key.
     if (!storedTokenFields.familyId) {
       return undefined;
@@ -40,7 +48,10 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
       tokenRecord.usedAt = new Date(Number(storedTokenFields.usedAt));
     }
     if (storedTokenFields.claims) {
-      tokenRecord.claims = JSON.parse(storedTokenFields.claims) as Record<string, unknown>;
+      tokenRecord.claims = JSON.parse(storedTokenFields.claims) as Record<
+        string,
+        unknown
+      >;
     }
     return tokenRecord;
   }
@@ -106,7 +117,9 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
 
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
     // EXISTS answers 1 if the revoked flag is there, 0 if not.
-    const revokedFlagCount = await this.redis.exists(this.buildRevokedFamilyKey(familyId));
+    const revokedFlagCount = await this.redis.exists(
+      this.buildRevokedFamilyKey(familyId),
+    );
     return revokedFlagCount === 1;
   }
 
@@ -115,7 +128,11 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
    * Families started after this call are not affected, as the library expects.
    */
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    const familyIds = await this.redis.zrange(this.buildUserFamiliesKey(userId), 0, -1);
+    const familyIds = await this.redis.zrange(
+      this.buildUserFamiliesKey(userId),
+      0,
+      -1,
+    );
     await this.revokeFamilies(familyIds);
   }
 
@@ -140,13 +157,20 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
     }
     const transaction = this.redis.multi();
     for (const familyId of familyIds) {
-      transaction.set(this.buildRevokedFamilyKey(familyId), REVOKED_FLAG, 'PX', REFRESH_TOKEN_FAMILY_LIFETIME_MS);
+      transaction.set(
+        this.buildRevokedFamilyKey(familyId),
+        REVOKED_FLAG,
+        'PX',
+        REFRESH_TOKEN_FAMILY_LIFETIME_MS,
+      );
     }
     this.throwIfTransactionFailed(await transaction.exec());
   }
 
   // exec() resolves null when the transaction was aborted, and reports each command's error in its result.
-  private throwIfTransactionFailed(transactionResults: [Error | null, unknown][] | null): void {
+  private throwIfTransactionFailed(
+    transactionResults: [Error | null, unknown][] | null,
+  ): void {
     if (!transactionResults) {
       throw new Error('Redis transaction was aborted');
     }

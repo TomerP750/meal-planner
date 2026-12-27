@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { MealRating } from '../../../generated/prisma/client';
 import type { MealRef } from '../meal-plans.types';
 import type { MealPlanEntity } from '../meal-plans.repository';
@@ -12,7 +16,10 @@ const UNNAMED_MEAL_MESSAGE = 'A meal without a name cannot be rated';
 const MAX_MEALS_PER_RATING_IN_PROMPT = 30;
 
 export type RatingsByMealName = Map<string, MealRating>;
-export type LikedAndDislikedMeals = { likedMealNames: string[]; dislikedMealNames: string[] };
+export type LikedAndDislikedMeals = {
+  likedMealNames: string[];
+  dislikedMealNames: string[];
+};
 
 type RateMealInput = MealRef & RateMealDto;
 
@@ -25,32 +32,53 @@ export class MealFeedbackService {
 
   /** The owner's ratings of the plan's meals. Meals they have not rated are missing from the map. */
   async getRatingsForPlan(plan: MealPlanEntity): Promise<RatingsByMealName> {
-    const feedback = await this.mealFeedbackRepository.findByMealNames(plan.userId, listMealNames(plan));
+    const feedback = await this.mealFeedbackRepository.findByMealNames(
+      plan.userId,
+      listMealNames(plan),
+    );
     return new Map(feedback.map(({ mealName, rating }) => [mealName, rating]));
   }
 
   /** The user's most recent likes and dislikes, for the LLM prompts. */
-  async getLikedAndDislikedMeals(userId: string): Promise<LikedAndDislikedMeals> {
+  async getLikedAndDislikedMeals(
+    userId: string,
+  ): Promise<LikedAndDislikedMeals> {
     const [likedMealNames, dislikedMealNames] = await Promise.all([
-      this.mealFeedbackRepository.findRecentMealNames(userId, 'LIKE', MAX_MEALS_PER_RATING_IN_PROMPT),
-      this.mealFeedbackRepository.findRecentMealNames(userId, 'DISLIKE', MAX_MEALS_PER_RATING_IN_PROMPT),
+      this.mealFeedbackRepository.findRecentMealNames(
+        userId,
+        'LIKE',
+        MAX_MEALS_PER_RATING_IN_PROMPT,
+      ),
+      this.mealFeedbackRepository.findRecentMealNames(
+        userId,
+        'DISLIKE',
+        MAX_MEALS_PER_RATING_IN_PROMPT,
+      ),
     ]);
     return { likedMealNames, dislikedMealNames };
   }
 
-  
-  async rateMeal({ userId, mealPlanId, mealId, rating }: RateMealInput): Promise<void> {
-    const meal = await this.plannedMealsRepository.findMealNameForUser(mealId, mealPlanId, userId);
+  async rateMeal({
+    userId,
+    mealPlanId,
+    mealId,
+    rating,
+  }: RateMealInput): Promise<void> {
+    const meal = await this.plannedMealsRepository.findMealNameForUser(
+      mealId,
+      mealPlanId,
+      userId,
+    );
     if (!meal) {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
     }
     if (!meal.name) {
       throw new UnprocessableEntityException(UNNAMED_MEAL_MESSAGE);
     }
-    await this.mealFeedbackRepository.upsert({ 
-      userId, 
-      mealName: meal.name, 
-      rating }
-    );
+    await this.mealFeedbackRepository.upsert({
+      userId,
+      mealName: meal.name,
+      rating,
+    });
   }
 }

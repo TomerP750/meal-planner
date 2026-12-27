@@ -1,5 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FAVORITE_FOODS_MAX, MACROS_MISMATCH_MESSAGE, macrosMatchKcal } from '@mealplanner/shared';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  FAVORITE_FOODS_MAX,
+  MACROS_MISMATCH_MESSAGE,
+  macrosMatchKcal,
+} from '@mealplanner/shared';
 import { FoodsService } from '../foods/foods.service';
 import type {
   BodyMeasurementsDto,
@@ -8,7 +16,10 @@ import type {
   UpdatePlannerSettingsDto,
 } from './planner-settings.schemas';
 import { toPlannerSettingsDto } from './planner-settings-dto.mapper';
-import { PlannerSettingsRepository, type PlannerSettingsEntity } from './planner-settings.repository';
+import {
+  PlannerSettingsRepository,
+  type PlannerSettingsEntity,
+} from './planner-settings.repository';
 import {
   ACTIVITY_FACTORS,
   TARGETS_ESTIMATE_METHOD_VERSION,
@@ -48,15 +59,21 @@ export class PlannerSettingsService {
    * @throws BadRequestException when the macros do not match the calories,
    * or an avoided food is not in the catalog.
    */
-  async update(userId: string, changes: UpdatePlannerSettingsDto): Promise<PlannerSettingsDto> {
+  async update(
+    userId: string,
+    changes: UpdatePlannerSettingsDto,
+  ): Promise<PlannerSettingsDto> {
     await this.findByUserIdOrThrow(userId);
     if (changes.nutritionTargets) {
       assertMacrosMatchKcal(changes.nutritionTargets);
     }
     if (changes.foodsToAvoid) {
-      await this.foodsService.assertCatalogFoodsExist(changes.foodsToAvoid.catalogFoodIds);
+      await this.foodsService.assertCatalogFoodsExist(
+        changes.foodsToAvoid.catalogFoodIds,
+      );
     }
-    const updatedPlannerSettings = await this.plannerSettingsRepository.updateByUserId(userId, changes);
+    const updatedPlannerSettings =
+      await this.plannerSettingsRepository.updateByUserId(userId, changes);
     return toPlannerSettingsDto(updatedPlannerSettings);
   }
 
@@ -69,7 +86,9 @@ export class PlannerSettingsService {
     const { favoriteCatalogFoods } = await this.findByUserIdOrThrow(userId);
     if (favoriteCatalogFoods.some(({ id }) => id === catalogFoodId)) return;
     if (favoriteCatalogFoods.length >= FAVORITE_FOODS_MAX) {
-      throw new BadRequestException(`You can have up to ${FAVORITE_FOODS_MAX} favorite foods`);
+      throw new BadRequestException(
+        `You can have up to ${FAVORITE_FOODS_MAX} favorite foods`,
+      );
     }
     await this.foodsService.assertCatalogFoodsExist([catalogFoodId]);
     await this.plannerSettingsRepository.addFavoriteFood(userId, catalogFoodId);
@@ -79,9 +98,15 @@ export class PlannerSettingsService {
    * Takes a food off the favorites. Does nothing when it is not one.
    * @throws NotFoundException when the user has no settings.
    */
-  async removeFavoriteFood(userId: string, catalogFoodId: string): Promise<void> {
+  async removeFavoriteFood(
+    userId: string,
+    catalogFoodId: string,
+  ): Promise<void> {
     await this.findByUserIdOrThrow(userId);
-    await this.plannerSettingsRepository.removeFavoriteFood(userId, catalogFoodId);
+    await this.plannerSettingsRepository.removeFavoriteFood(
+      userId,
+      catalogFoodId,
+    );
   }
 
   /**
@@ -91,18 +116,27 @@ export class PlannerSettingsService {
    */
   estimateTargets(measurements: BodyMeasurementsDto): TargetsEstimateDto {
     const restingKcal = calculateRestingKcal(measurements);
-    const maintenanceKcal = calculateMaintenanceKcal(restingKcal, measurements.activityLevel);
+    const maintenanceKcal = calculateMaintenanceKcal(
+      restingKcal,
+      measurements.activityLevel,
+    );
     return {
       methodVersion: TARGETS_ESTIMATE_METHOD_VERSION,
       restingKcal,
       activityFactor: ACTIVITY_FACTORS[measurements.activityLevel],
       maintenanceKcal,
-      suggestedTargets: { targetKcal: maintenanceKcal, ...suggestMacros(maintenanceKcal, measurements.weightKg) },
+      suggestedTargets: {
+        targetKcal: maintenanceKcal,
+        ...suggestMacros(maintenanceKcal, measurements.weightKg),
+      },
     };
   }
 
-  private async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsEntity> {
-    const plannerSettings = await this.plannerSettingsRepository.findByUserId(userId);
+  private async findByUserIdOrThrow(
+    userId: string,
+  ): Promise<PlannerSettingsEntity> {
+    const plannerSettings =
+      await this.plannerSettingsRepository.findByUserId(userId);
     if (!plannerSettings) {
       throw new NotFoundException('Planner settings not found');
     }
@@ -110,9 +144,17 @@ export class PlannerSettingsService {
   }
 }
 
-type DailyTargets = Pick<NonNullable<UpdatePlannerSettingsDto['nutritionTargets']>, 'targetKcal' | 'proteinG' | 'carbsG' | 'fatG'>;
+type DailyTargets = Pick<
+  NonNullable<UpdatePlannerSettingsDto['nutritionTargets']>,
+  'targetKcal' | 'proteinG' | 'carbsG' | 'fatG'
+>;
 
-function assertMacrosMatchKcal({ targetKcal, proteinG, carbsG, fatG }: DailyTargets): void {
+function assertMacrosMatchKcal({
+  targetKcal,
+  proteinG,
+  carbsG,
+  fatG,
+}: DailyTargets): void {
   if (!macrosMatchKcal(targetKcal, proteinG, carbsG, fatG)) {
     throw new BadRequestException(MACROS_MISMATCH_MESSAGE);
   }

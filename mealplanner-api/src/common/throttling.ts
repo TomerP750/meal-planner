@@ -1,7 +1,9 @@
 import { SetMetadata, type ExecutionContext } from '@nestjs/common';
 import { hours, normalizeIp, type ThrottlerOptions } from '@nestjs/throttler';
 
-type RequestWithEmail = { body?: { email?: unknown; account?: { email?: unknown } } };
+type RequestWithEmail = {
+  body?: { email?: unknown; account?: { email?: unknown } };
+};
 type RequestWithUser = { user?: { id: string }; ip?: string };
 
 /**
@@ -10,7 +12,9 @@ type RequestWithUser = { user?: { id: string }; ip?: string };
  */
 export function accountEmail(req: RequestWithEmail): string {
   const email = req.body?.email ?? req.body?.account?.email;
-  return typeof email === 'string' ? email.trim().normalize('NFC').toLowerCase() : '';
+  return typeof email === 'string'
+    ? email.trim().normalize('NFC').toLowerCase()
+    : '';
 }
 
 // Each LLM call costs money, so routes that make one are limited per user.
@@ -19,7 +23,8 @@ const LLM_WINDOW_MS = hours(1);
 const LLM_RATE_LIMITED = 'llmRateLimited';
 
 /** Marks a route that calls the LLM: at most LLM_REQUESTS_PER_WINDOW per user per hour, per route. */
-export const LlmRateLimit = (): MethodDecorator => SetMetadata(LLM_RATE_LIMITED, true);
+export const LlmRateLimit = (): MethodDecorator =>
+  SetMetadata(LLM_RATE_LIMITED, true);
 
 function isLlmRateLimited(context: ExecutionContext): boolean {
   return Reflect.getMetadata(LLM_RATE_LIMITED, context.getHandler()) === true;

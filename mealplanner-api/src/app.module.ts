@@ -1,7 +1,12 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
-import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import {
+  minutes,
+  normalizeIp,
+  ThrottlerGuard,
+  ThrottlerModule,
+} from '@nestjs/throttler';
 import { envSchema } from './config/env.schemas';
 import { AiExceptionFilter } from './common/filters/ai-exception.filter';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
@@ -33,7 +38,8 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
         ttl: minutes(15),
         limit: 5,
         skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
-        getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip ?? '')}`,
+        getTracker: (req) =>
+          `${accountEmail(req)}|${normalizeIp(req.ip ?? '')}`,
       },
       // Per user, only on routes marked @LlmRateLimit() (each makes a paid LLM call).
       llmThrottler,

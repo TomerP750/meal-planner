@@ -1,5 +1,15 @@
-import { DAYS_PER_WEEK, mealTimeCount, mealTimesForDay } from '@mealplanner/shared';
-import type { CatalogFood, DietType, MealTime, Prisma, VarietyStyle } from '../../../generated/prisma/client';
+import {
+  DAYS_PER_WEEK,
+  mealTimeCount,
+  mealTimesForDay,
+} from '@mealplanner/shared';
+import type {
+  CatalogFood,
+  DietType,
+  MealTime,
+  Prisma,
+  VarietyStyle,
+} from '../../../generated/prisma/client';
 import type { LikedAndDislikedMeals } from '../meal-feedback/meal-feedback.service';
 import type { NutritionValues } from '../meal-plans.schemas';
 import type { GenerationSettings } from '../meal-plans.types';
@@ -46,8 +56,16 @@ Rules:
 
 /** The user message: this week's mealtimes, each meal's share of the targets and budget, and the foods. */
 export function buildWeekPrompt(promptData: MealPlanPromptData): string {
-  const { settings, foods, mealNamesToAvoid = [], overBudgetWeeklyCost } = promptData;
-  const mealTimes = mealTimesForDay(settings.mealsPerDay, settings.includeSnack);
+  const {
+    settings,
+    foods,
+    mealNamesToAvoid = [],
+    overBudgetWeeklyCost,
+  } = promptData;
+  const mealTimes = mealTimesForDay(
+    settings.mealsPerDay,
+    settings.includeSnack,
+  );
   const mealNutrition: NutritionValues = {
     kcal: settings.targetKcal / mealTimes.length,
     proteinG: settings.proteinG / mealTimes.length,
@@ -77,12 +95,22 @@ function describeMealsToAvoid(mealNames: string[]): string {
 
 /** The user message for swapping one meal: the mealtime, and the meal it replaces with its nutrition. */
 export function buildSwapPrompt(promptData: SwapPromptData): string {
-  const { settings, foods, mealTime, replacedMealName, replacedMealNutrition, overBudgetWeeklyCost } = promptData;
+  const {
+    settings,
+    foods,
+    mealTime,
+    replacedMealName,
+    replacedMealNutrition,
+    overBudgetWeeklyCost,
+  } = promptData;
 
   return [
     `Write 1 meal for ${mealTime}.`,
     describeReplacedMeal(replacedMealName),
-    describeUserTaste(promptData, 'You may write one of them if it fits this mealtime.'),
+    describeUserTaste(
+      promptData,
+      'You may write one of them if it fits this mealtime.',
+    ),
     `Match the replaced meal's nutrition: ${describeNutrition(replacedMealNutrition)}. ` +
       `It should cost about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
     describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
@@ -95,11 +123,17 @@ function describeReplacedMeal(mealName: string | null): string {
   return `It replaces "${mealName}"; do not repeat it or a close variation of it.`;
 }
 
-function describeUserTaste(promptData: MealPlanPromptData, likedMealsInstruction: string): string {
+function describeUserTaste(
+  promptData: MealPlanPromptData,
+  likedMealsInstruction: string,
+): string {
   const { likedAndDislikedMeals, favoriteFoodNames } = promptData;
 
   return [
-    describeLikedMeals(likedAndDislikedMeals.likedMealNames, likedMealsInstruction),
+    describeLikedMeals(
+      likedAndDislikedMeals.likedMealNames,
+      likedMealsInstruction,
+    ),
     describeDislikedMeals(likedAndDislikedMeals.dislikedMealNames),
     describeFavoriteFoods(favoriteFoodNames),
   ].join('\n');
@@ -123,18 +157,29 @@ function describeFavoriteFoods(foodNames: string[]): string {
   );
 }
 
-function describeNutrition({ kcal, proteinG, carbsG, fatG }: NutritionValues): string {
+function describeNutrition({
+  kcal,
+  proteinG,
+  carbsG,
+  fatG,
+}: NutritionValues): string {
   return `${Math.round(kcal)} kcal, ${Math.round(proteinG)} g protein, ${Math.round(carbsG)} g carbs, ${Math.round(fatG)} g fat`;
 }
 
 // Each meal's even share of the weekly budget, which the server enforces for the week.
 function calculateMealBudget(settings: GenerationSettings): Prisma.Decimal {
-  const mealTimesPerDay = mealTimeCount(settings.mealsPerDay, settings.includeSnack);
+  const mealTimesPerDay = mealTimeCount(
+    settings.mealsPerDay,
+    settings.includeSnack,
+  );
   return settings.weeklyBudget.div(DAYS_PER_WEEK * mealTimesPerDay);
 }
 
 // The server sizes portions by calories, so only cheaper foods lower the cost.
-function describeBudgetOverrun(weeklyCost: Prisma.Decimal | undefined, weeklyBudget: Prisma.Decimal): string {
+function describeBudgetOverrun(
+  weeklyCost: Prisma.Decimal | undefined,
+  weeklyBudget: Prisma.Decimal,
+): string {
   if (!weeklyCost) return '';
   return (
     `Your last answer brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
