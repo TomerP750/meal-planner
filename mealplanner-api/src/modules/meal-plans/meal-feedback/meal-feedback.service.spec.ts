@@ -2,7 +2,8 @@ import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type MealFeedback } from '../../../generated/prisma/client';
-import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
+import type { MealPlanEntity } from '../meal-plans.repository';
+import { PlannedMealsRepository } from '../planned-meals/planned-meals.repository';
 import { MealFeedbackRepository } from './meal-feedback.repository';
 import { MealFeedbackService } from './meal-feedback.service';
 
@@ -48,14 +49,14 @@ const storedMealPlan: MealPlanEntity = {
 
 describe('MealFeedbackService', () => {
   let service: MealFeedbackService;
-  let mockMealPlansRepository: Mocked<Pick<MealPlansRepository, 'findMealNameForUser'>>;
+  let mockPlannedMealsRepository: Mocked<Pick<PlannedMealsRepository, 'findMealNameForUser'>>;
   let mockMealFeedbackRepository: Mocked<
     Pick<MealFeedbackRepository, 'upsert' | 'findByMealNames' | 'findRecentMealNames'>
   >;
 
   beforeEach(async () => {
-    mockMealPlansRepository = {
-      findMealNameForUser: vi.fn<MealPlansRepository['findMealNameForUser']>(),
+    mockPlannedMealsRepository = {
+      findMealNameForUser: vi.fn<PlannedMealsRepository['findMealNameForUser']>(),
     };
     mockMealFeedbackRepository = {
       upsert: vi.fn<MealFeedbackRepository['upsert']>(),
@@ -66,7 +67,7 @@ describe('MealFeedbackService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MealFeedbackService,
-        { provide: MealPlansRepository, useValue: mockMealPlansRepository },
+        { provide: PlannedMealsRepository, useValue: mockPlannedMealsRepository },
         { provide: MealFeedbackRepository, useValue: mockMealFeedbackRepository },
       ],
     }).compile();
@@ -76,7 +77,7 @@ describe('MealFeedbackService', () => {
 
   describe('rateMeal', () => {
     it("should save the rating under the meal's name when the meal is in the user's plan", async () => {
-      mockMealPlansRepository.findMealNameForUser.mockResolvedValue({ name: 'Tuna pasta' });
+      mockPlannedMealsRepository.findMealNameForUser.mockResolvedValue({ name: 'Tuna pasta' });
 
       await service.rateMeal(likeRequest);
 
@@ -88,16 +89,16 @@ describe('MealFeedbackService', () => {
     });
 
     it("should throw NotFoundException and save nothing when the meal is not in the user's plan", async () => {
-      mockMealPlansRepository.findMealNameForUser.mockResolvedValue(null);
+      mockPlannedMealsRepository.findMealNameForUser.mockResolvedValue(null);
 
       await expect(service.rateMeal(likeRequest)).rejects.toThrow(NotFoundException);
 
-      expect(mockMealPlansRepository.findMealNameForUser).toHaveBeenCalledWith(MEAL_ID, MEAL_PLAN_ID, USER_ID);
+      expect(mockPlannedMealsRepository.findMealNameForUser).toHaveBeenCalledWith(MEAL_ID, MEAL_PLAN_ID, USER_ID);
       expect(mockMealFeedbackRepository.upsert).not.toHaveBeenCalled();
     });
 
     it('should throw UnprocessableEntityException and save nothing when the meal has no name', async () => {
-      mockMealPlansRepository.findMealNameForUser.mockResolvedValue({ name: null });
+      mockPlannedMealsRepository.findMealNameForUser.mockResolvedValue({ name: null });
 
       await expect(service.rateMeal(likeRequest)).rejects.toThrow(UnprocessableEntityException);
 

@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { MealRating } from '../../../generated/prisma/client';
 import type { MealRef } from '../meal-plans.types';
-import { MealPlansRepository, type MealPlanEntity } from '../meal-plans.repository';
+import type { MealPlanEntity } from '../meal-plans.repository';
 import type { RateMealDto } from '../meal-plans.schemas';
+import { PlannedMealsRepository } from '../planned-meals/planned-meals.repository';
 import { listMealNames } from './list-meal-names';
 import { MealFeedbackRepository } from './meal-feedback.repository';
 
@@ -18,7 +19,7 @@ type RateMealInput = MealRef & RateMealDto;
 @Injectable()
 export class MealFeedbackService {
   constructor(
-    private readonly mealPlansRepository: MealPlansRepository,
+    private readonly plannedMealsRepository: PlannedMealsRepository,
     private readonly mealFeedbackRepository: MealFeedbackRepository,
   ) {}
 
@@ -39,7 +40,7 @@ export class MealFeedbackService {
 
   
   async rateMeal({ userId, mealPlanId, mealId, rating }: RateMealInput): Promise<void> {
-    const meal = await this.mealPlansRepository.findMealNameForUser(mealId, mealPlanId, userId);
+    const meal = await this.plannedMealsRepository.findMealNameForUser(mealId, mealPlanId, userId);
     if (!meal) {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
     }

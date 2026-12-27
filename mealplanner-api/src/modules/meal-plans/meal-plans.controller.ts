@@ -59,16 +59,6 @@ export class MealPlansController {
     return this.mealPlansService.save(userId, id);
   }
 
-  @Post(':id/meals/:mealId/toggle-consumed')
-  @HttpCode(200)
-  toggleMealConsumed(
-    @CurrentUserId() userId: string,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('mealId', ParseUUIDPipe) mealId: string,
-  ): Promise<boolean> {
-    return this.mealPlansService.toggleMealConsumed({ userId, mealPlanId: id, mealId });
-  }
-
   @LlmRateLimit()
   @Post(':id/meals/:mealId/swap')
   @HttpCode(200)

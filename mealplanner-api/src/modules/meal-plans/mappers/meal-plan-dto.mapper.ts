@@ -2,8 +2,8 @@ import { addDaysToIsoDate } from '@mealplanner/shared';
 import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
 import type { MealPlanEntity, PlannedMealEntity } from '../meal-plans.repository';
 import { DAYS_PER_WEEK, type MealPlanDayDto, type MealPlanDto } from '../meal-plans.schemas';
+import { toPlannedMealDto } from '../planned-meals/planned-meal-dto.mapper';
 import { calculateMealsCost, sumNutritionValues } from '../utils/calculations/calculate-totals';
-import { toPlannedMealDto } from './planned-meal-dto.mapper';
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
 export function toMealPlanDto(plan: MealPlanEntity, ratings: RatingsByMealName): MealPlanDto {

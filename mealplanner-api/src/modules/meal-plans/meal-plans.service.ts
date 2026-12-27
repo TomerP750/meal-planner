@@ -1,12 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { MealRef } from './meal-plans.types';
 import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansRepository, type MealPlanEntity } from './meal-plans.repository';
 import type { MealPlanByWeekDto, MealPlanDto } from './meal-plans.schemas';
 import { toMealPlanDto } from './mappers/meal-plan-dto.mapper';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';
-const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 
 @Injectable()
 export class MealPlansService {
@@ -33,14 +31,6 @@ export class MealPlansService {
     }
     const savedPlan = await this.mealPlansRepository.markSaved(plan.id);
     return this.buildMealPlanDto(savedPlan);
-  }
-
-  async toggleMealConsumed({ userId, mealPlanId, mealId }: MealRef): Promise<boolean> {
-    const meal = await this.mealPlansRepository.findMealIsConsumedForUser(mealId, mealPlanId, userId);
-    if (!meal) {
-      throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
-    }
-    return this.mealPlansRepository.updateIsConsumed(mealId, !meal.isConsumed);
   }
 
   async delete(userId: string, mealPlanId: string): Promise<void> {

@@ -106,33 +106,6 @@ export class MealPlansRepository {
     return toMealPlanEntity(row);
   }
 
-  findMealIsConsumedForUser(
-    mealId: string,
-    mealPlanId: string,
-    userId: string,
-  ): Promise<{ isConsumed: boolean } | null> {
-    return this.prisma.plannedMeal.findFirst({
-      where: { id: mealId, mealPlanId, mealPlan: { userId } },
-      select: { isConsumed: true },
-    });
-  }
-
-  findMealNameForUser(mealId: string, mealPlanId: string, userId: string): Promise<{ name: string | null } | null> {
-    return this.prisma.plannedMeal.findFirst({
-      where: { id: mealId, mealPlanId, mealPlan: { userId } },
-      select: { name: true },
-    });
-  }
-
-  async updateIsConsumed(mealId: string, isConsumed: boolean): Promise<boolean> {
-    const meal = await this.prisma.plannedMeal.update({
-      where: { id: mealId },
-      data: { isConsumed },
-      select: { isConsumed: true },
-    });
-    return meal.isConsumed;
-  }
-
   async deleteByIdForUser(id: string, userId: string): Promise<number> {
     const { count } = await this.prisma.mealPlan.deleteMany({ where: { id, userId } });
     return count;

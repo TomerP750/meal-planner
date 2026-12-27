@@ -12,19 +12,24 @@ import { MealFeedbackService } from './meal-feedback/meal-feedback.service';
 import { MealPlansController } from './meal-plans.controller';
 import { MealPlansRepository } from './meal-plans.repository';
 import { MealPlansService } from './meal-plans.service';
+import { PlannedMealsController } from './planned-meals/planned-meals.controller';
+import { PlannedMealsRepository } from './planned-meals/planned-meals.repository';
+import { PlannedMealsService } from './planned-meals/planned-meals.service';
 
 @Module({
   // Generation reads the user's planner settings and the allowed catalog foods, and calls the LLM.
   imports: [LlmModule, FoodsModule, PlannerSettingsModule],
-  controllers: [MealPlansController, MealFeedbackController],
+  controllers: [MealPlansController, PlannedMealsController, MealFeedbackController],
   providers: [
     MealPlansService,
     AiMealPlansService,
     WeekGenerator,
     MealSwapper,
     PromptDataLoader,
+    PlannedMealsService,
     MealFeedbackService,
     MealPlansRepository,
+    PlannedMealsRepository,
     MealFeedbackRepository,
   ],
 })
