@@ -5,6 +5,8 @@ import { join } from 'node:path';
 // variables that are already set, so these win over any other env file.
 process.loadEnvFile(join(__dirname, '..', `.env.${process.env.NODE_ENV}`));
 
+process.env.OPENAI_API_KEY = 'testing';
+
 // The tests delete every user and flush Redis. Refuse to run against anything but test databases.
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const redisUrl = process.env.REDIS_URL ?? '';

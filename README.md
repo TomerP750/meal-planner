@@ -83,9 +83,9 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 
 **Testing**
 - End-to-end tests (Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
-- 83 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
+- 91 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
 - The LLM is tested with `@nestjs/ai`'s fake model: no network, no API key. The tests queue its answers and check the prompts it received, so they cover rounding, portion limits, the week rotation, the budget retry and the 422, regenerate keeping eaten meals, and swap sizing.
-- The auth end-to-end tests still run on Jest; moving them is on the list.
+- The end-to-end tests run on Vitest too, with their own database. They refuse to start on any database whose name doesn't end in `_test`, and use a fake OpenAI key.
 
 ## Tech stack
 
@@ -96,7 +96,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 | LLM | OpenAI GPT-6 Luna through `@nestjs/ai` and `@ai-sdk/openai`, structured output with per-request Zod schemas |
 | Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
-| Testing | Vitest, `@nestjs/ai` fake model, Supertest (e2e still on Jest) |
+| Testing | Vitest (unit and e2e), `@nestjs/ai` fake model, Supertest |
 
 The database diagram is in [`docs/database-relations.png`](docs/database-relations.png).
 
@@ -207,7 +207,7 @@ The API reads `mealplanner-api/.env.development` (and `.env.test` for tests), va
 | `OPENAI_API_KEY` | your OpenAI API key, for generate, regenerate and swap (required at startup; never logged) |
 | `PORT` | `3000` (default) |
 
-Tests: `npm run test -w mealplanner-api` (unit, Vitest, no database or API key needed) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis).
+Tests: `npm run test -w mealplanner-api` (unit, Vitest, no database or API key needed) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis; run `npm run migrate:test -w mealplanner-api` first, and after every new migration).
 
 ## Later, maybe
 

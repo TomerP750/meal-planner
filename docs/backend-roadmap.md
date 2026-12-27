@@ -139,7 +139,7 @@ Last updated: 2026-12-24
 ## Small leftovers
 
 - [x] Update `PRD.md` (2026-12-21): LLM generation, budget check, swap, regenerate keeping eaten meals, eaten checkbox, copy as text, planner settings, postponed My Foods / My Recipes / grocery list, no tolerances or plan status.
-- [ ] Tests: all unit specs run on Vitest (2026-12-21). Still to move: the auth e2e test, then remove `jest`, `ts-jest` and `@types/jest`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
+- [ ] Tests: all unit specs (2026-12-21) and the auth e2e test (2026-12-27, `vitest.e2e.config.mts`) run on Vitest. Still to remove: `jest`, `ts-jest` and `@types/jest`, with the `jest` block, `test:cov` and `test:debug` in `package.json` and the `jest` types in `tsconfig.json`. Still to write: body measurements controller spec, `FoodsService.listCatalog`, auth service, the other meal plans service methods, and the totals helpers.
 - [x] Docker Compose: `OPENAI_API_KEY` is passed to the API container (the API requires it at startup), and the README's Docker section covers it.
 - [ ] Check the `llm` throttler counts per user, not per IP: it relies on the auth guard having set `req.user` before `ThrottlerGuard` runs, which has not been tested. Throttler counts are in memory, so they reset when the API restarts (Redis storage would need a new package).
 - [ ] Type-level check that shared enums match their Prisma enums (`shared-types.md` asks for it; none exists yet).
