@@ -1,19 +1,21 @@
+import { useMutation } from "@tanstack/react-query";
 import { ArrowRightIcon, CalendarDaysIcon, TargetIcon, WalletIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo.webp";
+import { useAuth } from "../../features/auth/context/AuthContext";
 import { Footer } from "../../layouts/components/Footer/Footer";
+import { Button } from "../../shared/ui/Button/Button";
 import { HeroBackground } from "./HeroBackground";
 import { HeroCards } from "./HeroCards";
 
 const SIGN_UP_PATH = "/auth/sign-up";
 const SIGN_IN_PATH = "/auth/sign-in";
 
-// Links styled like the shared Button (primary gradient / secondary): navigation stays a real link.
+// A link styled like the shared Button: navigation stays a real link.
 const linkFocusClassName =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 const primaryLinkClassName = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary to-primary-strong px-6 text-base font-medium tracking-wide text-primary-foreground shadow-card transition duration-150 hover:brightness-110 ${linkFocusClassName}`;
-const secondaryLinkClassName = `inline-flex min-h-11 items-center justify-center rounded-xl border border-divider bg-surface px-6 text-base font-medium tracking-wide text-foreground transition-colors duration-150 hover:bg-accent hover:text-primary-strong ${linkFocusClassName}`;
 
 type Feature = {
     icon: LucideIcon;
@@ -41,6 +43,10 @@ const features: Feature[] = [
 
 /** "/" for signed-out visitors: what the app does, and the way in. Signed-in users never see it (GuestRoute). */
 export default function LandingPage() {
+    const auth = useAuth();
+    // On success GuestRoute sees the user and opens the dashboard.
+    const { mutate: startDemo, isPending: isStartingDemo, isError: isDemoError } = useMutation({ mutationFn: auth.startDemo });
+
     return (
         <div className="flex flex-col bg-background text-foreground">
             {/* First screen: exactly the viewport height (taller only on very short screens, so nothing is cut off).
@@ -79,10 +85,19 @@ export default function LandingPage() {
                             Get started
                             <ArrowRightIcon aria-hidden="true" size={18} />
                         </Link>
-                        <Link to={SIGN_IN_PATH} className={secondaryLinkClassName}>
-                            I already have an account
-                        </Link>
+                        <Button variant="secondary" isLoading={isStartingDemo} onClick={() => startDemo()}>
+                            Try the demo
+                        </Button>
                     </div>
+                    {isDemoError ? (
+                        <p role="alert" className="text-sm font-medium text-danger">
+                            The demo couldn't start. Please try again in a moment.
+                        </p>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            The demo needs no sign-up. It's a shared account, so don't enter personal details.
+                        </p>
+                    )}
                 </section>
             </div>
 
