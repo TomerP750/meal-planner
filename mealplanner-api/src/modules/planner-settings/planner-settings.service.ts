@@ -15,7 +15,7 @@ import {
   calculateMaintenanceKcal,
   calculateRestingKcal,
   suggestMacros,
-} from './utils/targets-estimate.helpers';
+} from './utils/calculate-targets-estimate';
 
 // Planner settings are created at sign-up (UsersRepository.create), one per user, so there is no create here.
 @Injectable()

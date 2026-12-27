@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kcalFromMacros } from '@mealplanner/shared';
-import { calculateMaintenanceKcal, calculateRestingKcal, suggestMacros } from './targets-estimate.helpers';
+import { calculateMaintenanceKcal, calculateRestingKcal, suggestMacros } from './calculate-targets-estimate';
 
 // PRD FR-3a reference calculation: 70 kg, 175 cm, age 30.
 const REFERENCE_PERSON = { weightKg: 70, heightCm: 175, age: 30 };
