@@ -19,14 +19,14 @@ import {
   type MealPlanDto,
   type SwapMealDto,
 } from './meal-plans.schemas';
-import { AiMealPlansService } from './ai/ai-meal-plans.service';
+import { MealGenerationService } from './meal-generation/meal-generation.service';
 import { MealPlansService } from './meal-plans.service';
 
 @Controller('api/planner/meal-plans')
 export class MealPlansController {
   constructor(
     private readonly mealPlansService: MealPlansService,
-    private readonly aiMealPlansService: AiMealPlansService,
+    private readonly mealGenerationService: MealGenerationService,
   ) {}
 
   // Declared before ':id' so "week" is never read as a plan id.
@@ -53,7 +53,7 @@ export class MealPlansController {
     @CurrentUserId() userId: string,
     @Body({ schema: generateMealPlanSchema }) body: GenerateMealPlanDto,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.generatePlan(userId, body.weekStartDate);
+    return this.mealGenerationService.generatePlan(userId, body.weekStartDate);
   }
 
   @LlmRateLimit()
@@ -63,7 +63,7 @@ export class MealPlansController {
     @CurrentUserId() userId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.regeneratePlan(userId, id);
+    return this.mealGenerationService.regeneratePlan(userId, id);
   }
 
   @Post(':id/save')
@@ -84,7 +84,7 @@ export class MealPlansController {
     @Param('mealId', ParseUUIDPipe) mealId: string,
     @Body({ schema: swapMealSchema }) body: SwapMealDto,
   ): Promise<MealPlanDto> {
-    return this.aiMealPlansService.swapMeal({
+    return this.mealGenerationService.swapMeal({
       userId,
       mealPlanId: id,
       mealId,

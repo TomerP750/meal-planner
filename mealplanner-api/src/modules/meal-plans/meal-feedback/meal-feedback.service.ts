@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { MealRating } from '../../../generated/prisma/client';
 import type { MealRef } from '../meal-plans.types';
 import type { MealPlanEntity } from '../meal-plans.repository';
@@ -12,7 +8,6 @@ import { listMealNames } from './list-meal-names';
 import { MealFeedbackRepository } from './meal-feedback.repository';
 
 const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
-const UNNAMED_MEAL_MESSAGE = 'A meal without a name cannot be rated';
 const MAX_MEALS_PER_RATING_IN_PROMPT = 30;
 
 export type RatingsByMealName = Map<string, MealRating>;
@@ -71,9 +66,6 @@ export class MealFeedbackService {
     );
     if (!meal) {
       throw new NotFoundException(PLANNED_MEAL_NOT_FOUND_MESSAGE);
-    }
-    if (!meal.name) {
-      throw new UnprocessableEntityException(UNNAMED_MEAL_MESSAGE);
     }
     await this.mealFeedbackRepository.upsert({
       userId,

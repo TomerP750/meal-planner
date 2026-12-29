@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { AiMealPlansService } from './ai/ai-meal-plans.service';
+import { MealGenerationService } from './meal-generation/meal-generation.service';
 import { MealPlansController } from './meal-plans.controller';
 import { MealPlansService } from './meal-plans.service';
 
@@ -12,7 +12,7 @@ describe('MealPlansController', () => {
       controllers: [MealPlansController],
       providers: [
         { provide: MealPlansService, useValue: {} },
-        { provide: AiMealPlansService, useValue: {} },
+        { provide: MealGenerationService, useValue: {} },
       ],
     }).compile();
 

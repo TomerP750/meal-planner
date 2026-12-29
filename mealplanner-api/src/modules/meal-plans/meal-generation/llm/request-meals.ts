@@ -17,7 +17,7 @@ import {
 export const MAX_ATTEMPTS = 3;
 
 // LLM failures (503 / 502) are answered by AiExceptionFilter.
-export async function requestGeneratedMeals(
+export async function requestWeekMeals(
   ai: AiService,
   input: MealPlanPromptData,
 ): Promise<GeneratedMeal[]> {
@@ -36,7 +36,7 @@ export async function requestGeneratedMeals(
   return object.meals;
 }
 
-export async function requestSwappedMeal(
+export async function requestNewMeal(
   ai: AiService,
   input: SwapPromptData,
 ): Promise<GeneratedMeal> {

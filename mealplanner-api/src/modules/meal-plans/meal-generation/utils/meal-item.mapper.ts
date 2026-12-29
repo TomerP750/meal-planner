@@ -1,5 +1,5 @@
-import type { CatalogFood } from '../../../generated/prisma/client';
-import type { MealItem } from '../meal-plans.types';
+import type { CatalogFood } from '../../../../generated/prisma/client';
+import type { MealItem } from '../../meal-plans.types';
 
 /** Copies the catalog food into the item, so later catalog changes never alter the plan. */
 export function toMealItem(food: CatalogFood, quantity: number): MealItem {

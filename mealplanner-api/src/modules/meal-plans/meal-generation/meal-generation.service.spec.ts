@@ -23,13 +23,13 @@ import {
 import { FoodsService } from '../../foods/foods.service';
 import type { PlannerSettingsEntity } from '../../planner-settings/planner-settings.repository';
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
-import { AiMealPlansService } from './ai-meal-plans.service';
-import type { GeneratedMeal } from './meal-plan-llm.schemas';
-import { SYSTEM_PROMPT } from './meal-plan.prompts';
+import { MealGenerationService } from './meal-generation.service';
+import type { GeneratedMeal } from './llm/meal-plan-llm.schemas';
+import { SYSTEM_PROMPT } from './llm/meal-plan.prompts';
 import { MealSwapper } from './meal-swapper';
-import { PromptDataLoader } from './prompt-data-loader';
+import { PlanningDataLoader } from './planning-data-loader';
 import { WeekGenerator } from './week-generator';
-import { toMealItem } from '../mappers/meal-item.mapper';
+import { toMealItem } from './utils/meal-item.mapper';
 import { MealFeedbackService } from '../meal-feedback/meal-feedback.service';
 import {
   MealPlansRepository,
@@ -187,7 +187,7 @@ function plannedItem(
   };
 }
 
-// A saved plan with two named meals (one already eaten) and one meal without a name.
+// A saved plan with three meals, one already eaten.
 // Sunday's lunch is 803 kcal.
 const savedMealPlanWithMeals: MealPlanEntity = {
   ...existingMealPlan,
@@ -222,7 +222,7 @@ const savedMealPlanWithMeals: MealPlanEntity = {
       mealPlanId: existingMealPlan.id,
       dayIndex: 0,
       mealTime: 'DINNER',
-      name: null,
+      name: 'Old chicken dinner',
       isConsumed: false,
       items: [
         plannedItem('00000000-0000-4000-8000-000000000404', chicken, 300),
@@ -323,8 +323,8 @@ const cheapMealTemplates: { meals: GeneratedMeal[] } = {
   ],
 };
 
-describe('AiMealPlansService', () => {
-  let service: AiMealPlansService;
+describe('MealGenerationService', () => {
+  let service: MealGenerationService;
   // The LLM: answers with what each test queues (fakeModel.reply(...)) and records the calls.
   let fakeModel: FakeModel;
   let mealPlansRepository: Mocked<
@@ -392,11 +392,11 @@ describe('AiMealPlansService', () => {
         }),
       ],
       providers: [
-        AiMealPlansService,
+        MealGenerationService,
         MealPlansService,
         WeekGenerator,
         MealSwapper,
-        PromptDataLoader,
+        PlanningDataLoader,
         { provide: MealPlansRepository, useValue: mealPlansRepository },
         { provide: PlannerSettingsService, useValue: plannerSettingsService },
         { provide: FoodsService, useValue: foodsService },
@@ -404,7 +404,7 @@ describe('AiMealPlansService', () => {
       ],
     }).compile();
 
-    service = module.get<AiMealPlansService>(AiMealPlansService);
+    service = module.get<MealGenerationService>(MealGenerationService);
   });
 
   describe('generatePlan', () => {

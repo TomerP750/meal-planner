@@ -11,9 +11,11 @@ import type {
   Prisma,
   PrismaClient,
 } from '../src/generated/prisma/client';
-import type { GeneratedMeal } from '../src/modules/meal-plans/ai/meal-plan-llm.schemas';
-import { calculateMealKcalTarget } from '../src/modules/meal-plans/utils/calculations/calculate-kcal-targets';
-import { calculatePortions } from '../src/modules/meal-plans/utils/calculations/calculate-portions';
+import type { GeneratedMeal } from '../src/modules/meal-plans/meal-generation/llm/meal-plan-llm.schemas';
+import {
+  calculateMealKcalTarget,
+  resizeMealsToKcalTarget,
+} from '../src/modules/meal-plans/meal-generation/utils/calculate-portions';
 
 const LIGHT_MEAL_TIMES: readonly MealTime[] = ['BREAKFAST', 'MID_MORNING', 'AFTERNOON', 'SNACK'];
 
@@ -132,7 +134,8 @@ function buildPlannedMeals(
       const rotation = settings.varietyStyle === 'VARIETY' ? dayIndex + mealTimeIndex : mealTimeIndex;
       return toUnsizedMeal(templates[rotation % templates.length], mealTime, foodsByName);
     });
-    for (const { items, ...meal } of calculatePortions(unsizedMeals, allowedFoods, mealKcalTarget)) {
+    const resizedMeals = resizeMealsToKcalTarget(unsizedMeals, allowedFoods, mealKcalTarget);
+    for (const { items, ...meal } of resizedMeals) {
       plannedMeals.push({ ...meal, dayIndex, items: { create: items } });
     }
   }

@@ -9,7 +9,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { MealPlansRepository } from '../meal-plans.repository';
+import { MealPlanEntity, MealPlansRepository } from '../meal-plans.repository';
 import type { MealPlanDto, SwapMealDto } from '../meal-plans.schemas';
 import { MealPlansService } from '../meal-plans.service';
 import type { MealRef } from '../meal-plans.types';
@@ -30,7 +30,7 @@ const WEEK_NOT_OPEN_MESSAGE =
 type SwapMealInput = MealRef & SwapMealDto;
 
 @Injectable()
-export class AiMealPlansService {
+export class MealGenerationService {
   constructor(
     private readonly mealPlansRepository: MealPlansRepository,
     private readonly mealPlansService: MealPlansService,
@@ -51,8 +51,8 @@ export class AiMealPlansService {
       throw new ConflictException(WEEK_ALREADY_PLANNED_MESSAGE);
     }
 
-    const weekPlan = await this.weekGenerator.buildWeekPlan(userId);
-    const plan = await this.mealPlansRepository.create({
+    const weekPlan = await this.weekGenerator.generateWeekPlan(userId);
+    const plan: MealPlanEntity = await this.mealPlansRepository.create({
       ...weekPlan,
       weekStartDate,
     });
@@ -71,7 +71,7 @@ export class AiMealPlansService {
       throw new NotFoundException(MEAL_PLAN_NOT_FOUND_MESSAGE);
     }
 
-    const weekPlan = await this.weekGenerator.buildWeekPlan(userId, plan);
+    const weekPlan = await this.weekGenerator.generateWeekPlan(userId, plan);
     const regeneratedPlan = await this.mealPlansRepository.replaceMeals(
       plan.id,
       weekPlan,
@@ -102,7 +102,7 @@ export class AiMealPlansService {
       throw new UnprocessableEntityException(PAST_MEAL_SWAP_MESSAGE);
     }
 
-    const newMeal = await this.mealSwapper.buildSwappedMeal(plan, meal);
+    const newMeal = await this.mealSwapper.generateNewMeal(plan, meal);
     const swappedPlan = await this.mealPlansRepository.replaceMeal({
       mealPlanId: plan.id,
       mealId: meal.id,

@@ -45,7 +45,7 @@ export type PlannedMealItemDto = {
 export type PlannedMealDto = {
   id: string;
   mealTime: MealTime;
-  name: string | null;
+  name: string;
   /** The "eaten" checkbox. */
   isConsumed: boolean;
   /** The user's rating of this dish, by its name; NEUTRAL when they have not rated it. */

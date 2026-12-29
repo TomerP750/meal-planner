@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal plans flow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; background: #f5f7f4; color: #1d2a22; font: 17px/1.45 -apple-system, "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 24px; margin-top: 44px; padding-top: 24px; border-top: 2px solid #d5ddd6; }
+  .pattern { margin-top: 12px; padding: 14px 16px; background: #1f4d36; color: #fff; border-radius: 12px; }
+  ol { list-style: none; padding: 0; margin-top: 14px; }
+  li { background: #fff; border: 1px solid #d5ddd6; border-radius: 12px; padding: 11px 14px; }
+  li + li { margin-top: 28px; position: relative; }
+  li + li::before { content: "↓"; position: absolute; top: -28px; right: 0; left: 0; text-align: center; line-height: 28px; color: #6b7d71; }
+  code { display: block; direction: ltr; text-align: right; font: 600 16px/1.4 ui-monospace, Consolas, monospace; color: #14532d; overflow-wrap: anywhere; }
+  .error { color: #a33a1c; }
+  .group { background: #e4efe7; border: 2px solid #1f4d36; }
+  .loop { background: #fdf6e6; border: 2px dashed #b7791f; }
+  .loop > b { color: #7a4d0b; }
+  .result { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<h1>הסדר של meal-plans</h1>
+<p class="pattern"><b>תמיד אותו סדר:</b><br>לבדוק, לטעון, לבקש מה-LLM, להתאים כמויות, לבדוק תקציב, לשמור, להחזיר</p>
+
+<h2>1. Generate: שבוע חדש</h2>
+<ol>
+  <li><code>MealPlansController.create()</code>מקבל את הבקשה</li>
+  <li><code>AiMealPlansService.generatePlan()</code>מנהל את כל הצעדים הבאים</li>
+  <li><code>assertWeekCanBeGenerated()</code>מותר ליצור לשבוע הזה? <span class="error">לא: שגיאה 422</span></li>
+  <li><code>repository.findByWeekForUser()</code>כבר יש תוכנית לשבוע? <span class="error">כן: שגיאה 409</span></li>
+  <li class="group"><code>WeekGenerator.generateWeekPlan()</code>יוצר את השבוע
+    <ol>
+      <li><code>loadPlanningData()</code>טוען הגדרות, מאכלים ודירוגים</li>
+      <li><code>calculateMealKcalTarget()</code>כמה קלוריות לכל ארוחה</li>
+      <li class="loop"><b>↻ לולאה, עד 3 ניסיונות</b>
+        <ol>
+          <li><code>requestWeekMeals()</code>ה-LLM מציע ארוחות</li>
+          <li><code>resizeMealsToKcalTarget()</code>מתאים את הכמויות לקלוריות</li>
+          <li><code>buildWeekPlanData()</code>מפזר על 7 ימים</li>
+          <li><code>calculateMealsCost()</code>כמה השבוע עולה?</li>
+        </ol>
+        <p class="result">בתקציב: ממשיכים לשמירה<br>יקר מדי: מבקשים שוב מה-LLM<br><span class="error">3 ניסיונות יקרים מדי: שגיאה 422</span></p>
+      </li>
+    </ol>
+  </li>
+  <li><code>repository.create()</code>שומר ב-database</li>
+  <li><code>buildMealPlanDto()</code>מכין את התשובה ל-web</li>
+</ol>
+
+<h2>2. Regenerate: שבוע קיים מחדש</h2>
+<ol>
+  <li><code>MealPlansController.regenerate()</code>מקבל את הבקשה</li>
+  <li><code>AiMealPlansService.regeneratePlan()</code>מנהל את כל הצעדים הבאים</li>
+  <li><code>repository.findByIdForUser()</code>התוכנית קיימת ושייכת למשתמש? <span class="error">לא: שגיאה 404</span></li>
+  <li class="group"><code>WeekGenerator.generateWeekPlan()</code>אותה פונקציה כמו ב-Generate, אבל עם התוכנית הישנה:<br>• ארוחות שנאכלו נשארות<br>• ה-LLM מתבקש לא לחזור על שמות הארוחות הישנות</li>
+  <li><code>repository.replaceMeals()</code>מחליף את הארוחות שלא נאכלו</li>
+  <li><code>buildMealPlanDto()</code>מכין את התשובה ל-web</li>
+</ol>
+
+<h2>3. Swap: ארוחה אחת</h2>
+<ol>
+  <li><code>MealPlansController.swapMeal()</code>מקבל את הבקשה</li>
+  <li><code>AiMealPlansService.swapMeal()</code>מנהל את כל הצעדים הבאים</li>
+  <li><code>assertUserDateIsPossible()</code>התאריך של המשתמש הגיוני? <span class="error">לא: שגיאה 422</span></li>
+  <li><code>repository.findByIdForUser()</code>ואז בודקים את הארוחה:<br><span class="error">לא קיימת: 404<br>כבר נאכלה: 409<br>מיום שעבר: 422</span></li>
+  <li class="group"><code>MealSwapper.generateNewMeal()</code>יוצר ארוחה אחת חדשה
+    <ol>
+      <li><code>loadPlanningData()</code>אותו loader כמו ב-Generate</li>
+      <li class="loop"><b>↻ לולאה, עד 3 ניסיונות</b>
+        <ol>
+          <li><code>requestNewMeal()</code>ה-LLM מציע ארוחה אחת</li>
+          <li><code>resizeMealsToKcalTarget()</code>לקלוריות של הארוחה הישנה</li>
+          <li><code>calculateMealsCost()</code>השבוע עדיין בתקציב?</li>
+        </ol>
+        <p class="result">בתקציב: ממשיכים לשמירה<br>יקר מדי: מבקשים שוב מה-LLM<br><span class="error">3 ניסיונות יקרים מדי: שגיאה 422</span></p>
+      </li>
+    </ol>
+  </li>
+  <li><code>repository.replaceMeal()</code>מחליף את הארוחה <span class="error">(סומנה כנאכלה בינתיים: 409)</span></li>
+  <li><code>buildMealPlanDto()</code>מכין את התשובה ל-web</li>
+</ol>
+
+</body>
+</html>

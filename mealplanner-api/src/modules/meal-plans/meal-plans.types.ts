@@ -28,7 +28,7 @@ export type WeekPlanData = Omit<
 export type CreateMealPlanData = WeekPlanData & { weekStartDate: string };
 
 // A meal with its final quantities, before it gets a day.
-export type SizedMeal = Omit<CreateMealData, 'dayIndex'>;
+export type ResizedMeal = Omit<CreateMealData, 'dayIndex'>;
 
 export type ReplaceMealData = Pick<CreateMealData, 'name' | 'items'>;
 

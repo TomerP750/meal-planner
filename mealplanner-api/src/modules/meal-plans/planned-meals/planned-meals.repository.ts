@@ -21,7 +21,7 @@ export class PlannedMealsRepository {
     mealId: string,
     mealPlanId: string,
     userId: string,
-  ): Promise<{ name: string | null } | null> {
+  ): Promise<{ name: string } | null> {
     return this.prisma.plannedMeal.findFirst({
       where: { id: mealId, mealPlanId, mealPlan: { userId } },
       select: { name: true },

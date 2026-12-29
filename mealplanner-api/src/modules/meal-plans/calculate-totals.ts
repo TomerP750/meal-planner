@@ -1,6 +1,6 @@
-import { Prisma } from '../../../../generated/prisma/client';
-import type { NutritionValues } from '../../meal-plans.schemas';
-import type { MealItem } from '../../meal-plans.types';
+import { Prisma } from '../../generated/prisma/client';
+import type { NutritionValues } from './meal-plans.schemas';
+import type { MealItem } from './meal-plans.types';
 
 const GRAMS_PER_NUTRITION_BASE = 100;
 
@@ -12,9 +12,7 @@ const ZERO_NUTRITION_VALUES: NutritionValues = {
 };
 
 // Nutrition is stored per 100 g or per unit, depending on the food.
-export function calculateMealItemNutritionValues(
-  mealItem: MealItem,
-): NutritionValues {
+export function calculateMealItemNutritionValues(mealItem: MealItem): NutritionValues {
   const servings =
     mealItem.measuredPer === 'PER_100G'
       ? mealItem.quantity / GRAMS_PER_NUTRITION_BASE

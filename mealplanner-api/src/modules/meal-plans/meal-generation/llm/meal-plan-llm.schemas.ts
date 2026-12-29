@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MealTime } from '../../../generated/prisma/client';
+import type { MealTime } from '../../../../generated/prisma/client';
 
 // Column PlannedMeal.name is VarChar(100).
 export const MEAL_NAME_MAX_LENGTH = 100;

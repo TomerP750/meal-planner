@@ -1,7 +1,4 @@
-import {
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 import { Prisma, type MealFeedback } from '../../../generated/prisma/client';
@@ -63,7 +60,7 @@ const storedMealPlan: MealPlanEntity = {
       ...lunch,
       id: '00000000-0000-4000-8000-000000000403',
       dayIndex: 2,
-      name: null,
+      name: 'Tuna pasta',
     },
   ],
   createdAt: new Date('2026-12-19T00:00:00.000Z'),
@@ -136,18 +133,6 @@ describe('MealFeedbackService', () => {
       expect(
         mockPlannedMealsRepository.findMealNameForUser,
       ).toHaveBeenCalledWith(MEAL_ID, MEAL_PLAN_ID, USER_ID);
-      expect(mockMealFeedbackRepository.upsert).not.toHaveBeenCalled();
-    });
-
-    it('should throw UnprocessableEntityException and save nothing when the meal has no name', async () => {
-      mockPlannedMealsRepository.findMealNameForUser.mockResolvedValue({
-        name: null,
-      });
-
-      await expect(service.rateMeal(likeRequest)).rejects.toThrow(
-        UnprocessableEntityException,
-      );
-
       expect(mockMealFeedbackRepository.upsert).not.toHaveBeenCalled();
     });
   });

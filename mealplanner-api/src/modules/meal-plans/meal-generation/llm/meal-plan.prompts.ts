@@ -5,19 +5,23 @@ import {
 } from '@mealplanner/shared';
 import type {
   CatalogFood,
-  DietType,
   MealTime,
   Prisma,
   VarietyStyle,
-} from '../../../generated/prisma/client';
-import type { LikedAndDislikedMeals } from '../meal-feedback/meal-feedback.service';
-import type { NutritionValues } from '../meal-plans.schemas';
-import type { GenerationSettings } from '../meal-plans.types';
+} from '../../../../generated/prisma/client';
+import type { LikedAndDislikedMeals } from '../../meal-feedback/meal-feedback.service';
+import type { NutritionValues } from '../../meal-plans.schemas';
+import type { GenerationSettings } from '../../meal-plans.types';
 
 export const MEAL_OPTIONS_PER_MEAL_TIME: Record<VarietyStyle, number> = {
   MEAL_PREP: 2,
   VARIETY: 4,
 };
+
+const WEEK_LIKED_MEALS_INSTRUCTION =
+  'When the foods and budget allow, include at most one of them per mealtime, where it fits the time of day. Make the other meals new.';
+const SWAP_LIKED_MEALS_INSTRUCTION =
+  'You may write one of them if it fits this mealtime.';
 
 export type MealPlanPromptData = {
   settings: GenerationSettings;
@@ -30,7 +34,7 @@ export type MealPlanPromptData = {
 
 export type SwapPromptData = Omit<MealPlanPromptData, 'mealNamesToAvoid'> & {
   mealTime: MealTime;
-  replacedMealName: string | null;
+  replacedMealName: string;
   replacedMealNutrition: NutritionValues;
 };
 
@@ -59,9 +63,12 @@ export function buildWeekPrompt(promptData: MealPlanPromptData): string {
   const {
     settings,
     foods,
+    favoriteFoodNames,
     mealNamesToAvoid = [],
     overBudgetWeeklyCost,
   } = promptData;
+  const { likedMealNames, dislikedMealNames } =
+    promptData.likedAndDislikedMeals;
   const mealTimes = mealTimesForDay(
     settings.mealsPerDay,
     settings.includeSnack,
@@ -73,18 +80,16 @@ export function buildWeekPrompt(promptData: MealPlanPromptData): string {
     fatG: settings.fatG / mealTimes.length,
   };
 
-  return [
-    `Write ${MEAL_OPTIONS_PER_MEAL_TIME[settings.varietyStyle]} different meals for each mealtime: ${mealTimes.join(', ')}.`,
-    `Each meal's share: ${describeNutrition(mealNutrition)}, about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
-    describeUserTaste(
-      promptData,
-      'When the foods and budget allow, include at most one of them per mealtime, where it fits the time of day. ' +
-        'Make the other meals new.',
-    ),
-    describeMealsToAvoid(mealNamesToAvoid),
-    describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
-    describeFoods(foods, settings.dietType),
-  ].join('\n');
+  return `Write ${MEAL_OPTIONS_PER_MEAL_TIME[settings.varietyStyle]} different meals for each mealtime: ${mealTimes.join(', ')}.
+Each meal's share: ${describeNutrition(mealNutrition)}, about ${calculateMealBudget(settings).toFixed(2)} ILS.
+${describeLikedMeals(likedMealNames, WEEK_LIKED_MEALS_INSTRUCTION)}
+${describeDislikedMeals(dislikedMealNames)}
+${describeFavoriteFoods(favoriteFoodNames)}
+${describeMealsToAvoid(mealNamesToAvoid)}
+${describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget)}
+Diet: ${settings.dietType}. Every listed food fits it.
+Foods (JSON):
+${JSON.stringify(foods.map(toPromptFood))}`;
 }
 
 // Regenerate only: without the old names, the same settings and foods tend to give the same meals.
@@ -101,42 +106,22 @@ export function buildSwapPrompt(promptData: SwapPromptData): string {
     mealTime,
     replacedMealName,
     replacedMealNutrition,
+    favoriteFoodNames,
     overBudgetWeeklyCost,
   } = promptData;
+  const { likedMealNames, dislikedMealNames } =
+    promptData.likedAndDislikedMeals;
 
-  return [
-    `Write 1 meal for ${mealTime}.`,
-    describeReplacedMeal(replacedMealName),
-    describeUserTaste(
-      promptData,
-      'You may write one of them if it fits this mealtime.',
-    ),
-    `Match the replaced meal's nutrition: ${describeNutrition(replacedMealNutrition)}. ` +
-      `It should cost about ${calculateMealBudget(settings).toFixed(2)} ILS.`,
-    describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget),
-    describeFoods(foods, settings.dietType),
-  ].join('\n');
-}
-
-function describeReplacedMeal(mealName: string | null): string {
-  if (!mealName) return '';
-  return `It replaces "${mealName}"; do not repeat it or a close variation of it.`;
-}
-
-function describeUserTaste(
-  promptData: MealPlanPromptData,
-  likedMealsInstruction: string,
-): string {
-  const { likedAndDislikedMeals, favoriteFoodNames } = promptData;
-
-  return [
-    describeLikedMeals(
-      likedAndDislikedMeals.likedMealNames,
-      likedMealsInstruction,
-    ),
-    describeDislikedMeals(likedAndDislikedMeals.dislikedMealNames),
-    describeFavoriteFoods(favoriteFoodNames),
-  ].join('\n');
+  return `Write 1 meal for ${mealTime}.
+It replaces "${replacedMealName}"; do not repeat it or a close variation of it.
+${describeLikedMeals(likedMealNames, SWAP_LIKED_MEALS_INSTRUCTION)}
+${describeDislikedMeals(dislikedMealNames)}
+${describeFavoriteFoods(favoriteFoodNames)}
+Match the replaced meal's nutrition: ${describeNutrition(replacedMealNutrition)}. It should cost about ${calculateMealBudget(settings).toFixed(2)} ILS.
+${describeBudgetOverrun(overBudgetWeeklyCost, settings.weeklyBudget)}
+Diet: ${settings.dietType}. Every listed food fits it.
+Foods (JSON):
+${JSON.stringify(foods.map(toPromptFood))}`;
 }
 
 function describeLikedMeals(mealNames: string[], instruction: string): string {
@@ -185,14 +170,6 @@ function describeBudgetOverrun(
     `Your last answer brought the week to ${weeklyCost.toFixed(2)} ILS, over the ${weeklyBudget.toFixed(2)} ILS budget. ` +
     'Make it cheaper: use cheaper foods, and less of the expensive ones.'
   );
-}
-
-function describeFoods(foods: CatalogFood[], dietType: DietType): string {
-  return [
-    `Diet: ${dietType}. Every listed food fits it.`,
-    'Foods (JSON):',
-    JSON.stringify(foods.map(toPromptFood)),
-  ].join('\n');
 }
 
 // Only the columns the model needs, so internal fields never reach the prompt.

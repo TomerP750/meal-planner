@@ -1,6 +1,5 @@
 import type { MealPlanDayDto, MealPlanDto, PlannedMealDto, PlannedMealItemDto } from "@mealplanner/shared";
 import { DIET_OPTIONS, VARIETY_OPTIONS } from "../../planner/shared/constants/optionLabels";
-import { MEAL_TIME_DISPLAY } from "../constants/mealTimeDisplay";
 import type { DashboardData, DashboardDay, DashboardMeal, DashboardMealItem } from "../types/dashboard";
 
 /**
@@ -27,9 +26,9 @@ function toDashboardMeal(meal: PlannedMealDto): DashboardMeal {
     return {
         id: meal.id,
         mealTime: meal.mealTime,
-        name: meal.name ?? MEAL_TIME_DISPLAY[meal.mealTime].label,
+        name: meal.name,
         isConsumed: meal.isConsumed,
-        rating: meal.name ? meal.rating : null,
+        rating: meal.rating,
         items: meal.items.map(toDashboardMealItem),
         totals: meal.totals,
         costInShekels: toShekels(meal.cost),

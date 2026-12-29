@@ -99,16 +99,14 @@ export function MealRow({
                     ))}
                     <span className="ml-1 text-sm font-medium text-muted-foreground">{formatShekels(meal.costInShekels)}</span>
                 </div>
-                {meal.rating && (
-                    <div className="mt-3">
-                        <MealRatingButtons
-                            mealName={meal.name}
-                            selectedRating={meal.rating}
-                            isDisabled={isDisabled}
-                            onRate={(rating) => onRate(meal.id, rating)}
-                        />
-                    </div>
-                )}
+                <div className="mt-3">
+                    <MealRatingButtons
+                        mealName={meal.name}
+                        selectedRating={meal.rating}
+                        isDisabled={isDisabled}
+                        onRate={(rating) => onRate(meal.id, rating)}
+                    />
+                </div>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-center">

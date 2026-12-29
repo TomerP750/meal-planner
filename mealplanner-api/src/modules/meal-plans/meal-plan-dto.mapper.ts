@@ -1,19 +1,23 @@
 import { addDaysToIsoDate } from '@mealplanner/shared';
-import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
+import type { PlannedMealItem } from '../../generated/prisma/client';
+import type { RatingsByMealName } from './meal-feedback/meal-feedback.service';
 import type {
   MealPlanEntity,
   PlannedMealEntity,
-} from '../meal-plans.repository';
+} from './meal-plans.repository';
 import {
   DAYS_PER_WEEK,
   type MealPlanDayDto,
   type MealPlanDto,
-} from '../meal-plans.schemas';
-import { toPlannedMealDto } from '../planned-meals/planned-meal-dto.mapper';
+  type PlannedMealDto,
+  type PlannedMealItemDto,
+} from './meal-plans.schemas';
 import {
+  calculateMealItemCost,
+  calculateMealItemNutritionValues,
   calculateMealsCost,
   sumNutritionValues,
-} from '../utils/calculations/calculate-totals';
+} from './calculate-totals';
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
 export function toMealPlanDto(
@@ -68,5 +72,41 @@ function toMealPlanDayDto({
     meals: mealDtos,
     totals: sumNutritionValues(mealDtos.map((meal) => meal.totals)),
     cost: calculateMealsCost(meals).toString(),
+  };
+}
+
+function toPlannedMealDto(
+  meal: PlannedMealEntity,
+  ratings: RatingsByMealName,
+): PlannedMealDto {
+  const items = meal.items.map(toPlannedMealItemDto);
+  return {
+    id: meal.id,
+    mealTime: meal.mealTime,
+    name: meal.name,
+    isConsumed: meal.isConsumed,
+    rating: ratings.get(meal.name) ?? 'NEUTRAL',
+    items,
+    totals: sumNutritionValues(items.map((item) => item.totals)),
+    cost: calculateMealsCost([meal]).toString(),
+  };
+}
+
+function toPlannedMealItemDto(item: PlannedMealItem): PlannedMealItemDto {
+  return {
+    id: item.id,
+    catalogFoodId: item.catalogFoodId,
+    name: item.name,
+    category: item.category,
+    measuredPer: item.measuredPer,
+    kcal: item.kcal,
+    proteinG: item.proteinG,
+    carbsG: item.carbsG,
+    fatG: item.fatG,
+    price: item.price.toString(),
+    priceQuantity: item.priceQuantity,
+    quantity: item.quantity,
+    totals: calculateMealItemNutritionValues(item),
+    cost: calculateMealItemCost(item).toString(),
   };
 }

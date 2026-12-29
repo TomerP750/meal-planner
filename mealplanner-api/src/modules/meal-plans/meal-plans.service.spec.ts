@@ -195,12 +195,6 @@ describe('MealPlansService', () => {
             dayIndex: 2,
             name: 'Lentil soup',
           },
-          {
-            ...lunch,
-            id: '00000000-0000-4000-8000-000000000404',
-            dayIndex: 3,
-            name: null,
-          },
         ],
       });
       mealFeedbackService.getRatingsForPlan.mockResolvedValue(
@@ -212,7 +206,7 @@ describe('MealPlansService', () => {
       const ratings = mealPlan?.days.flatMap((day) =>
         day.meals.map((meal) => meal.rating),
       );
-      expect(ratings).toEqual(['LIKE', 'LIKE', 'NEUTRAL', 'NEUTRAL']);
+      expect(ratings).toEqual(['LIKE', 'LIKE', 'NEUTRAL']);
     });
 
     it('should return a null plan, not an error, when the user has no plan for that week', async () => {

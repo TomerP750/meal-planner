@@ -107,12 +107,19 @@ Last updated: 2026-12-27
    in to a shared, ready-made account, so recruiters can skip the sign-up wizard.
    - [x] Seed: `prisma/seed-demo-user.ts` creates Demo User (`demo@example.com`) in every
      environment, with a random password nobody knows, and a sample week whose portions are
-     sized by `calculatePortions`. Not run yet.
+     sized by `resizeMealsToKcalTarget`. Not run yet.
    - [ ] Written, not yet tried in the running app: `POST api/auth/start-demo` (also copies the
      newest plan into the current week when it has none), 403 for account changes and deletion,
      the landing page button, and the LLM limit counted per IP address for demo visitors.
 5. [ ] **Automatic weekly generation (FR-12), after the MVP (decided 2026-12-27).** Scheduled job that generates next week's plan for users
    with `isAutoGenerateEnabled`. Depends on item 2. Never the first plan.
+6. [ ] **Macro split by percentages (idea noted 2026-12-29).** Today the user enters grams, and
+   the server sizes meals to calories only. Resizing a meal keeps its macro percentages, so:
+   - [ ] Prompt: tell the LLM the split to aim for (for example 50% carbs, 30% protein, 20% fat
+     of the calories), calculated from the saved targets.
+   - [ ] Web app: preset buttons above the daily targets that fill in the grams, still editable.
+     Only grams are saved, so no database or API change. The presets' percentages are still
+     open; record them in `PRD.md` once decided.
 
 ## Postponed
 

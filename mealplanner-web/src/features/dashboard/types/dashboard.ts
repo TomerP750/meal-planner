@@ -19,8 +19,7 @@ export type DashboardMeal = {
     mealTime: MealTime;
     name: string;
     isConsumed: boolean;
-    /** Null for a meal without a name, which can't be rated. */
-    rating: MealRating | null;
+    rating: MealRating;
     items: DashboardMealItem[];
     totals: NutritionValues;
     costInShekels: number;
