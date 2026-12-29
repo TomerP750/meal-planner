@@ -46,8 +46,13 @@ export class PlannerSettingsService {
    * needs the exact Decimal budget and the avoided and favorite food ids. Never return it from a route.
    * @throws NotFoundException when the user has no settings.
    */
-  findForPlanning(userId: string): Promise<PlannerSettingsEntity> {
-    return this.findByUserIdOrThrow(userId);
+  async findByUserIdOrThrow(userId: string): Promise<PlannerSettingsEntity> {
+    const plannerSettings =
+      await this.plannerSettingsRepository.findByUserId(userId);
+    if (!plannerSettings) {
+      throw new NotFoundException('Planner settings not found');
+    }
+    return plannerSettings;
   }
 
   /**
@@ -130,17 +135,6 @@ export class PlannerSettingsService {
         ...suggestMacros(maintenanceKcal, measurements.weightKg),
       },
     };
-  }
-
-  private async findByUserIdOrThrow(
-    userId: string,
-  ): Promise<PlannerSettingsEntity> {
-    const plannerSettings =
-      await this.plannerSettingsRepository.findByUserId(userId);
-    if (!plannerSettings) {
-      throw new NotFoundException('Planner settings not found');
-    }
-    return plannerSettings;
   }
 }
 

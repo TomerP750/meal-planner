@@ -1,6 +1,5 @@
-import { Prisma } from '../../generated/prisma/client';
-import type { NutritionValues } from './meal-plans.schemas';
-import type { MealItem } from './meal-plans.types';
+import type { NutritionValues } from '../meal-plans.schemas';
+import type { MealItem } from '../meal-plans.types';
 
 const GRAMS_PER_NUTRITION_BASE = 100;
 
@@ -12,7 +11,9 @@ const ZERO_NUTRITION_VALUES: NutritionValues = {
 };
 
 // Nutrition is stored per 100 g or per unit, depending on the food.
-export function calculateMealItemNutritionValues(mealItem: MealItem): NutritionValues {
+export function calculateMealItemNutritionValues(
+  mealItem: MealItem,
+): NutritionValues {
   const servings =
     mealItem.measuredPer === 'PER_100G'
       ? mealItem.quantity / GRAMS_PER_NUTRITION_BASE
@@ -23,6 +24,12 @@ export function calculateMealItemNutritionValues(mealItem: MealItem): NutritionV
     carbsG: mealItem.carbsG * servings,
     fatG: mealItem.fatG * servings,
   };
+}
+
+export function calculateMealNutritionValues(meal: {
+  items: MealItem[];
+}): NutritionValues {
+  return sumNutritionValues(meal.items.map(calculateMealItemNutritionValues));
 }
 
 export function sumNutritionValues(
@@ -38,26 +45,4 @@ export function sumNutritionValues(
     ZERO_NUTRITION_VALUES,
   );
   return totalNutritionValues;
-}
-
-export function calculateMealNutritionValues(meal: {
-  items: MealItem[];
-}): NutritionValues {
-  return sumNutritionValues(meal.items.map(calculateMealItemNutritionValues));
-}
-
-export function calculateMealItemCost(mealItem: MealItem): Prisma.Decimal {
-  return mealItem.price.mul(mealItem.quantity).div(mealItem.priceQuantity);
-}
-
-export function calculateMealsCost(
-  meals: { items: MealItem[] }[],
-): Prisma.Decimal {
-  const allMealItems = meals.flatMap((meal) => meal.items);
-  const totalMealsCost = allMealItems.reduce(
-    (currentTotalCost, nextMealItem) =>
-      currentTotalCost.add(calculateMealItemCost(nextMealItem)),
-    new Prisma.Decimal(0),
-  );
-  return totalMealsCost;
 }

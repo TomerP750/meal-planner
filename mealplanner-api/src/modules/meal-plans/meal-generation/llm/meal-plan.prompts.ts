@@ -9,7 +9,7 @@ import type {
   Prisma,
   VarietyStyle,
 } from '../../../../generated/prisma/client';
-import type { LikedAndDislikedMeals } from '../../meal-feedback/meal-feedback.service';
+import type { MealPreferences } from '../../meal-feedback/meal-feedback.service';
 import type { NutritionValues } from '../../meal-plans.schemas';
 import type { GenerationSettings } from '../../meal-plans.types';
 
@@ -26,7 +26,7 @@ const SWAP_LIKED_MEALS_INSTRUCTION =
 export type MealPlanPromptData = {
   settings: GenerationSettings;
   foods: CatalogFood[];
-  likedAndDislikedMeals: LikedAndDislikedMeals;
+  mealPreferences: MealPreferences;
   favoriteFoodNames: string[];
   mealNamesToAvoid?: string[];
   overBudgetWeeklyCost?: Prisma.Decimal;
@@ -67,8 +67,7 @@ export function buildWeekPrompt(promptData: MealPlanPromptData): string {
     mealNamesToAvoid = [],
     overBudgetWeeklyCost,
   } = promptData;
-  const { likedMealNames, dislikedMealNames } =
-    promptData.likedAndDislikedMeals;
+  const { likedMealNames, dislikedMealNames } = promptData.mealPreferences;
   const mealTimes = mealTimesForDay(
     settings.mealsPerDay,
     settings.includeSnack,
@@ -109,8 +108,7 @@ export function buildSwapPrompt(promptData: SwapPromptData): string {
     favoriteFoodNames,
     overBudgetWeeklyCost,
   } = promptData;
-  const { likedMealNames, dislikedMealNames } =
-    promptData.likedAndDislikedMeals;
+  const { likedMealNames, dislikedMealNames } = promptData.mealPreferences;
 
   return `Write 1 meal for ${mealTime}.
 It replaces "${replacedMealName}"; do not repeat it or a close variation of it.

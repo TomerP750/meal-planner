@@ -338,11 +338,11 @@ describe('MealGenerationService', () => {
     >
   >;
   let plannerSettingsService: Mocked<
-    Pick<PlannerSettingsService, 'findForPlanning'>
+    Pick<PlannerSettingsService, 'findByUserIdOrThrow'>
   >;
-  let foodsService: Mocked<Pick<FoodsService, 'listAllowedForPlanning'>>;
+  let foodsService: Mocked<Pick<FoodsService, 'listAllowedFoods'>>;
   let mealFeedbackService: Mocked<
-    Pick<MealFeedbackService, 'getLikedAndDislikedMeals' | 'getRatingsForPlan'>
+    Pick<MealFeedbackService, 'getMealPreferences' | 'getRatingsForPlan'>
   >;
 
   beforeEach(async () => {
@@ -355,14 +355,13 @@ describe('MealGenerationService', () => {
       replaceMeal: vi.fn<MealPlansRepository['replaceMeal']>(),
     };
     plannerSettingsService = {
-      findForPlanning: vi.fn<PlannerSettingsService['findForPlanning']>(),
+      findByUserIdOrThrow: vi.fn<PlannerSettingsService['findByUserIdOrThrow']>(),
     };
     foodsService = {
-      listAllowedForPlanning: vi.fn<FoodsService['listAllowedForPlanning']>(),
+      listAllowedFoods: vi.fn<FoodsService['listAllowedFoods']>(),
     };
     mealFeedbackService = {
-      getLikedAndDislikedMeals:
-        vi.fn<MealFeedbackService['getLikedAndDislikedMeals']>(),
+      getMealPreferences: vi.fn<MealFeedbackService['getMealPreferences']>(),
       getRatingsForPlan: vi.fn<MealFeedbackService['getRatingsForPlan']>(),
     };
 
@@ -372,11 +371,11 @@ describe('MealGenerationService', () => {
     mealPlansRepository.create.mockResolvedValue(existingMealPlan);
     mealPlansRepository.replaceMeals.mockResolvedValue(existingMealPlan);
     mealPlansRepository.replaceMeal.mockResolvedValue(existingMealPlan);
-    plannerSettingsService.findForPlanning.mockResolvedValue(
+    plannerSettingsService.findByUserIdOrThrow.mockResolvedValue(
       storedPlannerSettings,
     );
-    foodsService.listAllowedForPlanning.mockResolvedValue(allowedFoods);
-    mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
+    foodsService.listAllowedFoods.mockResolvedValue(allowedFoods);
+    mealFeedbackService.getMealPreferences.mockResolvedValue({
       likedMealNames: [],
       dislikedMealNames: [],
     });
@@ -485,7 +484,7 @@ describe('MealGenerationService', () => {
     });
 
     it('should tell the LLM which meals the user likes and dislikes when they rated some', async () => {
-      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
         likedMealNames: ['Tuna pasta'],
         dislikedMealNames: ['Lentil soup'],
       });
@@ -493,7 +492,7 @@ describe('MealGenerationService', () => {
 
       await service.generatePlan(USER_ID, WEEK_START_DATE);
 
-      expect(mealFeedbackService.getLikedAndDislikedMeals).toHaveBeenCalledWith(
+      expect(mealFeedbackService.getMealPreferences).toHaveBeenCalledWith(
         USER_ID,
       );
       expect(fakeModel.lastCall?.lastUserMessage).toContain(
@@ -518,11 +517,11 @@ describe('MealGenerationService', () => {
     });
 
     it('should tell the LLM only the favorite foods it is offered when the user has favorites', async () => {
-      plannerSettingsService.findForPlanning.mockResolvedValue({
+      plannerSettingsService.findByUserIdOrThrow.mockResolvedValue({
         ...storedPlannerSettings,
         favoriteCatalogFoods: [{ id: CHICKEN_ID }, { id: EGGS_ID }],
       });
-      foodsService.listAllowedForPlanning.mockResolvedValue([
+      foodsService.listAllowedFoods.mockResolvedValue([
         chicken,
         rice,
         oats,
@@ -648,7 +647,7 @@ describe('MealGenerationService', () => {
     // With a 100 ILS budget, validMealTemplates' week costs about 183 ILS and cheapMealTemplates' about 27 ILS.
     describe('weekly budget', () => {
       beforeEach(() => {
-        plannerSettingsService.findForPlanning.mockResolvedValue({
+        plannerSettingsService.findByUserIdOrThrow.mockResolvedValue({
           ...storedPlannerSettings,
           weeklyBudget: new Prisma.Decimal('100'),
         });
@@ -721,7 +720,7 @@ describe('MealGenerationService', () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(
         savedMealPlanWithMeals,
       );
-      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
         likedMealNames: ['Old chicken wrap', 'Tuna pasta'],
         dislikedMealNames: [],
       });
@@ -931,7 +930,7 @@ describe('MealGenerationService', () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(
         savedMealPlanWithMeals,
       );
-      mealFeedbackService.getLikedAndDislikedMeals.mockResolvedValue({
+      mealFeedbackService.getMealPreferences.mockResolvedValue({
         likedMealNames: ['Old oatmeal bowl', 'Tuna pasta'],
         dislikedMealNames: ['Lentil soup'],
       });
@@ -951,7 +950,7 @@ describe('MealGenerationService', () => {
       mealPlansRepository.findByIdForUser.mockResolvedValue(
         savedMealPlanWithMeals,
       );
-      plannerSettingsService.findForPlanning.mockResolvedValue({
+      plannerSettingsService.findByUserIdOrThrow.mockResolvedValue({
         ...storedPlannerSettings,
         favoriteCatalogFoods: [{ id: RICE_ID }],
       });
@@ -974,7 +973,7 @@ describe('MealGenerationService', () => {
           ...savedMealPlanWithMeals,
           dietType: planDiet,
         });
-        plannerSettingsService.findForPlanning.mockResolvedValue({
+        plannerSettingsService.findByUserIdOrThrow.mockResolvedValue({
           ...storedPlannerSettings,
           dietType: currentDiet,
         });
@@ -982,7 +981,7 @@ describe('MealGenerationService', () => {
 
         await service.swapMeal(mealRef(UNEATEN_LUNCH_ID));
 
-        expect(foodsService.listAllowedForPlanning).toHaveBeenCalledWith(
+        expect(foodsService.listAllowedFoods).toHaveBeenCalledWith(
           expect.objectContaining({ dietTypes: [currentDiet, planDiet] }),
         );
       },

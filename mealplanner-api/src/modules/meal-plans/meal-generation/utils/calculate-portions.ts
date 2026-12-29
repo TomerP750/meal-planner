@@ -3,7 +3,7 @@ import type { CatalogFood } from '../../../../generated/prisma/client';
 import type { GeneratedMeal } from '../llm/meal-plan-llm.schemas';
 import { toMealItem } from './meal-item.mapper';
 import type { GenerationSettings, ResizedMeal } from '../../meal-plans.types';
-import { calculateMealNutritionValues } from '../../calculate-totals';
+import { calculateMealNutritionValues } from '../../utils/calculate-nutrition';
 
 export function calculateMealKcalTarget(settings: GenerationSettings): number {
   return (

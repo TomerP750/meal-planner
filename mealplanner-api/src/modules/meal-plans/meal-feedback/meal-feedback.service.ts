@@ -11,7 +11,7 @@ const PLANNED_MEAL_NOT_FOUND_MESSAGE = 'Meal not found';
 const MAX_MEALS_PER_RATING_IN_PROMPT = 30;
 
 export type RatingsByMealName = Map<string, MealRating>;
-export type LikedAndDislikedMeals = {
+export type MealPreferences = {
   likedMealNames: string[];
   dislikedMealNames: string[];
 };
@@ -35,9 +35,7 @@ export class MealFeedbackService {
   }
 
   /** The user's most recent likes and dislikes, for the LLM prompts. */
-  async getLikedAndDislikedMeals(
-    userId: string,
-  ): Promise<LikedAndDislikedMeals> {
+  async getMealPreferences(userId: string): Promise<MealPreferences> {
     const [likedMealNames, dislikedMealNames] = await Promise.all([
       this.mealFeedbackRepository.findRecentMealNames(
         userId,

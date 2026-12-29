@@ -1,7 +1,7 @@
 import { AiService } from '@nestjs/ai';
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
-import { calculateMealsCost } from '../calculate-totals';
+import { calculateMealsCost } from '../utils/calculate-cost';
 import { listMealNames } from '../meal-feedback/list-meal-names';
 import type {
   MealPlanEntity,

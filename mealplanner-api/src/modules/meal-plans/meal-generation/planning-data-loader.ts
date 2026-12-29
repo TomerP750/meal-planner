@@ -5,7 +5,7 @@ import type { PlannerSettingsEntity } from '../../planner-settings/planner-setti
 import { PlannerSettingsService } from '../../planner-settings/planner-settings.service';
 import {
   MealFeedbackService,
-  type LikedAndDislikedMeals,
+  type MealPreferences,
 } from '../meal-feedback/meal-feedback.service';
 import type { MealPlanPromptData } from './llm/meal-plan.prompts';
 
@@ -26,25 +26,23 @@ export class PlanningDataLoader {
     mealNamesToAvoid: string[],
     planDietType?: DietType,
   ): Promise<MealPlanPromptData> {
-    const settings = await this.plannerSettingsService.findForPlanning(userId);
+    const settings =
+      await this.plannerSettingsService.findByUserIdOrThrow(userId);
     const dietTypes = planDietType
       ? [settings.dietType, planDietType]
       : [settings.dietType];
-    const foods = await this.foodsService.listAllowedForPlanning({
+    const foods = await this.foodsService.listAllowedFoods({
       dietTypes,
       avoidedAllergens: settings.avoidedAllergens,
       avoidedCatalogFoodIds: settings.avoidedCatalogFoods.map(({ id }) => id),
     });
     assertFoodsCanMakeMeals(foods);
-    const likedAndDislikedMeals =
-      await this.mealFeedbackService.getLikedAndDislikedMeals(userId);
+    const mealPreferences =
+      await this.mealFeedbackService.getMealPreferences(userId);
     return {
       settings,
       foods,
-      likedAndDislikedMeals: withoutLikedMeals(
-        likedAndDislikedMeals,
-        mealNamesToAvoid,
-      ),
+      mealPreferences: withoutLikedMeals(mealPreferences, mealNamesToAvoid),
       favoriteFoodNames: listFavoriteFoodNames(foods, settings),
       mealNamesToAvoid,
     };
@@ -61,9 +59,9 @@ function assertFoodsCanMakeMeals(foods: CatalogFood[]): void {
 
 // A like for a meal already in the plan would contradict asking for different meals.
 function withoutLikedMeals(
-  { likedMealNames, dislikedMealNames }: LikedAndDislikedMeals,
+  { likedMealNames, dislikedMealNames }: MealPreferences,
   mealNames: string[],
-): LikedAndDislikedMeals {
+): MealPreferences {
   return {
     likedMealNames: likedMealNames.filter(
       (likedMealName) => !mealNames.includes(likedMealName),

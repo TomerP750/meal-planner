@@ -5,7 +5,7 @@ import {
   type MealPlanEntity,
 } from './meal-plans.repository';
 import type { MealPlanByWeekDto, MealPlanDto } from './meal-plans.schemas';
-import { toMealPlanDto } from './meal-plan-dto.mapper';
+import { toMealPlanDto } from './utils/meal-plan-dto.mapper';
 import { buildPlanCopy } from './meal-generation/utils/meal-plan-builder';
 
 const MEAL_PLAN_NOT_FOUND_MESSAGE = 'Meal plan not found';

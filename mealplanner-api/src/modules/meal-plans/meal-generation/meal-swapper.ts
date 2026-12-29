@@ -8,10 +8,8 @@ import type {
 } from '../meal-plans.repository';
 import type { ReplaceMealData } from '../meal-plans.types';
 import { resizeMealsToKcalTarget } from './utils/calculate-portions';
-import {
-  calculateMealNutritionValues,
-  calculateMealsCost,
-} from '../calculate-totals';
+import { calculateMealsCost } from '../utils/calculate-cost';
+import { calculateMealNutritionValues } from '../utils/calculate-nutrition';
 import type { SwapPromptData } from './llm/meal-plan.prompts';
 import { PlanningDataLoader } from './planning-data-loader';
 import { MAX_ATTEMPTS, requestNewMeal } from './llm/request-meals';

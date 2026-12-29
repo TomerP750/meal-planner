@@ -20,7 +20,7 @@ export class FoodsService {
    * The catalog foods a plan may use (PRD FR-5): they fit the diet, contain no avoided
    * allergen and are not avoided by name. Full rows, for server-side planning.
    */
-  listAllowedForPlanning(filter: AllowedFoodsFilter): Promise<CatalogFood[]> {
+  listAllowedFoods(filter: AllowedFoodsFilter): Promise<CatalogFood[]> {
     return this.foodsRepository.findAllowed(filter);
   }
 

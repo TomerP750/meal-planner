@@ -1,23 +1,22 @@
 import { addDaysToIsoDate } from '@mealplanner/shared';
-import type { PlannedMealItem } from '../../generated/prisma/client';
-import type { RatingsByMealName } from './meal-feedback/meal-feedback.service';
+import type { PlannedMealItem } from '../../../generated/prisma/client';
+import type { RatingsByMealName } from '../meal-feedback/meal-feedback.service';
 import type {
   MealPlanEntity,
   PlannedMealEntity,
-} from './meal-plans.repository';
+} from '../meal-plans.repository';
 import {
   DAYS_PER_WEEK,
   type MealPlanDayDto,
   type MealPlanDto,
   type PlannedMealDto,
   type PlannedMealItemDto,
-} from './meal-plans.schemas';
+} from '../meal-plans.schemas';
+import { calculateMealItemCost, calculateMealsCost } from './calculate-cost';
 import {
-  calculateMealItemCost,
   calculateMealItemNutritionValues,
-  calculateMealsCost,
   sumNutritionValues,
-} from './calculate-totals';
+} from './calculate-nutrition';
 
 /** The whole plan, grouped into its 7 days, with totals and costs calculated from the item snapshots. */
 export function toMealPlanDto(
