@@ -29,10 +29,7 @@ export class WeekGenerator {
   ) {}
 
   /** Creates a week and checks its cost. While it is over budget, tries again. Only regenerate has an old plan. */
-  async generateWeekPlan(
-    userId: string,
-    oldPlan?: MealPlanEntity,
-  ): Promise<WeekPlanData> {
+  async generateWeekPlan(userId: string, oldPlan?: MealPlanEntity,): Promise<WeekPlanData> {
     
     const eatenMeals: PlannedMealEntity[] = oldPlan
       ? oldPlan.plannedMeals.filter(({ isConsumed }) => isConsumed)
