@@ -6,7 +6,6 @@ import {
 } from '@nestjs/authentication';
 import { RedisService } from '../../../infrastructure/redis/redis.service';
 import { REFRESH_TOKEN_FAMILY_LIFETIME_MS } from '../auth.constants';
-import { MARK_REFRESH_TOKEN_USED_SCRIPT } from './scripts/mark-refresh-token-used.script';
 
 const REVOKED_FLAG = '1';
 
@@ -98,13 +97,18 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
   }
 
   async markRefreshTokenUsed(tokenId: string, at: Date): Promise<boolean> {
-    const isMarkedByThisCall = await this.redis.eval(
-      MARK_REFRESH_TOKEN_USED_SCRIPT,
-      1,
-      this.buildRefreshTokenKey(tokenId),
+    const refreshTokenKey = this.buildRefreshTokenKey(tokenId);
+    const isTokenStored = (await this.redis.exists(refreshTokenKey)) === 1;
+    if (!isTokenStored) {
+      return false;
+    }
+    // HSETNX is atomic: of two requests with the same token, only one sets usedAt.
+    const fieldsSetCount = await this.redis.hsetnx(
+      refreshTokenKey,
+      'usedAt',
       at.getTime(),
     );
-    return isMarkedByThisCall === 1;
+    return fieldsSetCount === 1;
   }
 
   /**

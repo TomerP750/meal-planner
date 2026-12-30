@@ -60,7 +60,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 
 **Authentication and security**
 - Short-lived JWT access tokens (15 min) kept in memory in the browser, plus rotating refresh tokens in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/auth`.
-- Refresh tokens live in **Redis** through a custom store. An atomic **Lua script** marks a token as used, so if a stolen token is replayed, only one request wins and the whole sign-in family is revoked. Redis `MULTI` transactions keep multi-key writes all-or-nothing. Only a SHA-256 hash of each token is stored.
+- Refresh tokens live in **Redis** through a custom store. An atomic **`HSETNX`** marks a token as used, so if a stolen token is replayed, only one request wins and the whole sign-in family is revoked. Redis `MULTI` transactions keep multi-key writes all-or-nothing. Only a SHA-256 hash of each token is stored.
 - When the access token expires, the web app refreshes it and retries the failed request once. Requests that fail together share one refresh, because using a refresh token twice would revoke the session.
 - Sign-out ends one device; other devices stay signed in.
 - No account enumeration: wrong password and unknown email answer the same 401 (with a dummy hash check, so timing matches too), sign-out always answers 204, and another user's plan answers 404, not 403.
