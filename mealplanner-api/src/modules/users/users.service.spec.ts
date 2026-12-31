@@ -51,13 +51,14 @@ const avatarImage = Buffer.from(PNG_SIGNATURE);
 
 describe('UsersService', () => {
   let service: UsersService;
-  let mockAvatarsDisk: Mocked<Pick<StorageDisk, 'put' | 'url'>>;
+  let mockAvatarsDisk: Mocked<Pick<StorageDisk, 'put' | 'url' | 'delete'>>;
   let usersRepository: Mocked<
     Pick<
       UsersRepository,
       | 'findById'
       | 'findByIdWithPassword'
       | 'update'
+      | 'updateAvatarUrl'
       | 'updatePassword'
       | 'delete'
     >
@@ -77,6 +78,9 @@ describe('UsersService', () => {
           passwordHash: STORED_PASSWORD_HASH,
         } as User),
       update: vi.fn<UsersRepository['update']>().mockResolvedValue(storedUser),
+      updateAvatarUrl: vi
+        .fn<UsersRepository['updateAvatarUrl']>()
+        .mockResolvedValue(storedUser),
       updatePassword: vi
         .fn<UsersRepository['updatePassword']>()
         .mockResolvedValue(undefined),
@@ -100,6 +104,7 @@ describe('UsersService', () => {
         contentType: AVATAR_CONTENT_TYPE,
       }),
       url: vi.fn<StorageDisk['url']>().mockReturnValue(AVATAR_PUBLIC_URL),
+      delete: vi.fn<StorageDisk['delete']>().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -171,7 +176,6 @@ describe('UsersService', () => {
       firstName: 'New',
       lastName: 'Name',
       email: 'new@test.com',
-      avatarUrl: null,
     };
 
     it('should save the changes when the user is not the demo user', async () => {
@@ -219,18 +223,18 @@ describe('UsersService', () => {
 
     it('should save a versioned public link and return the updated user when the upload succeeds', async () => {
       const savedAvatarUrl = `${AVATAR_PUBLIC_URL}?v=1`;
-      usersRepository.update.mockResolvedValue({
+      usersRepository.updateAvatarUrl.mockResolvedValue({
         ...storedUser,
         avatarUrl: savedAvatarUrl,
       });
 
       const updatedUser = await uploadAvatar();
 
-      const [updatedUserId, savedChanges] =
-        usersRepository.update.mock.calls[0];
+      const [updatedUserId, avatarUrl] =
+        usersRepository.updateAvatarUrl.mock.calls[0];
       expect(updatedUserId).toBe(USER_ID);
-      expect(savedChanges.avatarUrl).toMatch(/\?v=\d+$/);
-      expect(savedChanges.avatarUrl?.startsWith(AVATAR_PUBLIC_URL)).toBe(true);
+      expect(avatarUrl).toMatch(/\?v=\d+$/);
+      expect(avatarUrl.startsWith(AVATAR_PUBLIC_URL)).toBe(true);
       expect(updatedUser).toEqual({
         ...expectedUserDto,
         avatarUrl: savedAvatarUrl,
@@ -256,7 +260,7 @@ describe('UsersService', () => {
       mockAvatarsDisk.put.mockRejectedValue(storageError);
 
       await expect(uploadAvatar()).rejects.toThrow(storageError);
-      expect(usersRepository.update).not.toHaveBeenCalled();
+      expect(usersRepository.updateAvatarUrl).not.toHaveBeenCalled();
     });
   });
 
@@ -266,6 +270,25 @@ describe('UsersService', () => {
 
       await expect(service.deleteAccount(USER_ID)).rejects.toThrow(
         ForbiddenException,
+      );
+      expect(mockAvatarsDisk.delete).not.toHaveBeenCalled();
+      expect(usersRepository.delete).not.toHaveBeenCalled();
+      expect(tokenService.revokeAll).not.toHaveBeenCalled();
+    });
+
+    it('should delete the photo and the account when the user is not the demo user', async () => {
+      await service.deleteAccount(USER_ID);
+
+      expect(mockAvatarsDisk.delete).toHaveBeenCalledWith(USER_ID);
+      expect(usersRepository.delete).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it('should keep the account and every session when deleting the photo fails', async () => {
+      const storageError = new Error('Storage is down');
+      mockAvatarsDisk.delete.mockRejectedValue(storageError);
+
+      await expect(service.deleteAccount(USER_ID)).rejects.toThrow(
+        storageError,
       );
       expect(usersRepository.delete).not.toHaveBeenCalled();
       expect(tokenService.revokeAll).not.toHaveBeenCalled();

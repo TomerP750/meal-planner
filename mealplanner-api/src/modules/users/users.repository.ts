@@ -96,6 +96,14 @@ export class UsersRepository {
     });
   }
 
+  updateAvatarUrl(userId: string, avatarUrl: string): Promise<UserEntity> {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl },
+      omit: { passwordHash: true },
+    });
+  }
+
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
     await this.prisma.user.update({
       where: { id: userId },

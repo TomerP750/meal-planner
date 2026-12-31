@@ -62,7 +62,9 @@ export class UsersService {
     await this.avatarsDisk.put(userId, image, { contentType });
 
     const avatarUrl = `${this.avatarsDisk.url(userId)}?v=${Date.now()}`;
-    return toUserDto(await this.usersRepository.update(userId, { avatarUrl }));
+    return toUserDto(
+      await this.usersRepository.updateAvatarUrl(userId, avatarUrl),
+    );
   }
 
 
@@ -91,9 +93,11 @@ export class UsersService {
     await this.tokenService.revokeAll(userId);
   }
 
-  /** Signs the user out everywhere and deletes the account with its data. 403 for the demo user. */
+  /** Deletes the account with its photo and data, and signs the user out everywhere. 403 for the demo user. */
   async deleteAccount(userId: string): Promise<void> {
     await this.assertNotDemoUser(userId);
+    // First: if it fails, the account still exists and the user can try again.
+    await this.avatarsDisk.delete(userId);
     await this.tokenService.revokeAll(userId);
     await this.usersRepository.delete(userId);
   }
