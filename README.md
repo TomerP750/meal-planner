@@ -66,6 +66,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 - No account enumeration: wrong password and unknown email answer the same 401 (with a dummy hash check, so timing matches too), sign-out always answers 204, and another user's plan answers 404, not 403.
 - Three rate limiters: per IP, per email + IP on sign-in and sign-up, and per user on the routes that call the paid LLM (`@LlmRateLimit()`, 2 requests per hour per route).
 - Passwords are hashed; repository reads omit `passwordHash` by default.
+- Profile photos: up to 2 MB, and the server reads the type from the file's first bytes instead of trusting the browser. Each user has one file, so a new photo replaces the old one, and deleting the account deletes it.
 
 **Architecture**
 - npm workspaces monorepo: `mealplanner-api` (NestJS), `mealplanner-web` (React), and **`@mealplanner/shared`**, one set of Zod schemas and types that both the API boundary and the web forms validate with.
@@ -83,9 +84,9 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 
 **Testing**
 - End-to-end tests (Supertest) against real Postgres and Redis: cookie flags, refresh rotation, token reuse revoking the whole sign-in, per-device sign-out, 429 after repeated failed sign-ins, and the raw token never reaching Redis.
-- 91 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
+- 110 unit tests on Vitest (Nest 12 ships only as ES modules), for services, controllers, schemas and the calorie formula, checked against the reference values in the spec.
 - The LLM is tested with `@nestjs/ai`'s fake model: no network, no API key. The tests queue its answers and check the prompts it received, so they cover rounding, portion limits, the week rotation, the budget retry and the 422, regenerate keeping eaten meals, and swap sizing.
-- The end-to-end tests run on Vitest too, with their own database. They refuse to start on any database whose name doesn't end in `_test`, and use a fake OpenAI key.
+- The end-to-end tests run on Vitest too, with their own database. They refuse to start on any database whose name doesn't end in `_test`, and use fake OpenAI and Supabase keys.
 
 ## Tech stack
 
@@ -95,6 +96,7 @@ The full spec is in [`PRD.md`](PRD.md), and what's built and left is tracked in 
 | Backend | NestJS, TypeScript, Zod validation, JWT auth, `@nestjs/throttler` |
 | LLM | OpenAI GPT-6 Luna through `@nestjs/ai` and `@ai-sdk/openai`, structured output with per-request Zod schemas |
 | Data | PostgreSQL via Prisma 7, Redis (ioredis) for refresh tokens |
+| File storage | Supabase Storage for profile photos, through `@nestjs/storage` and its S3-compatible API |
 | Shared | `@mealplanner/shared`: Zod schemas, DTO types, pure nutrition helpers |
 | Testing | Vitest (unit and e2e), `@nestjs/ai` fake model, Supertest |
 
@@ -125,7 +127,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Area | Routes |
 | --- | --- |
 | Auth | `POST auth/sign-up`, `auth/sign-in`, `auth/refresh`, `auth/sign-out` (public) |
-| Account | `GET` / `PATCH` / `DELETE users/me`, `POST users/me/password` |
+| Account | `GET` / `PATCH` / `DELETE users/me`, `POST users/me/password`, `POST users/me/avatar` (form-data field `avatar`, JPG or PNG up to 2 MB) |
 | Body measurements | `GET` / `PATCH body-measurements` |
 | Planner settings | `GET` / `PATCH planner/settings`, `POST` / `DELETE planner/settings/favorite-foods/:catalogFoodId`, `POST planner/settings/estimate-targets` (public) |
 | Food catalog | `GET planner/foods/catalog` (public, optional diet filter) |
@@ -139,6 +141,7 @@ All routes are under `/api` and need a signed-in user unless marked public.
 | Product spec, data model, architecture | ✅ Done |
 | Auth: sign-up, sign-in, refresh rotation, sign-out | ✅ API, web and e2e tests |
 | Account, body measurements, planner settings | ✅ API and settings screens |
+| Profile photo upload | ✅ API, web and unit tests |
 | Sign-up wizard (account → body → goal → eating style → foods to avoid → budget) | ✅ Connected to the API |
 | Calorie and macro estimate | ✅ API and wizard |
 | Food catalog (40 seeded foods with allergens, diet types, prices) | ✅ |
@@ -180,6 +183,7 @@ Then open **http://localhost:5173** and sign in with the demo account **`userOne
 - Starts Postgres, Redis, the API (port 3000) and the web app (port 5173). Postgres and Redis are reachable only by the API, so nothing clashes with databases you already run.
 - On every start the API applies migrations and seeds the food catalog and the demo account (both safe to rerun).
 - `OPENAI_API_KEY` is required: without it, Compose stops with a message saying so. Everything else has demo-only defaults, which the same root `.env` can override (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET`).
+- Uploading a profile photo and deleting an account need real Supabase settings in that `.env`: the four `SUPABASE_BUCKET_…` variables and `AVATARS_PUBLIC_URL` from the table below. Everything else works without them.
 - `docker compose down` stops it; `docker compose down -v` also deletes the data.
 
 ## Running locally
@@ -204,7 +208,14 @@ The API reads `mealplanner-api/.env.development` (and `.env.test` for tests), va
 | `JWT_SECRET` | at least 32 characters (`openssl rand -base64 32`) |
 | `WEB_ORIGIN` | `http://localhost:5173` (default) |
 | `OPENAI_API_KEY` | your OpenAI API key, for generate, regenerate and swap (required at startup; never logged) |
+| `SUPABASE_BUCKET_ENDPOINT` | `https://<project-ref>.storage.supabase.co/storage/v1/s3` |
+| `SUPABASE_BUCKET_REGION` | `eu-west-1` (your Supabase project's region) |
+| `SUPABASE_BUCKET_ACCESS_KEY_ID` | from an S3 access key created in Supabase's Storage settings |
+| `SUPABASE_BUCKET_SECRET_ACCESS_KEY` | from the same access key (never logged) |
+| `AVATARS_PUBLIC_URL` | `https://<project-ref>.supabase.co/storage/v1/object/public/avatars` |
 | `PORT` | `3000` (default) |
+
+All five Supabase settings are required at startup. The bucket must be named `avatars` and be public, with a 2 MB file limit and only `image/jpeg` and `image/png` allowed.
 
 Tests: `npm run test -w mealplanner-api` (unit, Vitest, no database or API key needed) and `npm run test:e2e -w mealplanner-api` (needs the test database and Redis; run `npm run migrate:test -w mealplanner-api` first, and after every new migration).
 
@@ -215,7 +226,6 @@ Ideas parked outside the MVP on purpose:
 - My Recipes: your own recipes, for users who plan without a budget.
 - Grocery list with "in cart" ticks.
 - Feedback on a finished week's plan.
-- Avatar upload.
 
 ## Disclaimer
 

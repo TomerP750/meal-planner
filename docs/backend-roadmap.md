@@ -3,13 +3,19 @@
 What is built in `mealplanner-api` and what is left, in build order. Updated after
 each finished item. Scope comes from `PRD.md` (section 15 has the original order).
 
-Last updated: 2026-12-27
+Last updated: 2026-12-31
 
 ## Done
 
 - [x] Auth: sign-up with all onboarding data in one transaction, sign-in, refresh, sign-out (`api/auth`). Sign-up, sign-in and refresh return `AuthDto` (`accessToken` + `user`); refresh reads the user id through the token service's claims mapper.
   - sign-up body: `{ account, bodyMeasurements, plannerSettings }`, settings in sections (2026-12-17)
 - [x] Account: get, update, change password, delete (`api/users/me`)
+- [x] Avatar upload (built 2026-12-31): `POST api/users/me/avatar`, form-data field `avatar`, JPG or
+  PNG up to 2 MB, with the type read from the file's bytes. Stored in the public `avatars` bucket in
+  Supabase Storage through `@nestjs/storage`. One file per user, named with the user id, so a new
+  photo replaces the old one; the saved link ends in `?v=<time>` so browsers load the new photo.
+  `PATCH api/users/me` no longer accepts `avatarUrl`. Deleting the account deletes the photo first
+  (unit tested, not yet tried against the real bucket). 403 for the demo user.
 - [x] Body measurements: get and update (`api/body-measurements`)
 - [x] Planner settings: get and update (`api/planner/settings`)
   - sections (`nutritionTargets`, `eatingStyle`, `foodsToAvoid`, `weeklyBudget`, `isAutoGenerateEnabled`); an update sends whole sections (2026-12-17)
@@ -147,12 +153,6 @@ Last updated: 2026-12-27
   (`MEETS_TARGETS` / `MISSES_TARGETS`) from checking each day against tolerances
   (proposed ±10% kcal and protein, ±20% carbs and fat). Dropped by migration
   `remove_meal_plan_status`; the plan shows totals next to targets instead.
-- Avatar upload (noted 2026-12-17): the account settings page has an "Upload photo"
-  button that only checks the file (JPG or PNG, up to 2 MB) and previews it in the
-  browser. The API only takes an `avatarUrl` link, so nothing is saved. Needs an upload
-  endpoint that repeats those checks on the server (type from the file's content, not
-  its name, and size), stores the image, and sets `avatarUrl`. Where images are stored
-  is still open.
 
 ## Small leftovers
 

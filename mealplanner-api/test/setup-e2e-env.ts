@@ -7,6 +7,13 @@ process.loadEnvFile(join(__dirname, '..', `.env.${process.env.NODE_ENV}`));
 
 process.env.OPENAI_API_KEY = 'testing';
 
+// Always fake, so a test can never change real photos.
+process.env.SUPABASE_BUCKET_ENDPOINT = 'https://storage.invalid/storage/v1/s3';
+process.env.SUPABASE_BUCKET_REGION = 'testing';
+process.env.SUPABASE_BUCKET_ACCESS_KEY_ID = 'testing';
+process.env.SUPABASE_BUCKET_SECRET_ACCESS_KEY = 'testing';
+process.env.AVATARS_PUBLIC_URL = 'https://storage.invalid/avatars';
+
 // The tests delete every user and flush Redis. Refuse to run against anything but test databases.
 const databaseUrl = process.env.DATABASE_URL ?? '';
 const redisUrl = process.env.REDIS_URL ?? '';

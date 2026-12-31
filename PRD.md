@@ -112,6 +112,7 @@ Every onboarding setting can be edited later from the settings screens.
 - Store a required diet type: omnivore, vegetarian, vegan, or pescatarian (see FR-5).
 - Require onboarding to be complete (targets, budget, foods to avoid, day structure, variety style) before the first plan can be generated. Onboarding is all-or-nothing: nothing is saved until the final step is submitted, and leaving onboarding before then discards the entered data. The final submission creates the account, its body measurements, and its planner settings together, or nothing.
 - Allow every profile and preference field to be viewed and edited, with units and validation shown beside inputs. Planner settings are updated in sections (targets, eating style, foods to avoid, budget).
+- Let the user upload an optional profile photo (JPG or PNG, up to 2 MB). A new photo replaces the old one, and deleting the account deletes it. Photos are public to anyone who has the link.
 - Persist settings across sessions and isolate each user's data.
 - Do not overwrite saved profile data merely because the user edits a planning form; saving profile updates must be explicit.
 
@@ -340,7 +341,7 @@ Decided since the first draft: the week starts on Sunday; the activity factors (
 - Direct tracker app integrations, barcode scanning, wearable integrations, and food logging.
 - Budget periods other than weekly.
 - Macro emphasis per meal; every meal takes an even share of the day's calories.
-- **Postponed:** automatic weekly generation (FR-12), Save and Delete buttons for a plan (the API supports both), users' own prices and custom foods, My Recipes (the user's own recipes, for users with no budget), the grocery list, feedback on a finished week's plan, and avatar upload.
+- **Postponed:** automatic weekly generation (FR-12), Save and Delete buttons for a plan (the API supports both), users' own prices and custom foods, My Recipes (the user's own recipes, for users with no budget), the grocery list, and feedback on a finished week's plan.
 
 ## 15. Implementation sequence
 

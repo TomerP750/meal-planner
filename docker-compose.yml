@@ -16,6 +16,12 @@ services:
       # No default: a real key is needed to generate plans. Read from the shell or the
       # git-ignored root .env, so it never lives in this file.
       OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in a root .env file or in your shell}
+      # Placeholders let the app start without Supabase; photo uploads need real values.
+      SUPABASE_BUCKET_ENDPOINT: ${SUPABASE_BUCKET_ENDPOINT:-https://storage.invalid/storage/v1/s3}
+      SUPABASE_BUCKET_REGION: ${SUPABASE_BUCKET_REGION:-placeholder}
+      SUPABASE_BUCKET_ACCESS_KEY_ID: ${SUPABASE_BUCKET_ACCESS_KEY_ID:-placeholder}
+      SUPABASE_BUCKET_SECRET_ACCESS_KEY: ${SUPABASE_BUCKET_SECRET_ACCESS_KEY:-placeholder}
+      AVATARS_PUBLIC_URL: ${AVATARS_PUBLIC_URL:-https://storage.invalid/avatars}
     depends_on:
       postgres:
         condition: service_healthy
