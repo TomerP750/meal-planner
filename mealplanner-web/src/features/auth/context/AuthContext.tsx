@@ -22,6 +22,8 @@ type AuthContextValue = AuthState & {
     /** Signs the visitor in to the shared demo account. */
     startDemo: () => Promise<void>;
     logout: () => Promise<void>;
+    /** Replaces the signed-in user after an account change, so the navbar shows it right away. */
+    updateUser: (user: UserDto) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -79,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 endSession();
             }
         },
+        updateUser: (updatedUser) => queryClient.setQueryData(USER_QUERY_KEY, updatedUser),
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

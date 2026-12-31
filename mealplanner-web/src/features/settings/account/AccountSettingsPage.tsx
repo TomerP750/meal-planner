@@ -1,27 +1,32 @@
+import { useRef, type ChangeEvent } from "react";
 import { MailIcon, UploadIcon, UserIcon } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
-import { updateAccountSchema, type UpdateAccountDto, type UserDto } from "@mealplanner/shared";
+import { useForm } from "react-hook-form";
+import { AVATAR_CONTENT_TYPES, updateAccountSchema, type UpdateAccountDto, type UserDto } from "@mealplanner/shared";
 import { Button } from "../../../shared/ui/Button/Button";
 import { Input } from "../../../shared/ui/Input/Input";
 import { zodResolver } from "../../../shared/utils/zodResolver";
 import authService from "../../auth/api/authService";
+import { useAuth } from "../../auth/context/AuthContext";
+import usersService from "../../users/api/usersService";
 import { SettingsLoadError, SettingsPageSkeleton } from "../shared/components/SettingsPageStatus";
 import { SettingsSaveBar } from "../shared/components/SettingsSaveBar";
+import { getAvatarErrorMessage } from "./avatarErrorMessage";
 
 const ACCOUNT_QUERY_KEY = ["account"];
 
-// The editable fields of the account.
-const toAccountFormValues = ({ firstName, lastName, email, avatarUrl }: UserDto): UpdateAccountDto => ({
+// The fields saved with the form. The photo is saved on its own, as soon as it is picked.
+const toAccountFormValues = ({ firstName, lastName, email }: UserDto): UpdateAccountDto => ({
     firstName,
     lastName,
     email,
-    avatarUrl,
 });
 
-/** /settings/account: name and email. The password is changed on the security tab. */
+/** /settings/account: photo, name and email. The password is changed on the security tab. */
 export default function AccountSettingsPage() {
     const queryClient = useQueryClient();
+    const { updateUser } = useAuth();
+    const photoInputRef = useRef<HTMLInputElement>(null);
 
     const accountQuery = useQuery({ queryKey: ACCOUNT_QUERY_KEY, queryFn: authService.getMe });
 
@@ -29,14 +34,12 @@ export default function AccountSettingsPage() {
         register,
         handleSubmit,
         reset,
-        control,
         formState: { errors, isDirty },
     } = useForm<UpdateAccountDto>({
         // Fills the form once the account arrives, and again after each save.
         values: accountQuery.data ? toAccountFormValues(accountQuery.data) : undefined,
         resolver: zodResolver(updateAccountSchema),
     });
-    const avatarUrl = useWatch({ control, name: "avatarUrl" });
 
     const { mutate: sendData, isPending, isError } = useMutation<UserDto, Error, UpdateAccountDto>({
         mutationFn: authService.updateMe,
@@ -46,14 +49,35 @@ export default function AccountSettingsPage() {
         },
     });
 
+    const {
+        mutate: uploadPhoto,
+        isPending: isUploadingPhoto,
+        error: photoError,
+    } = useMutation<UserDto, Error, File>({
+        mutationFn: usersService.uploadMyAvatar,
+        onSuccess: (savedAccount) => {
+            queryClient.setQueryData(ACCOUNT_QUERY_KEY, savedAccount);
+            updateUser(savedAccount);
+        },
+    });
+
+    const handlePhotoPicked = (event: ChangeEvent<HTMLInputElement>) => {
+        const photo = event.target.files?.[0];
+        // Without this, picking the same file again after an error does nothing.
+        event.target.value = "";
+        if (photo) uploadPhoto(photo);
+    };
+
     if (accountQuery.isPending) return <SettingsPageSkeleton />;
     if (accountQuery.isError) return <SettingsLoadError />;
+
+    const { avatarUrl } = accountQuery.data;
 
     return (
         <form noValidate onSubmit={handleSubmit((values) => sendData(values))} className="flex w-full flex-col gap-6">
             <header className="flex flex-col gap-1.5">
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">Account</h1>
-                <p className="text-muted-foreground">Your name and email.</p>
+                <p className="text-muted-foreground">Your photo, name and email.</p>
             </header>
 
             <section className="flex flex-col gap-5 rounded-2xl bg-surface p-5 shadow-card sm:p-6">
@@ -66,17 +90,30 @@ export default function AccountSettingsPage() {
                         )}
                     </div>
                     <div className="flex flex-col items-center gap-1.5 text-center">
-                        {/* UI only: uploading is wired up with the API's upload endpoint (see docs/backend-roadmap.md).
-                            `!` overrides the Button's own corners and hover colors. */}
+                        <input
+                            ref={photoInputRef}
+                            type="file"
+                            accept={AVATAR_CONTENT_TYPES.join(",")}
+                            onChange={handlePhotoPicked}
+                            className="hidden"
+                        />
+                        {/* `!` overrides the Button's own corners and hover colors. */}
                         <Button
                             variant="secondary"
                             size="sm"
+                            isLoading={isUploadingPhoto}
+                            onClick={() => photoInputRef.current?.click()}
                             className="rounded-none! hover:bg-primary! hover:text-primary-foreground!"
                         >
-                            <UploadIcon aria-hidden="true" size={16} />
+                            {!isUploadingPhoto && <UploadIcon aria-hidden="true" size={16} />}
                             Upload photo
                         </Button>
                         <p className="text-xs text-muted-foreground">JPG or PNG, up to 2 MB.</p>
+                        {photoError && (
+                            <p role="alert" className="text-sm font-medium text-danger">
+                                {getAvatarErrorMessage(photoError)}
+                            </p>
+                        )}
                     </div>
                 </div>
 

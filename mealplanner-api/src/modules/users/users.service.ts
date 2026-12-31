@@ -20,7 +20,7 @@ export class UsersService {
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
     @InjectDisk('avatars') private readonly avatarsDisk: StorageDisk,
-  ) {}
+  ) { }
 
   /** The user without passwordHash. 404 if the account no longer exists (deleted while its token was still valid). */
   async getById(userId: string): Promise<UserDto> {
@@ -65,11 +65,11 @@ export class UsersService {
     return toUserDto(await this.usersRepository.update(userId, { avatarUrl }));
   }
 
- 
-  async changePassword(
-    userId: string,
-    { currentPassword, newPassword, confirmNewPassword }: ChangePasswordDto,
-  ): Promise<void> {
+
+  async changePassword(userId: string, dto: ChangePasswordDto,): Promise<void> {
+
+    const { newPassword, confirmNewPassword, currentPassword } = dto;
+
     if (newPassword !== confirmNewPassword) {
       throw new BadRequestException(
         'New password and confirmation do not match',
