@@ -1,7 +1,8 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { AuthenticationGuard } from '@nestjs/authentication';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { StorageModule } from '@nestjs/storage';
 import {
   minutes,
   normalizeIp,
@@ -14,6 +15,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
 import { accountEmail, llmThrottler } from './common/throttling';
 import { PrismaModule } from './infrastructure/database/prisma.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { createStorageOptions } from './infrastructure/storage/storage.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { FoodsModule } from './modules/foods/foods.module';
@@ -47,6 +49,10 @@ import { MealPlansModule } from './modules/meal-plans/meal-plans.module';
     ]),
     PrismaModule,
     RedisModule,
+    StorageModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: createStorageOptions,
+    }),
     AuthModule,
     UsersModule,
     FoodsModule,

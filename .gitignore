@@ -140,3 +140,4 @@ dist
 mealplanner-api/src/generated/
 .claude/rules/decision-log.md
 docs/deployment-plan.md
+docs/production-checklist.md

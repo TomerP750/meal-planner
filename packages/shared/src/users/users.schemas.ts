@@ -3,6 +3,10 @@ import { accountSchema, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../acco
 
 export const AVATAR_URL_MAX_LENGTH = 2048;
 
+// The avatars bucket in Supabase has the same limits: change both together.
+export const AVATAR_CONTENT_TYPES = ['image/jpeg', 'image/png'];
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
 // Every field is optional: the client sends only what changed. Name and email follow
 // the sign-up rules; null removes the avatar.
 export const updateAccountSchema = accountSchema

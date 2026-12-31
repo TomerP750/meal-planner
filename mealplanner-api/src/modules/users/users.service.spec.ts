@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { getDiskToken, type StorageDisk } from '@nestjs/storage';
 import type { UserDto } from '@mealplanner/shared';
 import type { User } from '../../generated/prisma/client';
 import { UsersRepository, type UserEntity } from './users.repository';
@@ -43,8 +44,14 @@ const validChangePassword: ChangePasswordDto = {
   confirmNewPassword: 'newPassword1',
 };
 
+const AVATAR_PUBLIC_URL = `https://storage.test/avatars/${USER_ID}`;
+const AVATAR_CONTENT_TYPE = 'image/png';
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const avatarImage = Buffer.from(PNG_SIGNATURE);
+
 describe('UsersService', () => {
   let service: UsersService;
+  let mockAvatarsDisk: Mocked<Pick<StorageDisk, 'put' | 'url'>>;
   let usersRepository: Mocked<
     Pick<
       UsersRepository,
@@ -86,6 +93,14 @@ describe('UsersService', () => {
         .fn<TokenService['revokeAll']>()
         .mockResolvedValue(undefined),
     };
+    mockAvatarsDisk = {
+      put: vi.fn<StorageDisk['put']>().mockResolvedValue({
+        key: USER_ID,
+        size: avatarImage.length,
+        contentType: AVATAR_CONTENT_TYPE,
+      }),
+      url: vi.fn<StorageDisk['url']>().mockReturnValue(AVATAR_PUBLIC_URL),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -93,6 +108,7 @@ describe('UsersService', () => {
         { provide: UsersRepository, useValue: usersRepository },
         { provide: PasswordHasher, useValue: passwordHasher },
         { provide: TokenService, useValue: tokenService },
+        { provide: getDiskToken('avatars'), useValue: mockAvatarsDisk },
       ],
     }).compile();
 
@@ -173,6 +189,73 @@ describe('UsersService', () => {
       await expect(
         service.updateAccount(USER_ID, accountChanges),
       ).rejects.toThrow(ForbiddenException);
+      expect(usersRepository.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('uploadAvatar', () => {
+    const uploadAvatar = () => service.uploadAvatar(USER_ID, avatarImage);
+
+    it.each([
+      { fileKind: 'not an image', file: Buffer.from('plain text') },
+      { fileKind: 'a GIF', file: Buffer.from('GIF89a') },
+    ])(
+      'should throw BadRequestException and store nothing when the file is $fileKind',
+      async ({ file }) => {
+        await expect(service.uploadAvatar(USER_ID, file)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(mockAvatarsDisk.put).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should store the image under the user id with its real type when the upload succeeds', async () => {
+      await uploadAvatar();
+
+      expect(mockAvatarsDisk.put).toHaveBeenCalledWith(USER_ID, avatarImage, {
+        contentType: AVATAR_CONTENT_TYPE,
+      });
+    });
+
+    it('should save a versioned public link and return the updated user when the upload succeeds', async () => {
+      const savedAvatarUrl = `${AVATAR_PUBLIC_URL}?v=1`;
+      usersRepository.update.mockResolvedValue({
+        ...storedUser,
+        avatarUrl: savedAvatarUrl,
+      });
+
+      const updatedUser = await uploadAvatar();
+
+      const [updatedUserId, savedChanges] =
+        usersRepository.update.mock.calls[0];
+      expect(updatedUserId).toBe(USER_ID);
+      expect(savedChanges.avatarUrl).toMatch(/\?v=\d+$/);
+      expect(savedChanges.avatarUrl?.startsWith(AVATAR_PUBLIC_URL)).toBe(true);
+      expect(updatedUser).toEqual({
+        ...expectedUserDto,
+        avatarUrl: savedAvatarUrl,
+      });
+    });
+
+    it('should throw ForbiddenException and store nothing when the user is the demo user', async () => {
+      usersRepository.findById.mockResolvedValue(demoUser);
+
+      await expect(uploadAvatar()).rejects.toThrow(ForbiddenException);
+      expect(mockAvatarsDisk.put).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException and store nothing when the account no longer exists', async () => {
+      usersRepository.findById.mockResolvedValue(null);
+
+      await expect(uploadAvatar()).rejects.toThrow(NotFoundException);
+      expect(mockAvatarsDisk.put).not.toHaveBeenCalled();
+    });
+
+    it('should keep the saved link when storing the image fails', async () => {
+      const storageError = new Error('Storage is down');
+      mockAvatarsDisk.put.mockRejectedValue(storageError);
+
+      await expect(uploadAvatar()).rejects.toThrow(storageError);
       expect(usersRepository.update).not.toHaveBeenCalled();
     });
   });
